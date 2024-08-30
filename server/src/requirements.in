@@ -1,0 +1,18 @@
+## Tooling
+black
+flake8
+isort
+pip-tools
+
+# SQLAlchemy
+psycopg2-binary
+flask-sqlalchemy
+
+## Flask
+flask
+flask-restful
+flask-cors
+pyyaml
+PyJWT
+gunicorn
+requests

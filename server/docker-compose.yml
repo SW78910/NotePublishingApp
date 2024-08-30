@@ -1,0 +1,13 @@
+version: "3.8"
+
+services:
+    observation_dev_db:
+      container_name: 'core_database'
+      image: 'postgres'
+      restart: always
+      ports:
+        - '5432:5432'
+      environment:
+        - 'POSTGRES_USER=user'
+        - 'POSTGRES_DB=core'
+        - 'POSTGRES_PASSWORD=password'
