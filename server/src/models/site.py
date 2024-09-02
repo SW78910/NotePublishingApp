@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, ARRAY
+from sqlalchemy import Column, Integer, String, ARRAY, Boolean
 from sqlalchemy.orm import relationship
 from server.src.models.base_dal import BaseDAL
 
@@ -13,6 +13,7 @@ class SiteModel(BaseDAL):
     children = Column(ARRAY(String))
     private_url = Column(String)
     public_url = Column(String)
+    deleted = Column(Boolean, default=False)
 
     # Relationship with Page
     pages = relationship('Page', back_populates='site')

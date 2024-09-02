@@ -3,35 +3,35 @@ from dataclasses import dataclass
 from enum import Enum
 
 
-class OperationType(Enum):
-    SET = "set"
-    LIST_INSERT = "listInsert"
-    LIST_REMOVE = "listRemove"
+class OperationVariants(Enum):
+    Set = "set"
+    List_Insert = "listInsert"
+    List_Remove = "listRemove"
 
 
 @dataclass
 class BaseOperation:
-    type: OperationType
+    type: OperationVariants
     table: str
-    id: str
+    uuid: str
     key: List[str]
     value: Any
 
 
 @dataclass
 class SetOperation(BaseOperation):
-    type: Literal[OperationType.SET] = OperationType.SET
+    type: Literal[OperationVariants.Set] = OperationVariants.Set
 
 
 @dataclass
 class ListInsertOperation(BaseOperation):
     where: Union[Literal["prepend", "append"], dict]
-    type: Literal[OperationType.LIST_INSERT] = OperationType.LIST_INSERT
+    type: Literal[OperationVariants.List_Insert] = OperationVariants.List_Insert
 
 
 @dataclass
 class ListRemoveOperation(BaseOperation):
-    type: Literal[OperationType.LIST_REMOVE] = OperationType.LIST_REMOVE
+    type: Literal[OperationVariants.List_Remove] = OperationVariants.List_Remove
 
 
 Operation = Union[SetOperation, ListInsertOperation, ListRemoveOperation]

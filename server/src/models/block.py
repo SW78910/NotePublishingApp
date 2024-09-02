@@ -14,7 +14,7 @@ class BlockModel(BaseDAL):
     type = Column(String, nullable=False)
     children = Column(ARRAY(String))
     properties = Column(ARRAY(JSONB))  # Array of JSONB objects
-    in_trash = Column(Boolean, default=False)
+    deleted = Column(Boolean, default=False)
 
     # Relationship with Card
     card = relationship('Card', back_populates='blocks')

@@ -18,8 +18,8 @@ class CardModel(BaseDAL):
     height = Column(Integer)
     x_position = Column(Integer)
     y_position = Column(Integer)
-    in_trash = Column(Boolean, default=False)
     sub_url = Column(String)
+    deleted = Column(Boolean, default=False)
 
     # Relationship with Page
     page = relationship('Page', back_populates='cards')

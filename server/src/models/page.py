@@ -13,8 +13,8 @@ class PageModel(BaseDAL):
     parent = Column(String, ForeignKey('site.uuid'))  # Assuming parent is the site
     children = Column(ARRAY(String))
     properties = Column(ARRAY(JSONB))  # Array of JSONB objects
-    in_trash = Column(Boolean, default=False)
     sub_url = Column(String)
+    deleted = Column(Boolean, default=False)
 
     # Relationship with Site
     site = relationship('Site', back_populates='pages')
