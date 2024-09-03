@@ -1,11 +1,7 @@
-from server.src.models.block import BlockModel
-from server.src.models.card import CardModel
-from server.src.models.page import PageModel
-from server.src.models.site import SiteModel
 from typing import TypeVar, Type, Generic, Dict, Any, Optional, List
 from sqlalchemy.inspection import inspect
 
-T = TypeVar('T', BlockModel, CardModel, PageModel, SiteModel)
+T = TypeVar('T')
 
 
 class RecordMap(Generic[T]):

@@ -1,9 +1,10 @@
 from sqlalchemy import Column, Integer, String, ARRAY, Boolean
 from sqlalchemy.orm import relationship
-from server.src.models.base_dal import BaseDAL
+from .base_dal import BaseDAL
+from database import dal
 
 
-class SiteModel(BaseDAL):
+class Site(dal.BASE):
 
     __tablename__ = 'site'
 
@@ -20,3 +21,8 @@ class SiteModel(BaseDAL):
 
     def __repr__(self):
         return f"<Site(uuid={self.uuid}, user_id={self.user_id})>"
+
+
+class SiteModel(BaseDAL):
+    def __init__(self, session):
+        super().__init__(session, Site)

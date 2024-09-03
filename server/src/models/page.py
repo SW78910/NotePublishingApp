@@ -1,10 +1,11 @@
 from sqlalchemy import Column, Integer, String, ForeignKey, ARRAY, Boolean
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
-from server.src.models.base_dal import BaseDAL
+from .base_dal import BaseDAL
+from database import dal
 
 
-class PageModel(BaseDAL):
+class Page(dal.BASE):
 
     __tablename__ = 'page'
 
@@ -12,7 +13,7 @@ class PageModel(BaseDAL):
     uuid = Column(String, unique=True, nullable=False)
     parent = Column(String, ForeignKey('site.uuid'))  # Assuming parent is the site
     children = Column(ARRAY(String))
-    properties = Column(ARRAY(JSONB))  # Array of JSONB objects
+    properties = Column(JSONB)
     sub_url = Column(String)
     deleted = Column(Boolean, default=False)
 
@@ -24,3 +25,8 @@ class PageModel(BaseDAL):
 
     def __repr__(self):
         return f"<Page(uuid={self.uuid}, parent={self.parent})>"
+
+
+class PageModel(BaseDAL):
+    def __init__(self, session):
+        super().__init__(session, Page)

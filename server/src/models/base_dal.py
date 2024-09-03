@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import update, and_
 from typing import Type, TypeVar, List, Any, Optional
 from database import dal
-from server.src.record_map.record_map import RecordMap
+from record_map.record_map import RecordMap
 
 T = TypeVar('T', bound=dal.BASE)
 

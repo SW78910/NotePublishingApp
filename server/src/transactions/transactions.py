@@ -1,15 +1,19 @@
-from server.src.transactions.operations import Operation, BaseOperation, SetOperation, ListInsertOperation, \
+from transactions.operations import Operation, BaseOperation, SetOperation, ListInsertOperation, \
     ListRemoveOperation
-from server.src.record_map.record_map import RecordMap
-from server.src.models.model_mapping import ModelType
-from server.src.models.base_dal import BaseDAL
+from record_map.record_map import RecordMap
+from models.model_mapping import ModelType
+from models.base_dal import BaseDAL
 from typing import Any, List, Union, Literal
 from database import dal
 
 
 class Transactions:
-    def __init__(self, tx_id: str, operation: Operation):
-        self.tx_id = tx_id
+    """
+    A limitation of this class is it assumes that any list will be the end point within
+    the nested structure you're accessing.
+    """
+
+    def __init__(self, operation: Operation):
         self.operation = operation
 
     def apply_operation(self) -> RecordMap:
@@ -20,22 +24,22 @@ class Transactions:
         elif isinstance(self.operation, ListRemoveOperation):
             return self.apply_list_remove_operation()
         else:
-            raise ValueError(f"Unknown operation type: {self.operation.type()}")
+            raise ValueError(f"Unknown operation: {self.operation}")
 
     def traverse_nested_structures(self, current_data: dict[Any, Any]) -> Union[dict, list]:
         """
         Navigate through the nested structure, handling both dicts and lists
         """
         for key in self.operation.key[:-1]:
-            if isinstance(current_data, dict):
-                current_data = current_data.setdefault(key, {})
-            elif isinstance(current_data, list):
-                key = int(key)  # Convert key to integer index if current_data is a list
-                if key < 0 or key >= len(current_data):
-                    raise IndexError(f"List index out of range: {key}")
-                current_data = current_data[key]
-            else:
-                raise ValueError(f"Unexpected type at key '{key}'. Expected dict or list.")
+            # if isinstance(current_data, dict):
+            current_data = current_data.setdefault(key, {})
+            # elif isinstance(current_data, list):
+            #     key = int(key)  # Convert key to integer index if current_data is a list
+            #     if key < 0 or key >= len(current_data):
+            #         raise IndexError(f"List index out of range: {key}")
+            #     current_data = current_data[key]
+            # else:
+            #     raise ValueError(f"Unexpected type at key '{key}'. Expected dict or list.")
 
         return current_data
 

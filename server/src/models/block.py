@@ -1,10 +1,11 @@
 from sqlalchemy import Column, Integer, String, ARRAY, Boolean, ForeignKey
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
-from server.src.models.base_dal import BaseDAL
+from .base_dal import BaseDAL
+from database import dal
 
 
-class BlockModel(BaseDAL):
+class Block(dal.BASE):
 
     __tablename__ = 'block'
 
@@ -13,7 +14,7 @@ class BlockModel(BaseDAL):
     parent = Column(String, ForeignKey('cards.uuid'))  # Assuming parent is the card
     type = Column(String, nullable=False)
     children = Column(ARRAY(String))
-    properties = Column(ARRAY(JSONB))  # Array of JSONB objects
+    properties = Column(JSONB)
     deleted = Column(Boolean, default=False)
 
     # Relationship with Card
@@ -21,3 +22,8 @@ class BlockModel(BaseDAL):
 
     def __repr__(self):
         return f"<Block(uuid={self.uuid}, parent={self.parent})>"
+
+
+class BlockModel(BaseDAL):
+    def __init__(self, session):
+        super().__init__(session, Block)

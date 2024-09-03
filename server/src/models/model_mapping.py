@@ -1,8 +1,8 @@
 from enum import Enum
-from server.src.models.block import BlockModel
-from server.src.models.card import CardModel
-from server.src.models.page import PageModel
-from server.src.models.site import SiteModel
+from .block import BlockModel
+from .card import CardModel
+from .page import PageModel
+from .site import SiteModel
 
 
 class ModelType(Enum):
@@ -21,3 +21,5 @@ class ModelType(Enum):
             return cls.PAGE
         elif table_type.upper() == "SITE":
             return cls.SITE
+        else:
+            raise ValueError(f"'{table_type}' is not a valid table type.")

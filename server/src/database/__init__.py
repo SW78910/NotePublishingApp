@@ -1,9 +1,9 @@
 """File creates the database engine"""
-from flask import _app_ctx_stack
 from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import scoped_session, sessionmaker
 from flask import current_app
+from flask_sqlalchemy import SQLAlchemy
 
 
 class DbEngine:
@@ -14,16 +14,17 @@ class DbEngine:
         engine (sqlalchemy.create_engine.return_value): connection to DB
         session (sqlalchemy.orm.sessionmaker.return_value): manages game_sessions with database
     """
-
     BASE = declarative_base()
 
-    def __init__(self) -> None:
-        """
-        The constructor for the DbEngine class.
-        """
-        database_url = current_app.config["DATABASE_URL"]
+    def __init__(self):
+        self.engine = None
+        self.session = None
+        self.url = None
+
+    def init_app(self, app):
+        self.url = app.config['DATABASE_URL']
         self.engine = create_engine(
-            database_url,
+            self.url,
             echo=True,
             pool_recycle=3600,
             pool_size=2,
@@ -31,10 +32,14 @@ class DbEngine:
             connect_args={"connect_timeout": 5},
         )
         self.session = scoped_session(
-            sessionmaker(bind=self.engine), scopefunc=_app_ctx_stack
+            sessionmaker(bind=self.engine),
+            scopefunc=lambda: None
         )
-        self.url = database_url
+
+    def create_all(self):
+        self.BASE.metadata.create_all(self.engine)
 
 
 # Create an instance of the DbEngine() that is imported by the app.
 dal = DbEngine()
+

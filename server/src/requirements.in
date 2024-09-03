@@ -12,6 +12,7 @@ flask-sqlalchemy
 flask
 flask-restful
 flask-cors
+flask-migrate
 pyyaml
 PyJWT
 gunicorn

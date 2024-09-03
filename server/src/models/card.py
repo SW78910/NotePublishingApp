@@ -1,10 +1,11 @@
 from sqlalchemy import Column, Integer, String, ARRAY, Boolean, ForeignKey
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
-from server.src.models.base_dal import BaseDAL
+from .base_dal import BaseDAL
+from database import dal
 
 
-class CardModel(BaseDAL):
+class Card(dal.BASE):
 
     __tablename__ = 'cards'
 
@@ -13,7 +14,7 @@ class CardModel(BaseDAL):
     type = Column(String, nullable=False)
     parent = Column(String, ForeignKey('page.uuid'))  # Assuming parent is the page
     children = Column(ARRAY(String))
-    properties = Column(ARRAY(JSONB))  # Array of JSONB objects
+    properties = Column(JSONB)
     width = Column(Integer)
     height = Column(Integer)
     x_position = Column(Integer)
@@ -29,4 +30,9 @@ class CardModel(BaseDAL):
 
     def __repr__(self):
         return f"<Card(uuid={self.uuid}, parent={self.parent})>"
+
+
+class CardModel(BaseDAL):
+    def __init__(self, session):
+        super().__init__(session, Card)
 

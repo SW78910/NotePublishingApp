@@ -11,7 +11,6 @@ class OperationVariants(Enum):
 
 @dataclass
 class BaseOperation:
-    type: OperationVariants
     table: str
     uuid: str
     key: List[str]
