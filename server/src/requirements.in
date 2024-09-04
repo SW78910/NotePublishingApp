@@ -17,3 +17,6 @@ pyyaml
 PyJWT
 gunicorn
 requests
+
+# Other
+pydantic

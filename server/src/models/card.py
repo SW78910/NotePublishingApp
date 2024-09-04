@@ -11,15 +11,14 @@ class Card(dal.BASE):
 
     id = Column(Integer, primary_key=True)
     uuid = Column(String, unique=True, nullable=False)
-    type = Column(String, nullable=False)
-    parent = Column(String, ForeignKey('page.uuid'))  # Assuming parent is the page
-    children = Column(ARRAY(String))
-    properties = Column(JSONB)
-    width = Column(Integer)
-    height = Column(Integer)
-    x_position = Column(Integer)
-    y_position = Column(Integer)
-    sub_url = Column(String)
+    parent = Column(String, ForeignKey('page.uuid'), nullable=False)  # Assuming parent is the page
+    children = Column(ARRAY(String), nullable=False)
+    properties = Column(JSONB, nullable=False)
+    width = Column(Integer, nullable=False)
+    height = Column(Integer, nullable=False)
+    x_position = Column(Integer, nullable=False)
+    y_position = Column(Integer, nullable=False)
+    sub_url = Column(String, nullable=False)
     deleted = Column(Boolean, default=False)
 
     # Relationship with Page

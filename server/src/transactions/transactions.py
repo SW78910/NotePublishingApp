@@ -31,16 +31,7 @@ class Transactions:
         Navigate through the nested structure, handling both dicts and lists
         """
         for key in self.operation.key[:-1]:
-            # if isinstance(current_data, dict):
             current_data = current_data.setdefault(key, {})
-            # elif isinstance(current_data, list):
-            #     key = int(key)  # Convert key to integer index if current_data is a list
-            #     if key < 0 or key >= len(current_data):
-            #         raise IndexError(f"List index out of range: {key}")
-            #     current_data = current_data[key]
-            # else:
-            #     raise ValueError(f"Unexpected type at key '{key}'. Expected dict or list.")
-
         return current_data
 
     def apply_set_operation(self) -> RecordMap:
@@ -63,16 +54,12 @@ class Transactions:
         original = db.get(uuid=self.operation.uuid, desired_fields=desired_fields)
         original_data = original.data
 
-        # Keep a reference to the root of the original data - allows you to traverse through and point to the
-        # original_data object without editing it
+        # Keep a reference to the root of the original data and traverse through it
         current_data = original_data
-
-        # Navigate through the nested structure, handling both dicts and lists
         current_data = self.traverse_nested_structures(current_data=current_data)
 
         # Set the new value at the most nested level
         if isinstance(current_data, list):
-            # If the final level is a list, raise a TypeError
             raise TypeError(
                 f"Cannot set a value on a list at key '{self.operation.key[-1]}'. Expected a dictionary.")
         else:
@@ -101,8 +88,6 @@ class Transactions:
 
         # Keep a reference to the root of the original data
         current_data = original_data
-
-        # Navigate through the nested structure, handling both dicts and lists
         current_data = self.traverse_nested_structures(current_data=current_data)
 
         # list_field is a pointer to the list in the original_data object - doesn't hold the data itself
@@ -140,10 +125,8 @@ class Transactions:
         record_map = db.get(uuid=self.operation.uuid)
         original_data = record_map.data
 
-        # Keep a reference to the root of the original data
+        # Keep a reference to the root of the original data and traverse through it
         current_data = original_data
-
-        # Navigate through the nested structure, handling both dicts and lists
         current_data = self.traverse_nested_structures(current_data=current_data)
 
         # Access the list field

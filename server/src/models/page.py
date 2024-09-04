@@ -11,10 +11,10 @@ class Page(dal.BASE):
 
     id = Column(Integer, primary_key=True)
     uuid = Column(String, unique=True, nullable=False)
-    parent = Column(String, ForeignKey('site.uuid'))  # Assuming parent is the site
-    children = Column(ARRAY(String))
-    properties = Column(JSONB)
-    sub_url = Column(String)
+    parent = Column(String, ForeignKey('site.uuid'), nullable=False)  # Assuming parent is the site
+    children = Column(ARRAY(String), nullable=False)
+    properties = Column(JSONB, nullable=False)
+    sub_url = Column(String, nullable=False)
     deleted = Column(Boolean, default=False)
 
     # Relationship with Site

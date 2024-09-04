@@ -11,9 +11,9 @@ class Site(dal.BASE):
     id = Column(Integer, primary_key=True)
     uuid = Column(String, unique=True, nullable=False)
     user_id = Column(String, nullable=False)
-    children = Column(ARRAY(String))
-    private_url = Column(String)
-    public_url = Column(String)
+    children = Column(ARRAY(String), nullable=False)
+    private_url = Column(String, nullable=False)
+    public_url = Column(String, nullable=False)
     deleted = Column(Boolean, default=False)
 
     # Relationship with Page

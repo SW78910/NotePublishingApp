@@ -1,5 +1,6 @@
 from typing import TypeVar, Type, Generic, Dict, Any, Optional, List
 from sqlalchemy.inspection import inspect
+from schemas.models.model_schema_mapping import ModelSchemaMapping
 
 T = TypeVar('T')
 
@@ -15,16 +16,15 @@ class RecordMap(Generic[T]):
 
     def __init__(self, model: Type[T]):
         self.model = model
+        self.schema_mapping = ModelSchemaMapping.instantiate_enum(model.__name__)
         self.data: Dict[str, Any] = {}
 
-    def validate(self):
-        model_fields = set(inspect(self.model).columns.keys())
-        for field in self.data.keys():
-            if field not in model_fields:
-                raise ValueError(f"Field '{field}' is not present in {self.model.__name__}")
+    def validate(self, flexible: bool):
+        self.data = self.schema_mapping.validate(self.data, flexible)
 
     def update(self, updates: Dict[str, Any]):
         self.data.update(updates)
+        self.validate(flexible=True)
 
     def to_model_instance(self) -> T:
         # Create instance with known data, leaving other fields as default

@@ -3,6 +3,9 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
 from .base_dal import BaseDAL
 from database import dal
+from schemas.properties import BlockMapping
+from record_map.record_map import RecordMap
+from typing import Dict, Any
 
 
 class Block(dal.BASE):
@@ -11,10 +14,9 @@ class Block(dal.BASE):
 
     id = Column(Integer, primary_key=True)
     uuid = Column(String, unique=True, nullable=False)
-    parent = Column(String, ForeignKey('cards.uuid'))  # Assuming parent is the card
-    type = Column(String, nullable=False)
-    children = Column(ARRAY(String))
-    properties = Column(JSONB)
+    parent = Column(String, ForeignKey('cards.uuid'), nullable=False)  # Assuming parent is the card
+    properties = Column(JSONB, nullable=False)
+    children = Column(ARRAY(String), nullable=False)
     deleted = Column(Boolean, default=False)
 
     # Relationship with Card
@@ -27,3 +29,6 @@ class Block(dal.BASE):
 class BlockModel(BaseDAL):
     def __init__(self, session):
         super().__init__(session, Block)
+
+
+
