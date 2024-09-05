@@ -1,11 +1,7 @@
-.DS_Store
-node_modules
-*.log
-build
-db
-uploads
+# Virtual environments
+./server/env/
+./server/venv/
+./server/ENV/
+./server/env.bak/
+./server/venv.bak/
 
-tmp
-.devcontainer
-playwright-report
-test-results
