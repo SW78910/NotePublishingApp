@@ -3,9 +3,6 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
 from .base_dal import BaseDAL
 from database import dal
-from schemas.properties import BlockMapping
-from record_map.record_map import RecordMap
-from typing import Dict, Any
 
 
 class Block(dal.BASE):

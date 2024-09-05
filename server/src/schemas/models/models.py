@@ -1,21 +1,31 @@
-from typing import List, Optional, Dict
-from pydantic import BaseModel, Field, model_validator
+from typing import List, Optional, Dict, Any, Type
+from pydantic import BaseModel, create_model, Field
 from schemas.properties.block import BlockProperties
-from schemas.properties.card_and_page import PageCardProperties
-from schemas.properties.property_schema_mapping import BlockMapping, PageCardMapping
+from schemas.properties.card_and_page import TitleProperty
 
 
 class BaseModelSchema(BaseModel):
     pass
 
     class Config:
-        orm_mode = True
         extra = "forbid"
 
     @classmethod
-    def strict(cls):
-        """Strict schema for record creation"""
-        return cls
+    def create_partial_schema(cls, model_data: Dict[str, Any]) -> type[BaseModel]:
+        """
+        Creates a new Pydantic model with all fields from the original model
+        that are present in the incoming model data.
+        """
+        fields = []
+        for name, field in cls.model_fields.items():
+            if name in model_data:
+                fields.append((name, field))
+
+        kwargs = {}
+        for name, field_info in fields:
+            kwargs[name] = (field_info.annotation, field_info)
+
+        return create_model('PartialSchema', **kwargs)
 
 
 class BlockSchema(BaseModelSchema):
@@ -25,31 +35,13 @@ class BlockSchema(BaseModelSchema):
     children: List[str]
     deleted: Optional[bool] = False
 
-    @model_validator(mode="before")
-    def validate_properties_field(cls, values):
-        properties = values.get('properties')
-        block_type = properties.get("type")
-        properties = properties.get("properties")
-
-        if not block_type or not properties:
-            raise ValueError('Both `type` and `properties` must be provided.')
-
-        try:
-            block_schema = BlockMapping.instantiate_enum(block_type)
-            validated_properties = block_schema.validate(properties)
-            values['properties'] = validated_properties
-        except ValueError as e:
-            raise ValueError(f"Validation error for block type '{block_type}': {str(e)}")
-
-        return values
-
 
 class CardSchema(BaseModelSchema):
     id: int
     uuid: str
     parent: str
     children: List[str]
-    properties: PageCardProperties
+    properties: TitleProperty
     width: int
     height: int
     x_position: int
@@ -57,41 +49,15 @@ class CardSchema(BaseModelSchema):
     sub_url: str
     deleted: Optional[bool] = False
 
-    @model_validator(mode="before")
-    def validate_properties_field(cls, values):
-        properties = values.get('properties')
-
-        try:
-            block_schema = PageCardMapping.instantiate_enum("card")
-            validated_properties = block_schema.validate(properties)
-            values['properties'] = validated_properties
-        except ValueError as e:
-            raise ValueError(f"Validation error for card property: {str(e)}")
-
-        return values
-
 
 class PageSchema(BaseModelSchema):
     id: int
     uuid: str
     parent: str
     children: List[str]
-    properties: PageCardProperties
+    properties: TitleProperty
     sub_url: str
     deleted: Optional[bool] = False
-
-    @model_validator(mode="before")
-    def validate_properties_field(cls, values):
-        properties = values.get('properties')
-
-        try:
-            block_schema = PageCardMapping.instantiate_enum("page")
-            validated_properties = block_schema.validate(properties)
-            values['properties'] = validated_properties
-        except ValueError as e:
-            raise ValueError(f"Validation error for page property: {str(e)}")
-
-        return values
 
 
 class SiteSchema(BaseModelSchema):
@@ -102,7 +68,3 @@ class SiteSchema(BaseModelSchema):
     private_url: str
     public_url: str
     deleted: Optional[bool] = False
-
-
-
-

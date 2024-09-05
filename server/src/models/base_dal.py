@@ -41,9 +41,13 @@ class BaseDAL:
         raise ValueError(f"No {self.model.__name__} instance found with uuid {uuid}")
 
     def update(self, record_map: RecordMap[T]) -> bool:
+        record_map_data = record_map.data
+        if 'id' in record_map_data:
+            raise ValueError("Cannot change ID.")
+
         try:
-            record_map.validate(flexible=True)  # Flexible validation for updates
-            update_dict = {k: v for k, v in record_map.data.items() if k != 'uuid'}
+            record_map.validate(flexible=True)
+            update_dict = {k: v for k, v in record_map_data.items() if k != 'uuid'}
 
             result = self.session.execute(
                 update(self.model)
