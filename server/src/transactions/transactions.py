@@ -1,9 +1,9 @@
-from transactions.operations import Operation, BaseOperation, SetOperation, ListInsertOperation, \
+from transactions.operations import Operation, SetOperation, ListInsertOperation, \
     ListRemoveOperation
 from record_map.record_map import RecordMap
-from models.model_mapping import ModelType
-from models.base_dal import BaseDAL
-from typing import Any, List, Union, Literal
+from models.model_definition.model_mapping import ModelType
+from models.helper_functions.base_dal import BaseDAL
+from typing import Any, Union
 from database import dal
 
 
@@ -40,12 +40,11 @@ class Transactions:
         it creates a new record in the db. If the key field is present, it updates 1 field
         in the db (the field belonging to the key name).
         """
-        model = ModelType.instantiate_enum(self.operation.table).value
-        db = BaseDAL(session=dal.session(), model=model.value)
+        db = BaseDAL(session=dal.session(), model=self.operation.table)
 
         if not self.operation.key:
             # If key is empty, create a new record in the database.
-            record_map = RecordMap(model=model)
+            record_map = RecordMap(model=db.model.value)
             record_map.update(self.operation.value)
             return db.create(record_map)
 
@@ -69,7 +68,7 @@ class Transactions:
         original.update({self.operation.key[0]: original_data[self.operation.key[0]]})
 
         # Update the database
-        db.update(original)
+        db.update_from_record_map(original)
         return original
 
     def apply_list_insert_operation(self):
@@ -78,8 +77,7 @@ class Transactions:
         It handles different positions for the insert (prepend, append, before, after).
         It also handles cases where the list is nested within a combination of dictionaries and lists.
         """
-        model = ModelType.instantiate_enum(self.operation.table).value
-        db = BaseDAL(session=dal.session(), model=model.value)
+        db = BaseDAL(session=dal.session(), model=self.operation.table)
 
         # Get the existing record.
         desired_fields = [self.operation.key[0]]
@@ -110,7 +108,7 @@ class Transactions:
                 list_field.insert(index + 1, self.operation.value)
 
         # Update the record in the database
-        db.update(original)
+        db.update_from_record_map(original)
         return original
 
     def apply_list_remove_operation(self) -> RecordMap:
@@ -118,9 +116,7 @@ class Transactions:
         This function handles removing a value from a list within a record.
         It also handles cases where the list is nested within a combination of dictionaries and lists.
         """
-        model_type = ModelType.instantiate_enum(self.operation.table)
-        model = model_type.value
-        db = BaseDAL(session=dal.session(), model=model)
+        db = BaseDAL(session=dal.session(), model=self.operation.table)
 
         record_map = db.get(uuid=self.operation.uuid)
         original_data = record_map.data
@@ -142,7 +138,7 @@ class Transactions:
             raise ValueError(f"Value {self.operation.value} not found in the list")
 
         # Update the record in the database
-        db.update(record_map)
+        db.update_from_record_map(record_map)
         return record_map
 
 

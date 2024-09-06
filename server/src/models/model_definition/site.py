@@ -1,6 +1,6 @@
 from sqlalchemy import Column, Integer, String, ARRAY, Boolean
 from sqlalchemy.orm import relationship
-from .base_dal import BaseDAL
+from models.helper_functions.base_dal import BaseDAL
 from database import dal
 
 
@@ -25,4 +25,4 @@ class Site(dal.BASE):
 
 class SiteModel(BaseDAL):
     def __init__(self, session):
-        super().__init__(session, Site)
+        super().__init__(session, "site")

@@ -1,8 +1,8 @@
 import unittest
-from sqlalchemy import Column, Integer, String, ARRAY, Boolean, ForeignKey
+from sqlalchemy import Integer, String, ARRAY, Boolean
 from sqlalchemy.dialects.postgresql import JSONB
-from unittest.mock import Mock, patch
-from models.block import Block, BlockModel  # Replace 'your_module' with the actual module name
+from unittest.mock import Mock
+from models.model_definition.block import Block, BlockModel  # Replace 'your_module' with the actual module name
 from server.tests.unittests.base_test import BaseTestCase
 
 

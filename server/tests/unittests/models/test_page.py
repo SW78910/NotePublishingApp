@@ -1,8 +1,8 @@
 import unittest
-from sqlalchemy import Column, Integer, String, ARRAY, Boolean, ForeignKey
+from sqlalchemy import Integer, String, ARRAY, Boolean
 from sqlalchemy.dialects.postgresql import JSONB
 from unittest.mock import Mock
-from models.page import Page, PageModel
+from models.model_definition.page import Page, PageModel
 from server.tests.unittests.base_test import BaseTestCase
 
 class TestPageModel(BaseTestCase):

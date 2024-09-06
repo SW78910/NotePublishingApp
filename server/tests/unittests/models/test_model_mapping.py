@@ -1,6 +1,6 @@
 import unittest
 from server.tests.unittests.base_test import BaseTestCase
-from models.model_mapping import ModelType
+from models.model_definition.model_mapping import ModelType
 
 
 class TestModelType(BaseTestCase):

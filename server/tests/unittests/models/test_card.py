@@ -1,8 +1,8 @@
 import unittest
-from sqlalchemy import Column, Integer, String, ARRAY, Boolean, ForeignKey
+from sqlalchemy import Integer, String, ARRAY, Boolean
 from sqlalchemy.dialects.postgresql import JSONB
 from unittest.mock import Mock
-from models.card import Card, CardModel
+from models.model_definition.card import Card, CardModel
 from server.tests.unittests.base_test import BaseTestCase
 
 

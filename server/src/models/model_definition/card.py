@@ -1,7 +1,7 @@
 from sqlalchemy import Column, Integer, String, ARRAY, Boolean, ForeignKey
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
-from .base_dal import BaseDAL
+from models.helper_functions.base_dal import BaseDAL
 from database import dal
 
 
@@ -33,5 +33,5 @@ class Card(dal.BASE):
 
 class CardModel(BaseDAL):
     def __init__(self, session):
-        super().__init__(session, Card)
+        super().__init__(session, "card")
 

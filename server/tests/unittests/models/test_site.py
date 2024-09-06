@@ -1,7 +1,7 @@
 import unittest
-from sqlalchemy import Column, Integer, String, ARRAY, Boolean
+from sqlalchemy import Integer, String, ARRAY, Boolean
 from unittest.mock import Mock
-from models.site import Site, SiteModel
+from models.model_definition.site import Site, SiteModel
 from server.tests.unittests.base_test import BaseTestCase
 
 

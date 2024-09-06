@@ -1,7 +1,7 @@
 from sqlalchemy import Column, Integer, String, ForeignKey, ARRAY, Boolean
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
-from .base_dal import BaseDAL
+from models.helper_functions.base_dal import BaseDAL
 from database import dal
 
 
@@ -29,4 +29,4 @@ class Page(dal.BASE):
 
 class PageModel(BaseDAL):
     def __init__(self, session):
-        super().__init__(session, Page)
+        super().__init__(session, "page")

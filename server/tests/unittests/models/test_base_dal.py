@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import Mock, patch
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
-from models.base_dal import BaseDAL
+from models.helper_functions.base_dal import BaseDAL
 from record_map.record_map import RecordMap
 
 
@@ -88,7 +88,7 @@ class TestBaseDAL(unittest.TestCase):
 
         # Execute and Assert
         with self.assertRaises(ValueError) as context:
-            self.base_dal.update(mock_record_map)
+            self.base_dal.update_from_record_map(mock_record_map)
 
         self.assertIn("Cannot change ID.", str(context.exception))
         mock_record_map.validate.assert_not_called()
@@ -105,7 +105,7 @@ class TestBaseDAL(unittest.TestCase):
         self.session.execute.return_value = mock_result
 
         # Execute
-        result = self.base_dal.update(mock_record_map)
+        result = self.base_dal.update_from_record_map(mock_record_map)
 
         # Assert
         self.assertTrue(result)
@@ -135,7 +135,7 @@ class TestBaseDAL(unittest.TestCase):
 
         # Execute and Assert
         with self.assertRaises(ValueError) as context:
-            self.base_dal.update(mock_record_map)
+            self.base_dal.update_from_record_map(mock_record_map)
 
         self.assertIn("No TestModel found with uuid test-uuid", str(context.exception))
 
@@ -152,7 +152,7 @@ class TestBaseDAL(unittest.TestCase):
 
         # Execute and Assert
         with self.assertRaises(ValueError) as context:
-            self.base_dal.update(mock_record_map)
+            self.base_dal.update_from_record_map(mock_record_map)
 
         self.assertIn("TestModel with uuid test-uuid is marked as deleted.", str(context.exception))
 
@@ -166,7 +166,7 @@ class TestBaseDAL(unittest.TestCase):
 
         # Execute and Assert
         with self.assertRaises(ValueError) as context:
-            self.base_dal.update(mock_record_map)
+            self.base_dal.update_from_record_map(mock_record_map)
 
         self.assertIn("Database error occurred", str(context.exception))
         self.session.rollback.assert_called_once()
