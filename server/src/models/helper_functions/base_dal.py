@@ -4,7 +4,6 @@ from sqlalchemy import update, and_
 from typing import Type, TypeVar, List, Any, Optional, Tuple
 from database import dal
 from record_map.record_map import RecordMap
-from record_map.record_map_tree import RecordMapTree
 from models.helper_functions.mixins import TransactionMixin, QueryMixin, RecursiveMixin
 from models.model_definition.model_mapping import ModelType
 

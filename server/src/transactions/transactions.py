@@ -1,7 +1,6 @@
 from transactions.operations import Operation, SetOperation, ListInsertOperation, \
     ListRemoveOperation
 from record_map.record_map import RecordMap
-from models.model_definition.model_mapping import ModelType
 from models.helper_functions.base_dal import BaseDAL
 from typing import Any, Union
 from database import dal
@@ -50,7 +49,8 @@ class Transactions:
 
         # If key is present, update the existing record.
         desired_fields = [self.operation.key[0]]
-        original = db.get(uuid=self.operation.uuid, desired_fields=desired_fields)
+        original = db.get_by_uuid(uuid=self.operation.uuid, conditions=[("deleted", False)],
+                                  desired_fields=desired_fields)
         original_data = original.data
 
         # Keep a reference to the root of the original data and traverse through it
@@ -81,7 +81,8 @@ class Transactions:
 
         # Get the existing record.
         desired_fields = [self.operation.key[0]]
-        original = db.get(uuid=self.operation.uuid, desired_fields=desired_fields)
+        original = db.get_by_uuid(uuid=self.operation.uuid, conditions=[("deleted", False)],
+                                  desired_fields=desired_fields)
         original_data = original.data
 
         # Keep a reference to the root of the original data
@@ -118,7 +119,9 @@ class Transactions:
         """
         db = BaseDAL(session=dal.session(), model=self.operation.table)
 
-        record_map = db.get(uuid=self.operation.uuid)
+        desired_fields = [self.operation.key[0]]
+        record_map = db.get_by_uuid(uuid=self.operation.uuid, conditions=[("deleted", False)],
+                                    desired_fields=desired_fields)
         original_data = record_map.data
 
         # Keep a reference to the root of the original data and traverse through it

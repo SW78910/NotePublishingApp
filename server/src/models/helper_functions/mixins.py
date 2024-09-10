@@ -2,7 +2,6 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import load_only
 from typing import Type, TypeVar, List, Any, Optional, Tuple, Dict
 from database import dal
-from record_map.record_map import RecordMap
 from record_map.record_map_tree import RecordMapTree
 from models.model_definition.model_mapping import ModelType
 
@@ -72,7 +71,9 @@ class RecursiveMixin:
             elif "uuid" not in value:
                 raise ValueError(f"Missing uuid in desired fields for {key} model.")
             elif "id" in value:
-                raise ValueError(f"ID not retrievable for {key} model.")
+                raise ValueError(f"ID not retrievable for recursive dictionary.")
+            elif "user_id" in value:
+                raise ValueError(f"user_id not retrievable for recursive dictionary.")
             elif key not in plausible_fields:
                 raise ValueError(f"{key} is not a valid desired field type.")
 

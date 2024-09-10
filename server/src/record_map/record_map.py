@@ -1,5 +1,4 @@
 from typing import TypeVar, Type, Generic, Dict, Any, Optional, List, Union
-from sqlalchemy.inspection import inspect
 from models.model_definition.model_mapping import ModelType
 from schemas.models.model_schema_mapping import ModelSchemaMapping
 
