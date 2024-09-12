@@ -4,7 +4,7 @@ from flask_restful import Api
 from flask_migrate import Migrate, upgrade
 from database import dal
 from config import Config
-from models import Block, Card, Page, Site
+from models.model_definition import Block, Card, Page, Site
 # from api import get_all_views
 
 

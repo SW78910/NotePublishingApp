@@ -1,13 +1,13 @@
 """This is the base dal from which all my other models inherit."""
 from sqlalchemy.orm import Session
 from sqlalchemy import update, and_
-from typing import Type, TypeVar, List, Any, Optional, Tuple
+from typing import TypeVar, List, Any, Optional, Tuple
 from database import dal
 from record_map.record_map import RecordMap
-from models.helper_functions.mixins import TransactionMixin, QueryMixin, RecursiveMixin
-from models.model_definition.model_mapping import ModelType
-
-T = TypeVar('T', bound=dal.BASE)
+from models.helper_functions.mixins.transaction_mixin import TransactionMixin
+from models.helper_functions.mixins.recursive_mixin import RecursiveMixin
+from models.helper_functions.mixins.query_mixin import QueryMixin
+from models.helper_functions.model_mapping import ModelType
 
 
 class BaseDAL(TransactionMixin, QueryMixin, RecursiveMixin):
@@ -20,7 +20,7 @@ class BaseDAL(TransactionMixin, QueryMixin, RecursiveMixin):
         self.session = session
         self.model: ModelType = ModelType.instantiate_enum(table_type=model)
 
-    def create(self, record_map: RecordMap[T]) -> RecordMap[T]:
+    def create(self, record_map: RecordMap) -> RecordMap:
         record_map.validate(flexible=False)
         instance = record_map.to_model_instance()
         self.session.add(instance)
@@ -28,7 +28,7 @@ class BaseDAL(TransactionMixin, QueryMixin, RecursiveMixin):
         return RecordMap.from_model_instance(self.model, instance)
 
     def get_by_uuid(self, uuid: str, conditions: List[Tuple[str, Any]],
-                    desired_fields: Optional[List[str]] = None) -> RecordMap[T]:
+                    desired_fields: Optional[List[str]] = None) -> RecordMap:
         if not any(field == "uuid" for field, value in conditions):
             conditions.append(("uuid", uuid))
 
@@ -38,13 +38,13 @@ class BaseDAL(TransactionMixin, QueryMixin, RecursiveMixin):
         self.check_deleted_missing(uuid)
 
     def get_individual_by_condition(self, conditions: List[Tuple[str, Any]],
-                                    desired_fields: Optional[List[str]] = None) -> RecordMap[T]:
+                                    desired_fields: Optional[List[str]] = None) -> RecordMap:
         instance = self.filter_one_by_conditions(conditions=conditions, desired_fields=desired_fields)
         if instance:
             return RecordMap.from_model_instance(self.model, instance, desired_fields)
         raise ValueError(f"No {self.model.value.__name__} instance found for conditions")
 
-    def update_from_record_map(self, record_map: RecordMap[T]) -> bool:
+    def update_from_record_map(self, record_map: RecordMap) -> bool:
         record_map.validate_has_no_id()
         record_map.validate_has_uuid()
         record_map.validate(flexible=True)

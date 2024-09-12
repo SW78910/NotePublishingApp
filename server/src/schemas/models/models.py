@@ -30,7 +30,6 @@ class BaseModelSchema(BaseModel):
 
 class BlockSchema(BaseModelSchema):
     uuid: str
-    parent: str
     properties: BlockProperties
     children: List[str]
     deleted: Optional[bool] = False
@@ -39,7 +38,6 @@ class BlockSchema(BaseModelSchema):
 class CardSchema(BaseModelSchema):
     id: int
     uuid: str
-    parent: str
     children: List[str]
     properties: TitleProperty
     width: int
@@ -53,7 +51,6 @@ class CardSchema(BaseModelSchema):
 class PageSchema(BaseModelSchema):
     id: int
     uuid: str
-    parent: str
     children: List[str]
     properties: TitleProperty
     sub_url: str

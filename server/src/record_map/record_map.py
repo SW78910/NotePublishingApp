@@ -1,11 +1,10 @@
-from typing import TypeVar, Type, Generic, Dict, Any, Optional, List, Union
-from models.model_definition.model_mapping import ModelType
+from typing import TypeVar, Generic, Dict, Any, Optional, List
+from models.helper_functions.model_mapping import ModelType
 from schemas.models.model_schema_mapping import ModelSchemaMapping
+from database import dal
 
-T = TypeVar('T')
 
-
-class RecordMap(Generic[T]):
+class RecordMap:
     """
     - This class holds the RecordMap - which is a universal object encapsulating a single
       record of a model type.
@@ -34,11 +33,11 @@ class RecordMap(Generic[T]):
         self.data.update(updates)
         self.validate(flexible=True)
 
-    def to_model_instance(self) -> T:
+    def to_model_instance(self) -> dal.BASE:
         return self.model.value(**self.data)
 
     @classmethod
-    def from_model_instance(cls, model: ModelType, instance: T, desired_fields: Optional[List[str]] = None) -> 'RecordMap[T]':
+    def from_model_instance(cls, model: ModelType, instance: dal.BASE, desired_fields: Optional[List[str]] = None) -> 'RecordMap':
         record_map = cls(model)
         if desired_fields:
             record_map.data = {field: getattr(instance, field) for field in desired_fields if hasattr(instance, field)}

@@ -24,7 +24,6 @@ class TestModelSchemaMapping(BaseTestCase):
     def test_validate_block_schema_full(self):
         block_data = {
             "uuid": "123",
-            "parent": "456",
             "properties": {
                 "type": "paragraph",
                 "properties": {
@@ -45,21 +44,19 @@ class TestModelSchemaMapping(BaseTestCase):
     def test_validate_block_schema_flexible(self):
         block_data = {
             "uuid": "123",
-            "parent": "456"
+            "deleted": False
         }
         validated = ModelSchemaMapping.BlockSchemaMap.validate(block_data, flexible=True)
         self.assertIsInstance(validated, dict)
         self.assertEqual(validated["uuid"], "123")
-        self.assertEqual(validated["parent"], "456")
+        self.assertEqual(validated["deleted"], False)
         self.assertNotIn("properties", validated)
         self.assertNotIn("children", validated)
-        self.assertNotIn("deleted", validated)
 
     def test_validate_card_schema_full(self):
         card_data = {
             "id": 1,
             "uuid": "123",
-            "parent": "456",
             "children": [],
             "properties": {
                 "rich_text": {
@@ -103,7 +100,6 @@ class TestModelSchemaMapping(BaseTestCase):
         page_data = {
             "id": 1,
             "uuid": "123",
-            "parent": "456",
             "children": [],
             "properties": {
                 "rich_text": {
@@ -167,7 +163,6 @@ class TestModelSchemaMapping(BaseTestCase):
     def test_validate_missing_required_field_strict(self):
         card_data = {
             "id": 1,
-            "parent": "456",
             "children": [],
             "properties": {
                 "rich_text": {
@@ -188,19 +183,16 @@ class TestModelSchemaMapping(BaseTestCase):
     def test_validate_missing_required_field_flexible(self):
         card_data = {
             "id": 1,
-            "parent": "456"
         }
         validated = ModelSchemaMapping.CardSchemaMap.validate(card_data, flexible=True)
         self.assertIsInstance(validated, dict)
         self.assertEqual(validated["id"], 1)
-        self.assertEqual(validated["parent"], "456")
         self.assertNotIn("uuid", validated)
 
     def test_validate_extra_field_strict(self):
         card_data = {
             "id": 1,
             "uuid": "123",
-            "parent": "456",
             "children": [],
             "properties": {
                 "rich_text": {

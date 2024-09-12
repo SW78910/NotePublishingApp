@@ -1,15 +1,15 @@
 from enum import Enum
-from .block import BlockModel
-from .card import CardModel
-from .page import PageModel
-from .site import SiteModel
+from models.model_definition.block import Block
+from models.model_definition.card import Card
+from models.model_definition.page import Page
+from models.model_definition.site import Site
 
 
 class ModelType(Enum):
-    BLOCK = BlockModel
-    CARD = CardModel
-    PAGE = PageModel
-    SITE = SiteModel
+    BLOCK = Block
+    CARD = Card
+    PAGE = Page
+    SITE = Site
 
     @classmethod
     def instantiate_enum(cls, table_type: str) -> 'ModelType':

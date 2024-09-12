@@ -3,16 +3,16 @@ from unittest.mock import Mock, patch
 from record_map.record_map import RecordMap
 from server.tests.unittests.base_test import BaseTestCase
 from collections import namedtuple
-from schemas.models.model_schema_mapping import ModelSchemaMapping
 
 
 class TestRecordMap(BaseTestCase):
-    @patch("record_map.record_map.ModelSchemaMapping")
-    def setUp(self, mock_model_schema_map):
+    # @patch("record_map.record_map.ModelSchemaMapping")
+    def setUp(self):
         super().setUp()
         self.mock_model = Mock()
-        self.mock_model.__name__ = 'MockModel'
+        self.mock_model.value.__name__ = 'MockModel'
         self.mock_schema = Mock()
+        # mock_model_schema_map.instantiate_enum.return_value = self.mock_schema
 
     @patch("record_map.record_map.ModelSchemaMapping")
     def test_record_map_init(self, mock_model_schema_map):
@@ -25,21 +25,19 @@ class TestRecordMap(BaseTestCase):
 
     @patch('record_map.record_map.ModelSchemaMapping.instantiate_enum')
     def test_record_map_update(self, mock_instantiate_enum):
-        mock_schema_mapping = Mock()
-        mock_instantiate_enum.return_value = mock_schema_mapping
-        mock_schema_mapping.validate.return_value = {'name': 'John', 'age': 30}
+        mock_instantiate_enum.return_value = self.mock_schema
+        self.mock_schema.validate.return_value = {'name': 'John', 'age': 30}
 
         record_map = RecordMap(self.mock_model)
         record_map.update({'name': 'John', 'age': 30})
 
         self.assertEqual(record_map.data, {'name': 'John', 'age': 30})
-        mock_schema_mapping.validate.assert_called_once_with({'name': 'John', 'age': 30}, True)
+        self.mock_schema.validate.assert_called_once_with({'name': 'John', 'age': 30}, True)
 
     @patch('record_map.record_map.ModelSchemaMapping')
     def test_record_map_validate_valid(self, mock_schema_mapping_class):
-        mock_schema_mapping = Mock()
-        mock_schema_mapping_class.instantiate_enum.return_value = mock_schema_mapping
-        mock_schema_mapping.validate.return_value = {'name': 'John', 'age': 30}
+        mock_schema_mapping_class.instantiate_enum.return_value = self.mock_schema
+        self.mock_schema.validate.return_value = {'name': 'John', 'age': 30}
 
         record_map = RecordMap(self.mock_model)
         record_map.data = {'name': 'John', 'age': 30}
@@ -49,22 +47,47 @@ class TestRecordMap(BaseTestCase):
         except ValueError:
             self.fail("validate() raised ValueError unexpectedly!")
 
-        mock_schema_mapping.validate.assert_called_once_with({'name': 'John', 'age': 30}, True)
+        self.mock_schema.validate.assert_called_once_with({'name': 'John', 'age': 30}, True)
+
+    @patch('record_map.record_map.ModelSchemaMapping')
+    def test_record_map_validate_has_uuid(self, mock_model_schema_map):
+        mock_model_schema_map.instantiate_enum.return_value = self.mock_schema
+
+        record_map = RecordMap(self.mock_model)
+        record_map.data = {'uuid': '1234'}
+        try:
+            record_map.validate_has_uuid()
+        except ValueError:
+            self.fail("validate_has_uuid() raised ValueError unexpectedly!")
+
+    @patch('record_map.record_map.ModelSchemaMapping')
+    def test_record_map_validate_has_no_id(self, mock_model_schema_map):
+        mock_model_schema_map.instantiate_enum.return_value = self.mock_schema
+
+        record_map = RecordMap(self.mock_model)
+        record_map.data = {}
+        try:
+            record_map.validate_has_no_id()
+        except ValueError:
+            self.fail("validate_has_no_id() raised ValueError unexpectedly!")
+
+        record_map.data = {'id': '1234'}
+        with self.assertRaises(ValueError):
+            record_map.validate_has_no_id()
 
     @patch('record_map.record_map.ModelSchemaMapping.instantiate_enum')
     def test_record_map_to_model_instance(self, mock_instantiate_enum):
-        mock_schema_mapping = Mock()
-        mock_instantiate_enum.return_value = mock_schema_mapping
-        mock_schema_mapping.validate.return_value = {'name': 'John', 'age': 30}
+        mock_instantiate_enum.return_value = self.mock_schema
+        self.mock_schema.validate.return_value = {'name': 'John', 'age': 30}
 
         record_map = RecordMap(self.mock_model)
         record_map.update({'name': 'John', 'age': 30})
 
-        self.mock_model.return_value = "test_instance"
+        self.mock_model.value.return_value = "test_instance"
         instance = record_map.to_model_instance()
 
         self.assertEqual(instance, "test_instance")
-        self.mock_model.assert_called_once_with(name='John', age=30)
+        self.mock_model.value.assert_called_once_with(name='John', age=30)
 
     @patch('record_map.record_map.ModelSchemaMapping.instantiate_enum')
     def test_record_map_from_model_instance_all_fields(self, mock_instantiate_enum):

@@ -78,7 +78,6 @@ class TestBlockSchema(BaseTestCase):
     def test_valid_block_schema(self):
         block_schema = BlockSchema(
             uuid="block-uuid-123",
-            parent="parent-uuid-123",
             properties=self.valid_block_properties,
             children=["child-uuid-123"],
             deleted=False
@@ -144,7 +143,6 @@ class TestCardSchema(BaseTestCase):
         card_schema = CardSchema(
             id=1,
             uuid="card-uuid-123",
-            parent="parent-uuid-123",
             children=["child-uuid-123"],
             properties=self.valid_card_properties,
             width=200,
@@ -211,7 +209,6 @@ class TestPageSchema(BaseTestCase):
         page_schema = PageSchema(
             id=1,
             uuid="page-uuid-123",
-            parent="parent-uuid-123",
             children=["child-uuid-123"],
             properties=self.valid_page_properties,
             sub_url="/page",
