@@ -1,6 +1,6 @@
 import unittest
 from pydantic import ValidationError
-from schemas.models.models import BlockSchema, CardSchema, PageSchema, SiteSchema, BaseModelSchema
+from data_layer.schemas.models.models import BlockSchema, CardSchema, PageSchema, SiteSchema, UserSchema, BaseModelSchema
 from server.tests.unittests.base_test import BaseTestCase
 from typing import List, Optional
 
@@ -234,7 +234,7 @@ class TestSiteSchema(BaseTestCase):
         site_schema = SiteSchema(
             id=1,
             uuid="site-uuid-123",
-            user_id="user-uuid-123",
+            user_id=1,
             children=["child-uuid-123"],
             private_url="https://private.example.com",
             public_url="https://public.example.com",
@@ -253,6 +253,30 @@ class TestSiteSchema(BaseTestCase):
                 public_url="https://public.example.com",
                 deleted=False
             )
+
+    class TestUsersSchema(BaseTestCase):
+        def setUp(self):
+            self.valid_user_data = {
+                "id": 1,
+                "uuid": "user-uuid-123",
+                "email": "user@example.com",
+                "password": "securepassword",
+                "confirmed": True,
+                "deleted": False
+            }
+
+        def test_valid_users_schema(self):
+            user_schema = UserSchema(**self.valid_user_data)
+            self.assertEqual(user_schema.uuid, "user-uuid-123")
+            self.assertEqual(user_schema.email, "user@example.com")
+            self.assertTrue(user_schema.confirmed)
+            self.assertFalse(user_schema.deleted)
+
+        def test_invalid_users_schema_missing_required_fields(self):
+            invalid_data = self.valid_user_data.copy()
+            del invalid_data["email"]
+            with self.assertRaises(ValidationError):
+                UserSchema(**invalid_data)
 
 
 if __name__ == '__main__':

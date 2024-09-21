@@ -2,9 +2,9 @@ from flask import Flask
 from flask_cors import CORS
 from flask_restful import Api
 from flask_migrate import Migrate, upgrade
-from database import dal
+from data_layer.database import dal
 from config import Config
-from models.model_definition import Block, Card, Page, Site
+from data_layer.models.model_definition import Card, Block, Page, Site, User
 # from api import get_all_views
 
 
@@ -21,10 +21,14 @@ migrate = Migrate(app, dal.BASE)
 # Add dal to app.extensions so it can be accessed in migrations/env.py
 app.extensions['migrate'].dal = dal
 
+# Add dal to app.extensions so it can be accessed in migrations/env.py
+app.extensions['migrate'].dal = dal
+
 
 @app.route("/")
 def home():
     return "This is the admin server"
+
 
 # for view in get_all_views():
 #     api_object, view_url = view

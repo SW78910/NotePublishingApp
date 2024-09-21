@@ -1,6 +1,6 @@
 import unittest
 from dataclasses import is_dataclass
-from transactions.operations import (
+from data_layer.transactions.operations import (
     OperationVariants,
     BaseOperation,
     SetOperation,

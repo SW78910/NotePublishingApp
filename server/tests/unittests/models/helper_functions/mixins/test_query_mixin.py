@@ -1,7 +1,7 @@
 from server.tests.unittests.base_test import BaseTestCase
 import unittest
 from unittest.mock import patch, MagicMock
-from models.helper_functions.mixins.query_mixin import QueryMixin
+from data_layer.models.helper_functions.components.mixins.query_mixin import QueryMixin
 
 
 class TestQueryMixin(BaseTestCase):

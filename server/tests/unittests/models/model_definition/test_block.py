@@ -1,8 +1,7 @@
 import unittest
-from sqlalchemy import Integer, String, ARRAY, Boolean, ForeignKey, CheckConstraint
+from sqlalchemy import Integer, String, ARRAY, Boolean
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import relationship
-from models.model_definition.block import Block
+from data_layer.models.model_definition import Block
 from server.tests.unittests.base_test import BaseTestCase
 
 

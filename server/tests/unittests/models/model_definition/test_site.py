@@ -1,7 +1,6 @@
 import unittest
 from sqlalchemy import Integer, String, ARRAY, Boolean
-from unittest.mock import Mock
-from models.model_definition.site import Site
+from data_layer.models.model_definition.site import Site
 from server.tests.unittests.base_test import BaseTestCase
 
 
@@ -18,11 +17,27 @@ class TestSiteModel(BaseTestCase):
 
         self.assertIsInstance(Site.id.type, Integer)
         self.assertIsInstance(Site.uuid.type, String)
-        self.assertIsInstance(Site.user_id.type, String)
+        self.assertIsInstance(Site.user_id.type, Integer)
         self.assertIsInstance(Site.children.type, ARRAY)
         self.assertIsInstance(Site.private_url.type, String)
         self.assertIsInstance(Site.public_url.type, String)
         self.assertIsInstance(Site.deleted.type, Boolean)
+
+        # Test unique constraints
+        self.assertTrue(Site.uuid.unique)
+        self.assertTrue(Site.user_id.unique)
+
+        # Test foreign key
+        self.assertIsInstance(Site.user_id.foreign_keys, set)
+        foreign_key = next(iter(Site.user_id.foreign_keys))
+        self.assertEqual(foreign_key.column.table.name, 'users')
+        self.assertEqual(foreign_key.column.name, 'id')
+
+        # Test relationship
+        self.assertTrue(hasattr(Site.user, 'property'))
+        relationship_args = Site.user.property
+        self.assertEqual(relationship_args.back_populates, 'site')
+        self.assertTrue(relationship_args.single_parent)
 
 
 if __name__ == '__main__':

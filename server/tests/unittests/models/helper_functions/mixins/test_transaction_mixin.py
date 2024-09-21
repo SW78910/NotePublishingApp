@@ -2,7 +2,7 @@ from server.tests.unittests.base_test import BaseTestCase
 import unittest
 from unittest.mock import MagicMock
 from sqlalchemy.exc import SQLAlchemyError
-from models.helper_functions.mixins.transaction_mixin import TransactionMixin  # Replace with actual import path
+from data_layer.models.helper_functions.components.mixins.transaction_mixin import TransactionMixin  # Replace with actual import path
 
 
 class TestTransactionMixin(BaseTestCase):

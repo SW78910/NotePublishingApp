@@ -1,10 +1,11 @@
 import unittest
-from database import dal
+from data_layer.database import dal
 from app import app
-from models.model_definition.card import Card
-from models.model_definition.block import Block
-from models.model_definition.page import Page
-from models.model_definition.site import Site
+from data_layer.models.model_definition import Card
+from data_layer.models.model_definition import Block
+from data_layer.models.model_definition import Page
+from data_layer.models.model_definition import Site
+from data_layer.models.model_definition import User
 
 
 class BaseTestCase(unittest.TestCase):
@@ -19,6 +20,7 @@ class BaseTestCase(unittest.TestCase):
         dal.BASE.metadata.drop_all(bind=dal.engine, tables=[Card.__table__])
         dal.BASE.metadata.drop_all(bind=dal.engine, tables=[Page.__table__])
         dal.BASE.metadata.drop_all(bind=dal.engine, tables=[Site.__table__])
+        dal.BASE.metadata.drop_all(bind=dal.engine, tables=[User.__table__])
         dal.BASE.metadata.create_all(bind=dal.engine)
 
     def tearDown(self):

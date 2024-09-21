@@ -1,20 +1,19 @@
 import unittest
 from unittest.mock import Mock, patch
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
-from models.helper_functions.base_dal import BaseDAL
-from record_map.record_map import RecordMap
+from data_layer.models.helper_functions.components.base_dal import BaseComponentsDAL
+from data_layer.record_map.record_map import RecordMap
 from server.tests.unittests.base_test import BaseTestCase
-from models.helper_functions.model_mapping import ModelType
+from data_layer.models.helper_functions.components.model_mapping import ModelType
 
 
-class TestBaseDAL(BaseTestCase):
+class TestBaseComponentsDAL(BaseTestCase):
     def setUp(self):
         self.session = Mock(spec=Session)
         self.model = Mock()
         self.model.value.__name__ = 'TestModel'
         ModelType.instantiate_enum = Mock(return_value=self.model)
-        self.base_dal = BaseDAL(self.session, 'test_model')
+        self.base_dal = BaseComponentsDAL(self.session, 'test_model')
 
     def test_init(self):
         self.assertEqual(self.base_dal.session, self.session)

@@ -1,8 +1,7 @@
 import unittest
-from unittest.mock import Mock, patch
 from pydantic import ValidationError
-from schemas.properties.rich_text import RichTextObject, Text, Annotations, RichTextTypeEnum
-from schemas.properties.card_and_page import TitleProperty, PageCardProperties
+from data_layer.schemas.properties.rich_text import RichTextObject, Text, Annotations, RichTextTypeEnum
+from data_layer.schemas.properties.card_and_page import TitleProperty, PageCardProperties
 from server.tests.unittests.base_test import BaseTestCase
 
 

@@ -1,6 +1,6 @@
 import unittest
 from pydantic import ValidationError
-from schemas.properties.rich_text import Text, Annotations, RichTextObject, RichTextTypeEnum
+from data_layer.schemas.properties.rich_text import Text, Annotations, RichTextObject, RichTextTypeEnum
 from server.tests.unittests.base_test import BaseTestCase
 
 

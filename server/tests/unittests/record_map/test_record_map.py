@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import Mock, patch
-from record_map.record_map import RecordMap
+from data_layer.record_map.record_map import RecordMap
 from server.tests.unittests.base_test import BaseTestCase
 from collections import namedtuple
 

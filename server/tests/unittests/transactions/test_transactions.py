@@ -1,16 +1,12 @@
 import unittest
 from unittest.mock import patch, Mock
-from transactions.operations import (
-    OperationVariants,
-    BaseOperation,
+from data_layer.transactions.operations import (
     SetOperation,
     ListInsertOperation,
     ListRemoveOperation
 )
-from dataclasses import dataclass
-from transactions.transactions import Transactions
+from data_layer.transactions.transactions import Transactions
 from server.tests.unittests.base_test import BaseTestCase
-from typing import List
 
 
 class TestTransactions(BaseTestCase):
@@ -21,9 +17,9 @@ class TestTransactions(BaseTestCase):
         self.mock_dal_session = Mock()
         self.mock_db = Mock()
 
-        # Patch dal.session and BaseDAL
+        # Patch dal.session and BaseComponentsDAL
         self.dal_session_patch = patch('transactions.transactions.dal.session', return_value=self.mock_dal_session)
-        self.base_dal_patch = patch('transactions.transactions.BaseDAL', return_value=self.mock_db)
+        self.base_dal_patch = patch('transactions.transactions.BaseComponentsDAL', return_value=self.mock_db)
 
         # Start the patches
         self.dal_session_patch.start()

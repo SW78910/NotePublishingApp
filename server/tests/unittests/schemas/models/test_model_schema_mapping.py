@@ -1,8 +1,7 @@
 from server.tests.unittests.base_test import BaseTestCase
 import unittest
 from pydantic import ValidationError
-from schemas.models.models import BlockSchema, CardSchema, PageSchema, SiteSchema
-from schemas.models.model_schema_mapping import ModelSchemaMapping
+from data_layer.schemas.models.model_schema_mapping import ModelSchemaMapping
 
 
 class TestModelSchemaMapping(BaseTestCase):
