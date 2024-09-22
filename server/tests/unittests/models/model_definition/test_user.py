@@ -39,5 +39,6 @@ class TestUserModel(BaseTestCase):
         self.assertEqual(relationship_property.back_populates, 'user')
         self.assertFalse(relationship_property.uselist)
 
+
 if __name__ == '__main__':
     unittest.main()

@@ -3,19 +3,17 @@ from flask_cors import CORS
 from flask_restful import Api
 from flask_migrate import Migrate, upgrade
 from data_layer.database import dal
-from config import Config
-from data_layer.models.model_definition import Card, Block, Page, Site, User
 # from api import get_all_views
+from data_layer.models.model_definition import Card, Block, Page, Site, User
 
 
 # Setup App
 app = Flask(__name__)
-app.config.from_object(Config)
 api = Api(app)
 cors = CORS(app)
 
 # Setup DB
-dal.init_app(app)
+dal.init_app(app=app)
 migrate = Migrate(app, dal.BASE)
 
 # Add dal to app.extensions so it can be accessed in migrations/env.py

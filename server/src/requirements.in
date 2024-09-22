@@ -21,3 +21,8 @@ requests
 # Other
 pydantic
 kinde-python-sdk
+bcrypt
+pyjwt
+python-dotenv
+mailchimp-transactional
+

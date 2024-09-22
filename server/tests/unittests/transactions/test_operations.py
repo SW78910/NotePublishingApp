@@ -1,5 +1,5 @@
 import unittest
-from dataclasses import is_dataclass
+from pydantic import ValidationError
 from data_layer.transactions.operations import (
     OperationVariants,
     BaseOperation,
@@ -8,128 +8,83 @@ from data_layer.transactions.operations import (
     ListRemoveOperation,
     Operation
 )
-from server.tests.unittests.base_test import BaseTestCase
 
 
-class TestOperationVariants(BaseTestCase):
+class TestOperations(unittest.TestCase):
 
-    def test_operation_variants_enum(self):
-        self.assertEqual(OperationVariants.Set.value, "set")
-        self.assertEqual(OperationVariants.List_Insert.value, "listInsert")
-        self.assertEqual(OperationVariants.List_Remove.value, "listRemove")
+    def setUp(self):
+        # Setup common valid data for operations
+        self.common_data = {
+            "table": "user_table",
+            "uuid": "123e4567-e89b-12d3-a456-426614174000",
+            "key": ["field1", "field2"],
+            "value": "some_value"
+        }
 
-    def test_base_operation(self):
-        operation = BaseOperation(
-            table="test_table",
-            uuid="12345",
-            key=["field1"],
-            value="test_value"
-        )
-        self.assertTrue(is_dataclass(operation))
-        self.assertEqual(operation.table, "test_table")
-        self.assertEqual(operation.uuid, "12345")
-        self.assertEqual(operation.key, ["field1"])
-        self.assertEqual(operation.value, "test_value")
+    def test_set_operation_success(self):
+        # Test successful creation of a SetOperation
+        set_op = SetOperation(**self.common_data)
+        self.assertEqual(set_op.type, OperationVariants.Set)
+        self.assertEqual(set_op.table, "user_table")
 
-    def test_set_operation(self):
-        operation = SetOperation(
-            table="test_table",
-            uuid="12345",
-            key=["field1"],
-            value="test_value"
-        )
-        self.assertTrue(is_dataclass(operation))
-        self.assertEqual(operation.type, OperationVariants.Set)
-        self.assertEqual(operation.table, "test_table")
-        self.assertEqual(operation.uuid, "12345")
-        self.assertEqual(operation.key, ["field1"])
-        self.assertEqual(operation.value, "test_value")
+    def test_list_insert_operation_success(self):
+        # Test successful creation of a ListInsertOperation with 'prepend'
+        list_insert_op = ListInsertOperation(**self.common_data, where="prepend")
+        self.assertEqual(list_insert_op.type, OperationVariants.List_Insert)
+        self.assertEqual(list_insert_op.where, "prepend")
 
-    def test_list_insert_operation_prepend(self):
-        operation = ListInsertOperation(
-            table="test_table",
-            uuid="12345",
-            key=["field1"],
-            value="test_value",
-            where="prepend"
-        )
-        self.assertTrue(is_dataclass(operation))
-        self.assertEqual(operation.type, OperationVariants.List_Insert)
-        self.assertEqual(operation.table, "test_table")
-        self.assertEqual(operation.uuid, "12345")
-        self.assertEqual(operation.key, ["field1"])
-        self.assertEqual(operation.value, "test_value")
-        self.assertEqual(operation.where, "prepend")
+        # Test with 'append'
+        list_insert_op_append = ListInsertOperation(**self.common_data, where="append")
+        self.assertEqual(list_insert_op_append.where, "append")
 
-    def test_list_insert_operation_append(self):
-        operation = ListInsertOperation(
-            table="test_table",
-            uuid="12345",
-            key=["field1"],
-            value="test_value",
-            where="append"
-        )
-        self.assertTrue(is_dataclass(operation))
-        self.assertEqual(operation.type, OperationVariants.List_Insert)
-        self.assertEqual(operation.where, "append")
+    def test_list_insert_operation_with_dict(self):
+        # Test successful creation of a ListInsertOperation with a dict as 'where'
+        where_condition = {"index": 2}
+        list_insert_op = ListInsertOperation(**self.common_data, where=where_condition)
+        self.assertEqual(list_insert_op.where, where_condition)
 
-    def test_list_insert_operation_custom_dict(self):
-        custom_where = {"index": 2}
-        operation = ListInsertOperation(
-            table="test_table",
-            uuid="12345",
-            key=["field1"],
-            value="test_value",
-            where=custom_where
-        )
-        self.assertTrue(is_dataclass(operation))
-        self.assertEqual(operation.type, OperationVariants.List_Insert)
-        self.assertEqual(operation.where, custom_where)
+    def test_list_remove_operation_success(self):
+        # Test successful creation of a ListRemoveOperation
+        list_remove_op = ListRemoveOperation(**self.common_data)
+        self.assertEqual(list_remove_op.type, OperationVariants.List_Remove)
 
-    def test_list_remove_operation(self):
-        operation = ListRemoveOperation(
-            table="test_table",
-            uuid="12345",
-            key=["field1"],
-            value="test_value"
-        )
-        self.assertTrue(is_dataclass(operation))
-        self.assertEqual(operation.type, OperationVariants.List_Remove)
-        self.assertEqual(operation.table, "test_table")
-        self.assertEqual(operation.uuid, "12345")
-        self.assertEqual(operation.key, ["field1"])
-        self.assertEqual(operation.value, "test_value")
+    def test_invalid_operation_type(self):
+        # Test creating an operation with an invalid type should raise ValidationError
+        invalid_data = {**self.common_data, "type": "invalidType"}
+        with self.assertRaises(ValidationError):
+            BaseOperation(**invalid_data)
 
-    def test_operation_union_set(self):
-        operation: Operation = SetOperation(
-            table="test_table",
-            uuid="12345",
-            key=["field1"],
-            value="test_value"
-        )
-        self.assertTrue(isinstance(operation, SetOperation))
-        self.assertEqual(operation.type, OperationVariants.Set)
+    def test_extra_fields_forbidden(self):
+        # Test that extra fields in the base operation are forbidden
+        invalid_data = {**self.common_data, "extra_field": "not_allowed"}
+        with self.assertRaises(ValidationError):
+            SetOperation(**invalid_data)
 
-    def test_operation_union_list_insert(self):
-        operation: Operation = ListInsertOperation(
-            table="test_table",
-            uuid="12345",
-            key=["field1"],
-            value="test_value",
-            where="prepend"
-        )
-        self.assertTrue(isinstance(operation, ListInsertOperation))
-        self.assertEqual(operation.type, OperationVariants.List_Insert)
+    def test_union_operation_type(self):
+        # Test that each operation can be instantiated as part of the Operation union
+        set_op: Operation = SetOperation(**self.common_data)
+        self.assertIsInstance(set_op, SetOperation)
 
-    def test_operation_union_list_remove(self):
-        operation: Operation = ListRemoveOperation(
-            table="test_table",
-            uuid="12345",
-            key=["field1"],
-            value="test_value"
-        )
-        self.assertTrue(isinstance(operation, ListRemoveOperation))
-        self.assertEqual(operation.type, OperationVariants.List_Remove)
+        list_insert_op: Operation = ListInsertOperation(**self.common_data, where="append")
+        self.assertIsInstance(list_insert_op, ListInsertOperation)
+
+        list_remove_op: Operation = ListRemoveOperation(**self.common_data)
+        self.assertIsInstance(list_remove_op, ListRemoveOperation)
+
+    def test_invalid_where_for_list_insert(self):
+        # Test invalid 'where' value in ListInsertOperation raises ValidationError
+        with self.assertRaises(ValidationError):
+            ListInsertOperation(**self.common_data, where="invalid")
+
+    def test_missing_required_fields(self):
+        # Test missing required fields should raise ValidationError
+        invalid_data = {
+            "uuid": "123e4567-e89b-12d3-a456-426614174000",
+            "key": ["field1", "field2"]
+            # Missing 'table' and 'value'
+        }
+        with self.assertRaises(ValidationError):
+            SetOperation(**invalid_data)
 
 
 if __name__ == '__main__':

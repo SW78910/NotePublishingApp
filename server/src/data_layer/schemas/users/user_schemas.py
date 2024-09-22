@@ -1,10 +1,11 @@
-from typing import Optional, List
-from pydantic import BaseModel, Field, model_validator
+from typing import Optional, List, Dict, Any
+from pydantic import BaseModel, Field, model_validator, field_validator, ValidationInfo
+import bcrypt
 
 
 class UserBase(BaseModel):
     class Config:
-        orm_mode = True
+        from_attributes = True
         extra = "forbid"
 
 
@@ -22,19 +23,50 @@ class UserRead(UserBase):
     email: str
     confirmed: bool
     deleted: bool
+    password: Optional[str] = None
+
+    @model_validator(mode='before')
+    @classmethod
+    def moderate_password(cls, data: Dict[str, Any], info: ValidationInfo) -> Dict[str, Any]:
+        """
+        This means that to instantiate the UserRead class use model_validate and pass in context.
+        Use exclude_none=True whenever dumping this model into a dict.
+        """
+        include_password = False
+        if info.context:
+            include_password = info.context.get('include_password')
+
+        if not include_password and 'password' in data:
+            del data['password']
+        return data
+
+    def verify_password(self, password: str) -> bool:
+        if not self.password:
+            raise ValueError("Password must be present on UserRead schema to verify it.")
+
+        password_bytes = password.encode('utf-8')
+        hashed_bytes = self.password.encode('utf-8')
+
+        if bcrypt.checkpw(password_bytes, hashed_bytes):
+            return True
+        else:
+            return False
 
 
 class UserUpdate(UserBase):
-    uuid: Optional[str]
-    password: Optional[str]
-    confirmed: Optional[bool]
-    deleted: Optional[bool]
+    """
+    se exclude_none=True whenever dumping this model into a dict.
+    """
+    user_id: int
+    uuid: Optional[str] = None
+    password: Optional[str] = None
+    confirmed: Optional[bool] = None
+    deleted: Optional[bool] = None
 
     @model_validator(mode='after')
     def check_fields_present(self) -> 'UserUpdate':
-        if not self.__fields_set__:
-            raise ValueError("At least one field must be set")
+        if all(value is None for value in (self.uuid, self.password, self.confirmed, self.deleted)):
+            raise ValueError("All values except user_id are None in UserUpdate schema.")
         return self
-
 
 

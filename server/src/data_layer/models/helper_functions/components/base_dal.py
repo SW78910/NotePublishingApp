@@ -1,6 +1,6 @@
 """This is the base dal from which all my other models inherit."""
 from sqlalchemy.orm import Session
-from sqlalchemy import update, and_
+from sqlalchemy import update, and_, Result
 from typing import List, Any, Optional, Tuple
 from data_layer.record_map.record_map import RecordMap
 from data_layer.models.helper_functions.components.mixins.transaction_mixin import TransactionMixin
@@ -59,6 +59,8 @@ class BaseComponentsDAL(TransactionMixin, QueryMixin, RecursiveMixin):
 
         if result.rowcount == 0:
             self.check_deleted_missing(record_map.data['uuid'])
+        elif result.rowcount > 1:
+            raise ValueError(f"Multiple records updated: {result.rowcount}")
 
         self.commit_or_rollback()
         return True

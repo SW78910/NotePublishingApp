@@ -18,7 +18,7 @@ class QueryMixin:
         if desired_fields:
             query = query.options(load_only(*desired_fields))
 
-        return query.first()
+        return query.one()
 
     # def get_related(self, related_model: ModelType, related_field: str, related_value: Any,
     #                 conditions: List[Tuple[str, Any]], desired_fields: Optional[List[str]] = None) -> List[T]:

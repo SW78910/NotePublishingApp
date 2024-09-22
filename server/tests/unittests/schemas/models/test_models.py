@@ -254,30 +254,6 @@ class TestSiteSchema(BaseTestCase):
                 deleted=False
             )
 
-    class TestUsersSchema(BaseTestCase):
-        def setUp(self):
-            self.valid_user_data = {
-                "id": 1,
-                "uuid": "user-uuid-123",
-                "email": "user@example.com",
-                "password": "securepassword",
-                "confirmed": True,
-                "deleted": False
-            }
-
-        def test_valid_users_schema(self):
-            user_schema = UserSchema(**self.valid_user_data)
-            self.assertEqual(user_schema.uuid, "user-uuid-123")
-            self.assertEqual(user_schema.email, "user@example.com")
-            self.assertTrue(user_schema.confirmed)
-            self.assertFalse(user_schema.deleted)
-
-        def test_invalid_users_schema_missing_required_fields(self):
-            invalid_data = self.valid_user_data.copy()
-            del invalid_data["email"]
-            with self.assertRaises(ValidationError):
-                UserSchema(**invalid_data)
-
 
 if __name__ == '__main__':
     unittest.main()

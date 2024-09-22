@@ -24,6 +24,5 @@ class BaseTestCase(unittest.TestCase):
         dal.BASE.metadata.create_all(bind=dal.engine)
 
     def tearDown(self):
-        # dal.session.remove()
-        # self.app_context.pop()
-        pass
+        dal.session.remove()
+        self.app_context.pop()

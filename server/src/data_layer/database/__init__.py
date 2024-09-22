@@ -2,8 +2,7 @@
 from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import scoped_session, sessionmaker
-from flask import current_app
-from flask_sqlalchemy import SQLAlchemy
+import config
 
 
 class DbEngine:
@@ -22,7 +21,7 @@ class DbEngine:
         self.url = None
 
     def init_app(self, app):
-        self.url = app.config['DATABASE_URL']
+        self.url = config.DATABASE_URL
         self.engine = create_engine(
             self.url,
             echo=True,

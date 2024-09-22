@@ -14,8 +14,3 @@ class User(dal.BASE):
     deleted = mapped_column(Boolean, default=False)
 
     site = relationship("Site", back_populates="user", uselist=False)
-
-    def to_dict(self):
-        return {c.name: getattr(self, c.name)
-                for c in self.__table__.columns
-                if c.name != 'password'}
