@@ -11,8 +11,8 @@ class Site(dal.BASE):
     uuid = mapped_column(String, unique=True)
     user_id = mapped_column(Integer, ForeignKey("users.id"), unique=True)
     children = mapped_column(ARRAY(String))
-    private_url = mapped_column(String)
-    public_url = mapped_column(String)
+    private_url = mapped_column(String, unique=True)
+    public_url = mapped_column(String, unique=True)
     deleted = mapped_column(Boolean, default=False)
 
     user = relationship("User", back_populates="site", single_parent=True)

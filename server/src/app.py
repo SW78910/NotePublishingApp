@@ -1,10 +1,8 @@
 from flask import Flask
 from flask_cors import CORS
 from flask_restful import Api
-from flask_migrate import Migrate, upgrade
 from data_layer.database import dal
 # from api import get_all_views
-from data_layer.models.model_definition import Card, Block, Page, Site, User
 
 
 # Setup App
@@ -13,14 +11,7 @@ api = Api(app)
 cors = CORS(app)
 
 # Setup DB
-dal.init_app(app=app)
-migrate = Migrate(app, dal.BASE)
-
-# Add dal to app.extensions so it can be accessed in migrations/env.py
-app.extensions['migrate'].dal = dal
-
-# Add dal to app.extensions so it can be accessed in migrations/env.py
-app.extensions['migrate'].dal = dal
+dal.init_app()
 
 
 @app.route("/")
@@ -42,7 +33,4 @@ def teardown_request(*args, **kwargs):
 
 
 if __name__ == "__main__":
-    with app.app_context():
-        dal.create_all()
-        upgrade()
     app.run(use_reloader=True, port=5004, threaded=True)

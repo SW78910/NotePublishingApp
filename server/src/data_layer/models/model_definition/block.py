@@ -9,8 +9,8 @@ class Block(dal.BASE):
     __tablename__ = 'block'
 
     id = mapped_column(Integer, primary_key=True)
-    uuid = mapped_column(String, unique=True, nullable=False)
-    properties = mapped_column(JSONB, nullable=False)
-    children = mapped_column(ARRAY(String), nullable=False)
+    uuid = mapped_column(String, unique=True)
+    properties = mapped_column(JSONB)
+    children = mapped_column(ARRAY(String))
     deleted = mapped_column(Boolean, default=False)
 

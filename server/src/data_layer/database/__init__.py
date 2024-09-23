@@ -3,6 +3,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import scoped_session, sessionmaker
 import config
+from flask import g
 
 
 class DbEngine:
@@ -20,7 +21,7 @@ class DbEngine:
         self.session = None
         self.url = None
 
-    def init_app(self, app):
+    def init_app(self):
         self.url = config.DATABASE_URL
         self.engine = create_engine(
             self.url,
@@ -32,7 +33,7 @@ class DbEngine:
         )
         self.session = scoped_session(
             sessionmaker(bind=self.engine),
-            scopefunc=lambda: None
+            scopefunc=lambda: id(g)
         )
 
     def create_all(self):
