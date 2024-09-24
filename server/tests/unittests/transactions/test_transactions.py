@@ -6,10 +6,9 @@ from data_layer.transactions.operations import (
     ListRemoveOperation
 )
 from data_layer.transactions.transactions import Transactions
-from server.tests.unittests.base_test import BaseTestCase
 
 
-class TestTransactions(BaseTestCase):
+class TestTransactions(unittest.TestCase):
 
     def setUp(self):
         # Mock the necessary components
@@ -18,8 +17,8 @@ class TestTransactions(BaseTestCase):
         self.mock_db = Mock()
 
         # Patch dal.session and BaseComponentsDAL
-        self.dal_session_patch = patch('transactions.transactions.dal.session', return_value=self.mock_dal_session)
-        self.base_dal_patch = patch('transactions.transactions.BaseComponentsDAL', return_value=self.mock_db)
+        self.dal_session_patch = patch('data_layer.transactions.transactions.dal.session', return_value=self.mock_dal_session)
+        self.base_dal_patch = patch('data_layer.transactions.transactions.BaseComponentsDAL', return_value=self.mock_db)
 
         # Start the patches
         self.dal_session_patch.start()
@@ -49,7 +48,7 @@ class TestTransactions(BaseTestCase):
         self.assertEqual(result, {})
         self.assertEqual(current_data, {"level1": {"level2": {}}})
 
-    @patch("transactions.transactions.RecordMap")
+    @patch("data_layer.transactions.transactions.RecordMap")
     def test_apply_set_operation_create_new_record(self, mock_record_map_cls):
         # Mock RecordMap and SetOperation without a key (creating a new record)
         operation = SetOperation(

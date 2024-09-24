@@ -9,17 +9,16 @@ from data_layer.schemas.properties.block import (
     InternalFileProperties, ExternalFileProperties, FileBlockProperties, BlockTypeEnum,
     BlockProperties
 )
-from server.tests.unittests.base_test import BaseTestCase
 
 
-class TestBlockPropertyBase(BaseTestCase):
+class TestBlockPropertyBase(unittest.TestCase):
     def test_extra_fields_forbidden(self):
         with self.assertRaises(ValidationError):
             BlockPropertyBase(extra_field="This should not be allowed")
 
 
 # Unit Test for ParagraphBlockProperties
-class TestParagraphBlockProperties(BaseTestCase):
+class TestParagraphBlockProperties(unittest.TestCase):
     def setUp(self):
         self.valid_rich_text = RichTextObject(
             rich_text_type="text",
@@ -37,7 +36,7 @@ class TestParagraphBlockProperties(BaseTestCase):
 
 
 # Unit Test for NumberedListBlockProperties
-class TestNumberedListBlockProperties(BaseTestCase):
+class TestNumberedListBlockProperties(unittest.TestCase):
     def setUp(self):
         self.valid_rich_text = RichTextObject(
             rich_text_type="text",
@@ -51,7 +50,7 @@ class TestNumberedListBlockProperties(BaseTestCase):
 
 
 # Unit Test for BulletedListBlockProperties
-class TestBulletedListBlockProperties(BaseTestCase):
+class TestBulletedListBlockProperties(unittest.TestCase):
     def setUp(self):
         self.valid_rich_text = RichTextObject(
             rich_text_type="text",
@@ -65,7 +64,7 @@ class TestBulletedListBlockProperties(BaseTestCase):
 
 
 # Unit Test for Heading1BlockProperties
-class TestHeading1BlockProperties(BaseTestCase):
+class TestHeading1BlockProperties(unittest.TestCase):
     def setUp(self):
         self.valid_rich_text = RichTextObject(
             rich_text_type="text",
@@ -79,7 +78,7 @@ class TestHeading1BlockProperties(BaseTestCase):
 
 
 # Unit Test for Heading2BlockProperties
-class TestHeading2BlockProperties(BaseTestCase):
+class TestHeading2BlockProperties(unittest.TestCase):
     def setUp(self):
         self.valid_rich_text = RichTextObject(
             rich_text_type="text",
@@ -93,7 +92,7 @@ class TestHeading2BlockProperties(BaseTestCase):
 
 
 # Unit Test for Heading3BlockProperties
-class TestHeading3BlockProperties(BaseTestCase):
+class TestHeading3BlockProperties(unittest.TestCase):
     def setUp(self):
         self.valid_rich_text = RichTextObject(
             rich_text_type="text",
@@ -107,7 +106,7 @@ class TestHeading3BlockProperties(BaseTestCase):
 
 
 # Unit Test for EmbedLinkBlockProperties
-class TestEmbedLinkBlockProperties(BaseTestCase):
+class TestEmbedLinkBlockProperties(unittest.TestCase):
     def test_valid_embed_link(self):
         embed_link_block = EmbedLinkBlockProperties(url="https://embedlink.com/")
         self.assertEqual(str(embed_link_block.url), "https://embedlink.com/")
@@ -118,7 +117,7 @@ class TestEmbedLinkBlockProperties(BaseTestCase):
 
 
 # Unit Test for InternalFileProperties
-class TestInternalFileProperties(BaseTestCase):
+class TestInternalFileProperties(unittest.TestCase):
     def test_valid_internal_file(self):
         internal_file = InternalFileProperties(
             url="https://internal.com/file/",
@@ -132,7 +131,7 @@ class TestInternalFileProperties(BaseTestCase):
 
 
 # Unit Test for ExternalFileProperties
-class TestExternalFileProperties(BaseTestCase):
+class TestExternalFileProperties(unittest.TestCase):
     def test_valid_external_file(self):
         external_file = ExternalFileProperties(url="https://external.com/file/")
         self.assertEqual(str(external_file.url), "https://external.com/file/")
@@ -143,7 +142,7 @@ class TestExternalFileProperties(BaseTestCase):
 
 
 # Unit Test for FileBlockProperties
-class TestFileBlockProperties(BaseTestCase):
+class TestFileBlockProperties(unittest.TestCase):
     def setUp(self):
         self.valid_internal_file = InternalFileProperties(
             url="https://internal.com/file/",
@@ -189,7 +188,7 @@ class TestFileBlockProperties(BaseTestCase):
 
 
 # Test Enum BlockTypeEnum
-class TestBlockTypeEnum(BaseTestCase):
+class TestBlockTypeEnum(unittest.TestCase):
     def test_valid_block_type_enum(self):
         self.assertEqual(BlockTypeEnum.paragraph.value, "paragraph")
         self.assertEqual(BlockTypeEnum.numbered_list.value, "numbered_list")
@@ -200,7 +199,7 @@ class TestBlockTypeEnum(BaseTestCase):
 
 
 # Test for BlockProperties
-class TestBlockProperties(BaseTestCase):
+class TestBlockProperties(unittest.TestCase):
     def setUp(self):
         self.valid_rich_text = RichTextObject(
             rich_text_type="text",

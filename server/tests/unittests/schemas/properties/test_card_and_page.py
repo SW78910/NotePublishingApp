@@ -2,10 +2,9 @@ import unittest
 from pydantic import ValidationError
 from data_layer.schemas.properties.rich_text import RichTextObject, Text, Annotations, RichTextTypeEnum
 from data_layer.schemas.properties.card_and_page import TitleProperty, PageCardProperties
-from server.tests.unittests.base_test import BaseTestCase
 
 
-class TestPageCardProperties(BaseTestCase):
+class TestPageCardProperties(unittest.TestCase):
     def test_page_card_properties_creation(self):
         properties = PageCardProperties()
         self.assertIsInstance(properties, PageCardProperties)

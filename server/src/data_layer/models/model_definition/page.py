@@ -12,7 +12,7 @@ class Page(dal.BASE):
     uuid = mapped_column(String, unique=True)
     children = mapped_column(ARRAY(String))
     properties = mapped_column(JSONB)
-    sub_url = mapped_column(String, unique=True)
+    sub_url = mapped_column(String)
     deleted = mapped_column(Boolean, default=False)
 
 

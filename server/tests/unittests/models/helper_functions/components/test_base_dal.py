@@ -3,11 +3,10 @@ from unittest.mock import Mock, patch
 from sqlalchemy.orm import Session
 from data_layer.models.helper_functions.components.base_dal import BaseComponentsDAL
 from data_layer.record_map.record_map import RecordMap
-from server.tests.unittests.base_test import BaseTestCase
 from data_layer.models.helper_functions.components.model_mapping import ModelType
 
 
-class TestBaseComponentsDAL(BaseTestCase):
+class TestBaseComponentsDAL(unittest.TestCase):
     def setUp(self):
         self.session = Mock(spec=Session)
         self.model = Mock()
@@ -20,7 +19,7 @@ class TestBaseComponentsDAL(BaseTestCase):
         self.assertEqual(self.base_dal.model, self.model)
         ModelType.instantiate_enum.assert_called_once_with(table_type='test_model')
 
-    @patch('models.helper_functions.base_dal.RecordMap')
+    @patch('data_layer.models.helper_functions.components.base_dal.RecordMap')
     def test_create_success(self, mock_record_map):
         mock_instance = Mock()
         mock_record_map.to_model_instance.return_value = mock_instance
@@ -71,8 +70,8 @@ class TestBaseComponentsDAL(BaseTestCase):
         with self.assertRaises(ValueError):
             self.base_dal.get_individual_by_condition([('field', 'value')])
 
-    @patch('models.helper_functions.base_dal.update')
-    @patch('models.helper_functions.base_dal.and_')
+    @patch('data_layer.models.helper_functions.components.base_dal.update')
+    @patch('data_layer.models.helper_functions.components.base_dal.and_')
     def test_update_from_record_map_success(self, mock_and, mock_update):
         mock_record_map = Mock()
         mock_record_map.data = {'uuid': 'test-uuid', 'field': 'value'}
@@ -88,18 +87,28 @@ class TestBaseComponentsDAL(BaseTestCase):
         mock_record_map.validate.assert_called_once_with(flexible=True)
         self.session.execute.assert_called_once()
 
-    @patch('models.helper_functions.base_dal.update')
-    @patch('models.helper_functions.base_dal.and_')
+    @patch('data_layer.models.helper_functions.components.base_dal.update')
+    @patch('data_layer.models.helper_functions.components.base_dal.and_')
     def test_update_from_record_map_not_found(self, mock_and, mock_update):
+        # Setup
         mock_record_map = Mock()
         mock_record_map.data = {'uuid': 'test-uuid'}
         mock_result = Mock()
+
+        # Test with rowcount = 0
         mock_result.rowcount = 0
         self.session.execute.return_value = mock_result
         self.base_dal.check_deleted_missing = Mock(side_effect=ValueError("Not found"))
 
         with self.assertRaises(ValueError):
             self.base_dal.update_from_record_map(mock_record_map)
+
+        # Test with rowcount = 2
+        mock_result.rowcount = 2
+
+        with self.assertRaises(ValueError) as context:
+            self.base_dal.update_from_record_map(mock_record_map)
+        self.assertEqual(str(context.exception), 'Multiple records updated: 2')
 
     def test_delete_success(self):
         mock_instance = Mock()

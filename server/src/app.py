@@ -16,7 +16,7 @@ dal.init_app()
 
 @app.route("/")
 def home():
-    return "This is the admin server"
+    return "This is the core server"
 
 
 # for view in get_all_views():

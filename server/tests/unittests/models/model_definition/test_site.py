@@ -1,12 +1,13 @@
 import unittest
 from sqlalchemy import Integer, String, ARRAY, Boolean
 from data_layer.models.model_definition.site import Site
-from server.tests.unittests.base_test import BaseTestCase
+from server.tests.unittests.setup_models import SetupModels
 
 
-class TestSiteModel(BaseTestCase):
+class TestSiteModel(SetupModels):
     def test_site_model_definition(self):
         self.assertEqual(Site.__tablename__, 'site')
+
         self.assertTrue(hasattr(Site, 'id'))
         self.assertTrue(hasattr(Site, 'uuid'))
         self.assertTrue(hasattr(Site, 'user_id'))
@@ -26,11 +27,19 @@ class TestSiteModel(BaseTestCase):
         # Test unique constraints
         self.assertTrue(Site.uuid.unique)
         self.assertTrue(Site.user_id.unique)
+        self.assertTrue(Site.private_url.unique)
+        self.assertTrue(Site.public_url.unique)
+
+        # Test default value
+        self.assertFalse(Site.deleted.default.arg)
+
+        # Test primary key
+        self.assertTrue(Site.id.primary_key)
 
         # Test foreign key
         self.assertIsInstance(Site.user_id.foreign_keys, set)
         foreign_key = next(iter(Site.user_id.foreign_keys))
-        self.assertEqual(foreign_key.column.table.name, 'users')
+        self.assertEqual(foreign_key.column.table.name, 'user')
         self.assertEqual(foreign_key.column.name, 'id')
 
         # Test relationship

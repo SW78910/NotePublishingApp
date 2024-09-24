@@ -6,7 +6,7 @@ from data_layer.database import dal
 
 class Card(dal.BASE):
 
-    __tablename__ = 'cards'
+    __tablename__ = 'card'
 
     id = mapped_column(Integer, primary_key=True)
     uuid = mapped_column(String, unique=True)
@@ -16,7 +16,7 @@ class Card(dal.BASE):
     height = mapped_column(Integer)
     x_position = mapped_column(Integer)
     y_position = mapped_column(Integer)
-    sub_url = mapped_column(String, unique=True)
+    sub_url = mapped_column(String)
     deleted = mapped_column(Boolean, default=False)
 
 

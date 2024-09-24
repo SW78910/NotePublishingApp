@@ -5,7 +5,8 @@ from data_layer.database import dal
 
 class User(dal.BASE):
 
-    __tablename__ = 'users'
+    __tablename__ = 'user'
+
     id = mapped_column(Integer, primary_key=True)
     uuid = mapped_column(String, unique=True)
     email = mapped_column(String, unique=True)

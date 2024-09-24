@@ -8,14 +8,8 @@ from data_layer.models.model_definition import Site
 from data_layer.models.model_definition import User
 
 
-class BaseTestCase(unittest.TestCase):
+class SetupModels(unittest.TestCase):
     def setUp(self):
-        self.app = app
-        self.client = self.app.test_client()
-        self.app_context = self.app.app_context()
-        self.app_context.push()
-
-        # Clear the database and recreate tables
         dal.BASE.metadata.drop_all(bind=dal.engine, tables=[Block.__table__])
         dal.BASE.metadata.drop_all(bind=dal.engine, tables=[Card.__table__])
         dal.BASE.metadata.drop_all(bind=dal.engine, tables=[Page.__table__])
@@ -24,5 +18,6 @@ class BaseTestCase(unittest.TestCase):
         dal.BASE.metadata.create_all(bind=dal.engine)
 
     def tearDown(self):
+        dal.session.expire_all()
         dal.session.remove()
-        self.app_context.pop()
+        dal.session.close()

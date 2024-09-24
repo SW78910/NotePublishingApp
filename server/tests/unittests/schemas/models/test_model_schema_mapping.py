@@ -1,10 +1,9 @@
-from server.tests.unittests.base_test import BaseTestCase
 import unittest
 from pydantic import ValidationError
 from data_layer.schemas.models.model_schema_mapping import ModelSchemaMapping
 
 
-class TestModelSchemaMapping(BaseTestCase):
+class TestModelSchemaMapping(unittest.TestCase):
 
     def test_instantiate_enum_valid(self):
         self.assertEqual(ModelSchemaMapping.instantiate_enum("BLOCK"), ModelSchemaMapping.BlockSchemaMap)
@@ -133,7 +132,7 @@ class TestModelSchemaMapping(BaseTestCase):
         site_data = {
             "id": 1,
             "uuid": "123",
-            "user_id": "user123",
+            "user_id": 1,
             "children": [],
             "private_url": "private-url",
             "public_url": "public-url"
@@ -147,13 +146,13 @@ class TestModelSchemaMapping(BaseTestCase):
         site_data = {
             "id": 1,
             "uuid": "123",
-            "user_id": "user123"
+            "user_id": 1
         }
         validated = ModelSchemaMapping.SiteSchemaMap.validate(site_data, flexible=True)
         self.assertIsInstance(validated, dict)
         self.assertEqual(validated["id"], 1)
         self.assertEqual(validated["uuid"], "123")
-        self.assertEqual(validated["user_id"], "user123")
+        self.assertEqual(validated["user_id"], 1)
         self.assertNotIn("children", validated)
         self.assertNotIn("private_url", validated)
         self.assertNotIn("public_url", validated)

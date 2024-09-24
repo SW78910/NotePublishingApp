@@ -1,11 +1,10 @@
-from server.tests.unittests.base_test import BaseTestCase
 import unittest
 from unittest.mock import MagicMock, call
 from data_layer.record_map.record_map_tree import RecordMapTree
 from data_layer.models.helper_functions.components.mixins.recursive_mixin import RecursiveMixin
 
 
-class TestRecursiveMixin(BaseTestCase):
+class TestRecursiveMixin(unittest.TestCase):
     def setUp(self):
         self.mixin = RecursiveMixin()
         self.mixin.model = MagicMock()

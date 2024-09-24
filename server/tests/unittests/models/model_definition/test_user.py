@@ -2,13 +2,13 @@ import unittest
 from sqlalchemy import Integer, String, Boolean
 from sqlalchemy.orm import relationship
 from data_layer.models.model_definition.user import User
-from server.tests.unittests.base_test import BaseTestCase
+from server.tests.unittests.setup_models import SetupModels
 
 
-class TestUserModel(BaseTestCase):
+class TestUserModel(SetupModels):
     def test_user_model_definition(self):
         # Test table name
-        self.assertEqual(User.__tablename__, 'users')
+        self.assertEqual(User.__tablename__, 'user')
 
         # Test attribute existence
         expected_attributes = ['id', 'uuid', 'email', 'password', 'confirmed', 'deleted', 'site']

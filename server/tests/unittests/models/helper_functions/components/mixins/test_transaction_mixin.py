@@ -1,11 +1,10 @@
-from server.tests.unittests.base_test import BaseTestCase
 import unittest
 from unittest.mock import MagicMock
 from sqlalchemy.exc import SQLAlchemyError
 from data_layer.models.helper_functions.components.mixins.transaction_mixin import TransactionMixin  # Replace with actual import path
 
 
-class TestTransactionMixin(BaseTestCase):
+class TestTransactionMixin(unittest.TestCase):
     def setUp(self):
         self.mixin = TransactionMixin()
         self.mixin.session = MagicMock()

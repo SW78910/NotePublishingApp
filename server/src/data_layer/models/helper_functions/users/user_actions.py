@@ -16,7 +16,7 @@ class UserActions(UserTransactionMixin):
             return new_user
 
         def get(self, include_password: bool = False, user_id: int = None, uuid: str = None, email: str = None) -> UserRead:
-            if id and uuid and email is None:
+            if user_id is None and uuid is None and email is None:
                 raise ValueError("Please provide either id, uuid or email to get a user.")
 
             user = None
@@ -28,6 +28,7 @@ class UserActions(UserTransactionMixin):
                 user = self.session.query(User).filter(User.email == email).one()
 
             context = {"include_password": include_password}
+
             user_schema = UserRead.model_validate(user.__dict__, context=context)
 
             return user_schema
@@ -37,7 +38,7 @@ class UserActions(UserTransactionMixin):
             update_data = user_update.model_dump(exclude={'user_id'}, exclude_none=True)
             result = self.session.execute(
                 update(User)
-                .where(User.user_id == user_id)
+                .where(User.id == user_id)
                 .values(**update_data)
             )
             if result.rowcount == 0:
@@ -50,7 +51,7 @@ class UserActions(UserTransactionMixin):
             return self.get(user_id=user_id)
 
         def delete(self, user_id: int):
-            instance = self.session.query(User).filter_by(user_id=user_id).one()
+            instance = self.session.query(User).filter_by(user_id=user_id).first()
             if instance:
                 self.session.delete(instance)
                 self.commit_or_rollback()

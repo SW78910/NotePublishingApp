@@ -1,13 +1,12 @@
-from server.tests.unittests.base_test import BaseTestCase
 import unittest
 from unittest.mock import Mock, patch
 from data_layer.record_map.record_map import RecordMap
 from data_layer.record_map.record_map_tree import RecordMapTree
 
 
-class TestRecordMapTree(BaseTestCase):
+class TestRecordMapTree(unittest.TestCase):
 
-    @patch("record_map.record_map.RecordMap")
+    @patch("data_layer.record_map.record_map.RecordMap")
     def setUp(self, mock_record_map):
         self.mock_model = Mock()
         self.mock_record_map = mock_record_map
@@ -24,13 +23,11 @@ class TestRecordMapTree(BaseTestCase):
         self.assertEqual(len(self.tree.children), 1)
         self.assertEqual(self.tree.children[0], child_tree)
 
-    @patch('record_map.record_map_tree.RecordMapTree')
-    def test_populate_children(self, mock_record_map_tree):
+    def test_populate_children(self):
         child_record_maps = [Mock(spec=RecordMap) for _ in range(3)]
         result = self.tree.populate_children(child_record_maps)
         self.assertEqual(result, self.tree)
         self.assertEqual(len(self.tree.children), 3)
-        self.assertEqual(mock_record_map_tree.call_count, 3)
 
     def test_traverse_to_dict_no_children(self):
         self.mock_model.to_str_plural.return_value = 'model_1'

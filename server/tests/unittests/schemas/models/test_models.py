@@ -1,11 +1,10 @@
 import unittest
 from pydantic import ValidationError
-from data_layer.schemas.models.models import BlockSchema, CardSchema, PageSchema, SiteSchema, UserSchema, BaseModelSchema
-from server.tests.unittests.base_test import BaseTestCase
+from data_layer.schemas.models.models import BlockSchema, CardSchema, PageSchema, SiteSchema, BaseModelSchema
 from typing import List, Optional
 
 
-class TestBaseModelSchema(BaseTestCase):
+class TestBaseModelSchema(unittest.TestCase):
     def setUp(self):
         # Example model data
         self.model_data_complete = {
@@ -35,7 +34,7 @@ class TestBaseModelSchema(BaseTestCase):
         self.assertEqual(partial_instance.deleted, True)
 
 
-class TestBlockSchema(BaseTestCase):
+class TestBlockSchema(unittest.TestCase):
     def setUp(self):
         # Valid properties for block schema
         self.valid_block_properties = {
@@ -105,7 +104,7 @@ class TestBlockSchema(BaseTestCase):
             )
 
 
-class TestCardSchema(BaseTestCase):
+class TestCardSchema(unittest.TestCase):
     def setUp(self):
         # Valid properties for card schema
         self.valid_card_properties = {
@@ -171,7 +170,7 @@ class TestCardSchema(BaseTestCase):
             )
 
 
-class TestPageSchema(BaseTestCase):
+class TestPageSchema(unittest.TestCase):
     def setUp(self):
         # Valid properties for page schema
         self.valid_page_properties = {
@@ -229,7 +228,7 @@ class TestPageSchema(BaseTestCase):
             )
 
 
-class TestSiteSchema(BaseTestCase):
+class TestSiteSchema(unittest.TestCase):
     def test_valid_site_schema(self):
         site_schema = SiteSchema(
             id=1,

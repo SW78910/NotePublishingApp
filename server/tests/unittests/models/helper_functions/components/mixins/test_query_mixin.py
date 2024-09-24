@@ -1,49 +1,56 @@
-from server.tests.unittests.base_test import BaseTestCase
 import unittest
 from unittest.mock import patch, MagicMock
 from data_layer.models.helper_functions.components.mixins.query_mixin import QueryMixin
 
 
-class TestQueryMixin(BaseTestCase):
+class TestQueryMixin(unittest.TestCase):
     def setUp(self):
         self.query_mixin = QueryMixin()
         self.query_mixin.session = MagicMock()
         self.query_mixin.model = MagicMock()
         self.query_mixin.model.value.__name__ = "TestModel"
 
-    @patch('models.helper_functions.mixins.query_mixin.load_only')
+    @patch('data_layer.models.helper_functions.components.mixins.query_mixin.load_only')
     def test_filter_one_by_conditions(self, mock_load_only):
+        # Setup mock query
         mock_query = MagicMock()
         self.query_mixin.session.query.return_value = mock_query
 
+        # Mock model
         mock_model = MagicMock()
         mock_model.value = MagicMock()
         self.query_mixin.model = mock_model
 
+        # Define method arguments
         conditions = [("field1", "value1"), ("field2", "value2")]
         desired_fields = ["field1", "field2"]
 
+        # Define return values
         mock_load_only.return_value = "mocked_load_only_result"
         mock_query.filter.return_value = mock_query
         mock_query.options.return_value = mock_query
 
+        # Call method
         result = self.query_mixin.filter_one_by_conditions(conditions, desired_fields)
 
+        # Assertions
         self.query_mixin.session.query.assert_called_once_with(mock_model.value)
         mock_load_only.assert_called_once_with(*desired_fields)
         self.assertEqual(mock_query.filter.call_count, len(conditions))
         mock_query.options.assert_called_once_with("mocked_load_only_result")
-        mock_query.first.assert_called_once()
+        mock_query.one.assert_called_once()
 
+        # Redefine without desired fields
         desired_fields = []
         mock_load_only.reset_mock()
         mock_query.reset_mock()
         result = self.query_mixin.filter_one_by_conditions(conditions, desired_fields)
 
+        # Assertions
         mock_load_only.assert_not_called()
         mock_query.options.assert_not_called()
         self.assertEqual(mock_query.filter.call_count, len(conditions))
-        mock_query.first.assert_called_once()
+        mock_query.one.assert_called_once()
 
     # @patch('models.helper_functions.mixins.query_mixin.load_only')
     # def test_get_related(self, mock_load_only):

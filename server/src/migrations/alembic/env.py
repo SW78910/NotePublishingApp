@@ -20,6 +20,7 @@ if config.config_file_name is not None:
 
 # Set the database URL from your application's config
 config.set_main_option('sqlalchemy.url', app_config.DATABASE_URL)
+print(f"Connecting to database: {config.get_main_option('sqlalchemy.url')}")
 
 # add your model's MetaData object here
 # for 'autogenerate' support
@@ -51,8 +52,12 @@ def run_migrations_offline() -> None:
         dialect_opts={"paramstyle": "named"},
     )
 
-    with context.begin_transaction():
-        context.run_migrations()
+    try:
+        with context.begin_transaction():
+            context.run_migrations()
+    except Exception as e:
+        print(f"An error occurred during migration: {e}")
+        raise
 
 
 def run_migrations_online() -> None:
@@ -73,11 +78,17 @@ def run_migrations_online() -> None:
             connection=connection, target_metadata=target_metadata
         )
 
-        with context.begin_transaction():
-            context.run_migrations()
+        try:
+            with context.begin_transaction():
+                context.run_migrations()
+        except Exception as e:
+            print(f"An error occurred during migration: {e}")
+            raise
 
 
 if context.is_offline_mode():
+    print("Running migrations in offline mode.")
     run_migrations_offline()
 else:
+    print("Running migrations in online mode.")
     run_migrations_online()

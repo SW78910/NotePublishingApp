@@ -1,10 +1,9 @@
 import unittest
 from pydantic import ValidationError
 from data_layer.schemas.properties.rich_text import Text, Annotations, RichTextObject, RichTextTypeEnum
-from server.tests.unittests.base_test import BaseTestCase
 
 
-class TestRichTextTypeEnum(BaseTestCase):
+class TestRichTextTypeEnum(unittest.TestCase):
     def test_enum_values(self):
         self.assertEqual(RichTextTypeEnum.TEXT_TYPE.value, "text")
 
@@ -16,7 +15,7 @@ class TestRichTextTypeEnum(BaseTestCase):
             RichTextTypeEnum("invalid_type")
 
 
-class TestText(BaseTestCase):
+class TestText(unittest.TestCase):
     def test_text_creation(self):
         text = Text(content="Sample content")
         self.assertEqual(text.content, "Sample content")
@@ -32,7 +31,7 @@ class TestText(BaseTestCase):
             Text(content="Sample content", link="not_a_valid_url")
 
 
-class TestAnnotations(BaseTestCase):
+class TestAnnotations(unittest.TestCase):
     def test_annotations_creation(self):
         annotations = Annotations(bold=True, italics=False, underline=True, text_size=14)
         self.assertTrue(annotations.bold)
@@ -53,7 +52,7 @@ class TestAnnotations(BaseTestCase):
             Annotations(bold="not_a_boolean", italics=False, underline=True, text_size=14)
 
 
-class TestRichTextObject(BaseTestCase):
+class TestRichTextObject(unittest.TestCase):
     def setUp(self):
         self.valid_text = Text(content="Sample content")
         self.valid_annotations = Annotations(bold=True, italics=False, underline=True, text_size=14)

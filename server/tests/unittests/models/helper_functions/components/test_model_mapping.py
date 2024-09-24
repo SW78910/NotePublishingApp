@@ -1,9 +1,8 @@
 import unittest
-from server.tests.unittests.base_test import BaseTestCase
 from data_layer.models.helper_functions.components.model_mapping import ModelType
 
 
-class TestModelType(BaseTestCase):
+class TestModelType(unittest.TestCase):
     def test_instantiate_enum(self):
         """Test instantiate_enum with various inputs."""
         self.assertEqual(ModelType.instantiate_enum("BLOCK"), ModelType.BLOCK)
