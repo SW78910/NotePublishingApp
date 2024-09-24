@@ -1,0 +1,44 @@
+"""This file is responsible for deleting users."""
+from flask.views import MethodView, request
+from marshmallow import Schema, ValidationError
+
+from api.auth.schemas.login_schema import LoginSchema
+
+from data_layer.models.helper_functions.users.user_actions import UserActions
+from data_layer.database import dal
+from auth.users.jwt_manager import JwTManager
+from api.errors.error_handling import handle_server_errors
+
+
+class UserLogin(MethodView):
+    """
+    This class is responsible for deleting users.
+    """
+
+    @handle_server_errors
+    def get(self):
+        """
+        Does all necessary endpoints checks then calls the http_call_post method
+        if one of those endpoints checks passes.
+
+        Returns:
+            (Dict, int) response body and status code based on if it was a success or not
+        """
+        data = request.json
+        try:
+            schema = LoginSchema().load(data)
+        except ValidationError:
+            return {}, 404
+
+        user_actions = UserActions(session=dal.session())
+        user = user_actions.get(include_password=True, email=schema["email"])
+
+        if not user.confirmed:
+            return {"Error": "User must be confirmed to login"}, 401
+
+        if not user.verify_password(password=schema["password"]):
+            return {"Error": "Password Invalid"}, 401
+
+        jwt = JwTManager(user_id=user.id)
+
+        return {"token": jwt}, 200

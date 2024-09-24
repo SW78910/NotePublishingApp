@@ -1,6 +1,8 @@
 from typing import Optional, List, Dict, Any
 from pydantic import BaseModel, Field, model_validator, field_validator, ValidationInfo
 import bcrypt
+import uuid
+from auth.users.password_hashing import hash_password
 
 
 class UserBase(BaseModel):
@@ -10,11 +12,19 @@ class UserBase(BaseModel):
 
 
 class UserCreate(UserBase):
-    uuid: str
+    uuid: str = str(uuid.uuid4())
     email: str
     password: str
-    confirmed: bool
+    confirmed: bool = False
     deleted: bool = False
+
+    @field_validator("password")
+    def validate_password(cls, value):
+        if len(value) > 72:
+            raise ValueError("Password must be less than 72 characters long")
+
+        hashed_password = hash_password(plain_password=value)
+        return hashed_password
 
 
 class UserRead(UserBase):

@@ -51,15 +51,12 @@ from sqlalchemy import MetaData
 # Initialize the database connection
 dal.init_app()
 
-# Drop all tables defined in your models
-dal.BASE.metadata.drop_all(bind=dal.engine)
-
-# Reflect the database to find any remaining tables
+# Reflect the database to find all existing tables
 metadata = MetaData()
 metadata.reflect(bind=dal.engine)
 
-# Drop the 'alembic_version' table if it exists
-if 'alembic_version' in metadata.tables:
-    alembic_version = metadata.tables['alembic_version']
-    alembic_version.drop(bind=dal.engine)
+# Drop all tables found in the database
+for table in reversed(metadata.sorted_tables):
+    print(f"Dropping table {table.name}")
+    table.drop(bind=dal.engine, checkfirst=True)
 END
