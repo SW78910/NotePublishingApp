@@ -8,6 +8,7 @@ from data_layer.models.helper_functions.users.user_actions import UserActions
 from data_layer.database import dal
 from auth.users.jwt_manager import JwTManager
 from api.errors.error_handling import handle_server_errors
+from data_layer.schemas.users.user_schemas import UserUpdate
 
 
 class UserLogin(MethodView):
@@ -36,9 +37,13 @@ class UserLogin(MethodView):
         if not user.confirmed:
             return {"Error": "User must be confirmed to login"}, 401
 
+        if user.deleted is True:
+            user_update = UserUpdate(user_id=user.id, deleted=False)
+            user_actions.update(user_update=user_update)
+
         if not user.verify_password(password=schema["password"]):
             return {"Error": "Password Invalid"}, 401
 
-        jwt = JwTManager(user_id=user.id)
+        jwt = JwTManager(user_id=user.id).encode()
 
         return {"token": jwt}, 200

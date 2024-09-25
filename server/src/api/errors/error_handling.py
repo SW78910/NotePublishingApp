@@ -1,5 +1,4 @@
 from functools import wraps
-from flask import jsonify
 
 
 def handle_auth_errors(f):

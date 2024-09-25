@@ -7,6 +7,7 @@ from data_layer.database import dal
 from data_layer.models.helper_functions.users.user_actions import UserActions
 from data_layer.schemas.users.user_schemas import UserCreate
 from api.errors.error_handling import handle_server_errors
+from auth.emails.confirmation import ConfirmationEmail
 
 
 class UserCreatePost(MethodView):
@@ -28,10 +29,22 @@ class UserCreatePost(MethodView):
         except ValidationError:
             return {}, 404
 
-        new_user = UserCreate(email=schema["email"], password=schema["password"])
+        new_user = UserCreate(name=schema["name"], email=schema["email"], password=schema["password"])
         user_actions = UserActions(session=dal.session())
         new_user = user_actions.create(new_user=new_user)
 
-        return {"uuid": new_user.uuid}, 201
+        # if is_in_production() is False:
+        #     return {}, 200
+        # if is_email_rate_limited(email=args.recipient_email) is True:
+        #     return {}, 200
+
+        email = ConfirmationEmail(
+            unique_id=new_user.unique_id,
+            recipient_email=new_user.email,
+            name=new_user.name
+        )
+        email.send()
+
+        return {}, 201
 
 

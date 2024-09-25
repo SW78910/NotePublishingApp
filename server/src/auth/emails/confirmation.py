@@ -11,19 +11,19 @@ class ConfirmationEmail:
 
     Attributes:
         unique_id (Language): the unique ID of the user getting the email
-        user_name (str): the name of the user getting the email
+        name (str): the name of the user getting the email
     """
 
-    def __init__(self, unique_id: str, user_name: str, recipient_email: str) -> None:
+    def __init__(self, unique_id: str, name: str, recipient_email: str) -> None:
         """
         The constructor for the ConfirmationEmail class.
 
         :param unique_id: (str) the unique ID of the user getting the email
-        :param user_name: (str) the name of the user getting the email
+        :param name: (str) the name of the user getting the email
         :param recipient_email: (str) the email that the email is being sent to
         """
         self.unique_id: str = unique_id
-        self.user_name: str = user_name
+        self.name: str = name
         self.recipient_email: str = recipient_email
 
     def _define_confirmation_url(self) -> str:
@@ -53,8 +53,8 @@ class ConfirmationEmail:
             ],
             "global_merge_vars": [
                 {
-                    "name": "USERNAME",
-                    "content": self.user_name
+                    "name": "NAME",
+                    "content": self.name
                 },
                 {
                     "name": "CONFIRMATION_URL",

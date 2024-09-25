@@ -9,6 +9,7 @@ class User(dal.BASE):
 
     id = mapped_column(Integer, primary_key=True)
     uuid = mapped_column(String, unique=True)
+    name = mapped_column(String)
     email = mapped_column(String, unique=True)
     password = mapped_column(String)
     confirmed = mapped_column(Boolean)

@@ -1,0 +1,55 @@
+"""This file is responsible for a endpoints requesting to reset their password."""
+from flask.views import MethodView, request
+from marshmallow import ValidationError
+import uuid
+
+from api.auth.schemas.password_reset_request_schema import PasswordResetRequestSchema
+
+from data_layer.database import dal
+from data_layer.models.helper_functions.users.user_actions import UserActions
+from data_layer.schemas.users.user_schemas import UserUpdate
+from api.errors.error_handling import handle_server_errors
+from auth.emails.password_reset import PasswordResetEmail
+
+
+class PasswordResetRequestPost(MethodView):
+    @handle_server_errors
+    def post(self):
+        """
+        Sends the endpoints a password reset email.
+
+        :return: ((Dict, int)) empty payload with a http status
+        """
+        data = request.json
+        try:
+            schema = PasswordResetRequestSchema().load(data)
+        except ValidationError:
+            return {}, 404
+
+        user_actions = UserActions(session=dal.session())
+        user = user_actions.get(email=schema["email"])
+        new_uuid = uuid.uuid4()
+
+        if user.confirmed is False:
+            return {"Error": "User must be confirmed before requesting password reset"}, 401
+
+        if user.deleted is True:
+            return {"Error": "User deleted"}, 401
+
+        user_update = UserUpdate(user_id=user.id, uuid=new_uuid)
+        updated_user = user_actions.update(user_update=user_update)
+
+        # if is_in_production() is False:
+        #     return {}, 200
+        # if is_email_rate_limited(email=args.recipient_email) is True:
+        #     return {}, 200
+
+        email = PasswordResetEmail(
+            unique_id=updated_user.unique_id,
+            recipient_email=updated_user.email,
+            name=updated_user.name
+        )
+        email.send()
+
+        return {}, 201
+

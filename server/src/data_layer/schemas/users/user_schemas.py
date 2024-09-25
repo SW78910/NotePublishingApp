@@ -13,6 +13,7 @@ class UserBase(BaseModel):
 
 class UserCreate(UserBase):
     uuid: str = str(uuid.uuid4())
+    name: str
     email: str
     password: str
     confirmed: bool = False
@@ -29,6 +30,7 @@ class UserCreate(UserBase):
 
 class UserRead(UserBase):
     id: int
+    name: str
     uuid: str
     email: str
     confirmed: bool
@@ -68,6 +70,7 @@ class UserUpdate(UserBase):
     se exclude_none=True whenever dumping this model into a dict.
     """
     user_id: int
+    name: Optional[str] = None
     uuid: Optional[str] = None
     password: Optional[str] = None
     confirmed: Optional[bool] = None
