@@ -14,7 +14,7 @@ class BaseModelSchema(BaseModel):
 
 
 class CreateBlockSchema(BaseModelSchema):
-    uuid: str = str
+    uuid: str
     user_id: int
     properties: BlockProperties
     children: List[str]
@@ -23,14 +23,15 @@ class CreateBlockSchema(BaseModelSchema):
 
 class UpdateBlockSchema(BaseModelSchema):
     uuid: str
+    user_id: int
     properties: Optional[BlockProperties] = None
     children: Optional[List[str]] = None
     deleted: Optional[bool] = None
 
     @model_validator(mode='after')
     def check_fields_present(self) -> 'UpdateBlockSchema':
-        if all(value is None for value in (self.properties, self.children, self.deleted)):
-            raise ValueError("All values except uuid are None in UpdateBlockSchema.")
+        if all(value is None for field, value in self.__dict__.items() if field not in {'uuid', 'user_id'}):
+            raise ValueError("All fields except uuid are None in UpdateCardSchema.")
         return self
 
 
@@ -57,7 +58,7 @@ class CreateCardSchema(BaseModelSchema):
 
 class UpdateCardSchema(BaseModel):
     uuid: str
-    user_id: Optional[int] = None
+    user_id: int
     children: Optional[List[str]] = None
     properties: Optional[TitleProperty] = None
     width: Optional[int] = None
@@ -69,7 +70,7 @@ class UpdateCardSchema(BaseModel):
 
     @model_validator(mode='after')
     def check_fields_present(self) -> 'UpdateCardSchema':
-        if all(value is None for field, value in self.__dict__.items() if field != 'uuid'):
+        if all(value is None for field, value in self.__dict__.items() if field not in {'uuid', 'user_id'}):
             raise ValueError("All fields except uuid are None in UpdateCardSchema.")
         return self
 
@@ -88,7 +89,7 @@ class GetCardSchema(BaseModelSchema):
 
 
 class CreatePageSchema(BaseModelSchema):
-    uuid: str = str
+    uuid: str
     user_id: int
     children: List[str]
     properties: TitleProperty
@@ -98,7 +99,7 @@ class CreatePageSchema(BaseModelSchema):
 
 class UpdatePageSchema(BaseModel):
     uuid: str
-    user_id: Optional[int] = None
+    user_id: int
     children: Optional[List[str]] = None
     properties: Optional[TitleProperty] = None
     sub_url: Optional[str] = None
@@ -106,9 +107,8 @@ class UpdatePageSchema(BaseModel):
 
     @model_validator(mode='after')
     def check_fields_present(self) -> 'UpdatePageSchema':
-        fields_to_check = ('user_id', 'children', 'properties', 'sub_url', 'deleted')
-        if all(getattr(self, field) is None for field in fields_to_check):
-            raise ValueError("All fields except uuid are None in UpdatePageSchema.")
+        if all(value is None for field, value in self.__dict__.items() if field not in {'uuid', 'user_id'}):
+            raise ValueError("All fields except uuid are None in UpdateCardSchema.")
         return self
 
 
@@ -124,7 +124,6 @@ class GetPageSchema(BaseModelSchema):
 class CreateSiteSchema(BaseModelSchema):
     uuid: str
     user_id: int
-    user_id: int
     children: List[str]
     private_url: str = str(uuid.uuid4())
     public_url: str = str(uuid.uuid4())
@@ -133,7 +132,7 @@ class CreateSiteSchema(BaseModelSchema):
 
 class UpdateSiteSchema(BaseModel):
     uuid: str
-    user_id: Optional[int] = None
+    user_id: int
     children: Optional[List[str]] = None
     private_url: Optional[str] = None
     public_url: Optional[str] = None
@@ -141,9 +140,8 @@ class UpdateSiteSchema(BaseModel):
 
     @model_validator(mode='after')
     def check_fields_present(self) -> 'UpdateSiteSchema':
-        fields_to_check = ('user_id', 'children', 'private_url', 'public_url', 'deleted')
-        if all(getattr(self, field) is None for field in fields_to_check):
-            raise ValueError("All fields except uuid are None in UpdateSiteSchema.")
+        if all(value is None for field, value in self.__dict__.items() if field not in {'uuid', 'user_id'}):
+            raise ValueError("All fields except uuid are None in UpdateCardSchema.")
         return self
 
 

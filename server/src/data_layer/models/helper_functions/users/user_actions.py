@@ -50,14 +50,16 @@ class UserActions(UserTransactionMixin):
 
             return self.get(user_id=user_id)
 
-        def delete(self, user_id: int):
+        def delete(self, user_id: int) -> bool:
             instance = self.session.query(User).filter_by(user_id=user_id).first()
             if instance:
+                if instance.deleted is False:
+                    raise ValueError(f"User: {user_id} isn't deleted. Soft delete before hard deleting.")
                 self.session.delete(instance)
                 self.commit_or_rollback()
             else:
                 raise ValueError(f"No user found with user_id: {user_id}")
-
+            return True
 
 
 

@@ -44,14 +44,23 @@ class Transactions:
         if not self.operation.key:
             # If key is empty, create a new record in the database.
             record_map = RecordMap(model=db.model.value)
-            record_map.update(self.operation.value)
+            record_map.populate(data=self.operation.value, operation_type="create")
             return db.create(record_map)
 
-        # If key is present, update the existing record.
         desired_fields = [self.operation.key[0]]
-        original = db.get_by_uuid(uuid=self.operation.uuid, conditions=[("deleted", False)],
-                                  desired_fields=desired_fields)
-        original_data = original.data
+
+        # Check if we're changing deleted to True
+        if self.operation.key[0] == "deleted" and self.operation.value is True:
+            original = db.get_desired_fields_by_user_id_and_uuid(user_id=self.operation.user_id,
+                                                                 uuid=self.operation.uuid,
+                                                                 check_deleted=True, desired_fields=desired_fields)
+        else:
+            original = db.get_desired_fields_by_user_id_and_uuid(user_id=self.operation.user_id,
+                                                                 uuid=self.operation.uuid, desired_fields=desired_fields)
+
+        # If key is present, update the existing record.
+        # original.check_schema_presence(schema_type="update")
+        original_data = original.schema.model_dump(exclude={'uuid', 'uuid'}, exclude_none=True)
 
         # Keep a reference to the root of the original data and traverse through it
         current_data = original_data
@@ -65,11 +74,10 @@ class Transactions:
             current_data[self.operation.key[-1]] = self.operation.value
 
         # Apply the adjusted cloned data back onto the record map
-        original.update({self.operation.key[0]: original_data[self.operation.key[0]]})
+        original.schema.parent_key = original_data[self.operation.key[0]]
 
         # Update the database
-        db.update_from_record_map(original)
-        return original
+        return db.update_from_record_map(original)
 
     def apply_list_insert_operation(self):
         """
@@ -81,9 +89,10 @@ class Transactions:
 
         # Get the existing record.
         desired_fields = [self.operation.key[0]]
-        original = db.get_by_uuid(uuid=self.operation.uuid, conditions=[("deleted", False)],
-                                  desired_fields=desired_fields)
-        original_data = original.data
+        original = db.get_desired_fields_by_user_id_and_uuid(user_id=self.operation.user_id,
+                                                             uuid=self.operation.uuid, desired_fields=desired_fields)
+        # original.check_schema_presence(schema_type="update")
+        original_data = original.schema.model_dump(exclude={'uuid', 'uuid'}, exclude_none=True)
 
         # Keep a reference to the root of the original data
         current_data = original_data
@@ -108,9 +117,11 @@ class Transactions:
                 index = list_field.index(self.operation.where['after'])
                 list_field.insert(index + 1, self.operation.value)
 
+        # Update original record map with original
+        original.schema.parent_key = original_data[self.operation.key[0]]
+
         # Update the record in the database
-        db.update_from_record_map(original)
-        return original
+        return db.update_from_record_map(original)
 
     def apply_list_remove_operation(self) -> RecordMap:
         """
@@ -119,12 +130,14 @@ class Transactions:
         """
         db = BaseComponentsDAL(session=dal.session(), model=self.operation.table)
 
+        # Get the existing record.
         desired_fields = [self.operation.key[0]]
-        record_map = db.get_by_uuid(uuid=self.operation.uuid, conditions=[("deleted", False)],
-                                    desired_fields=desired_fields)
-        original_data = record_map.data
+        original = db.get_desired_fields_by_user_id_and_uuid(user_id=self.operation.user_id,
+                                                             uuid=self.operation.uuid, desired_fields=desired_fields)
+        # original.check_schema_presence(schema_type="update")
+        original_data = original.schema.model_dump(exclude={'uuid', 'uuid'}, exclude_none=True)
 
-        # Keep a reference to the root of the original data and traverse through it
+        # Keep a reference to the root of the original data
         current_data = original_data
         current_data = self.traverse_nested_structures(current_data=current_data)
 
@@ -140,13 +153,8 @@ class Transactions:
         except ValueError:
             raise ValueError(f"Value {self.operation.value} not found in the list")
 
+        # Update original record map with original
+        original.schema.parent_key = original_data[self.operation.key[0]]
+
         # Update the record in the database
-        db.update_from_record_map(record_map)
-        return record_map
-
-
-
-
-
-
-
+        return db.update_from_record_map(original)

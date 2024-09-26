@@ -22,6 +22,10 @@ Schemas = Union[GetBlockSchema, UpdateBlockSchema, CreateBlockSchema,
                 GetPageSchema, UpdatePageSchema, CreatePageSchema,
                 GetSiteSchema, UpdateSiteSchema, CreateSiteSchema]
 
+UpdateSchemas = Union[UpdateBlockSchema, UpdateCardSchema, UpdatePageSchema, UpdateSiteSchema]
+GetSchemas = Union[GetBlockSchema, GetCardSchema, GetPageSchema, GetSiteSchema]
+CreateSchemas = Union[CreateBlockSchema, CreateCardSchema, CreatePageSchema, CreateSiteSchema]
+
 
 class ModelOperationType(Enum):
     GET = "GET"

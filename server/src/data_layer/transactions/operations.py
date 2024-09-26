@@ -12,6 +12,7 @@ class OperationVariants(Enum):
 class BaseOperation(BaseModel):
     table: str
     uuid: str
+    user_id: int
     key: List[str]
     value: Any
 

@@ -24,8 +24,10 @@ class RecordMapTree:
         with the structure where each node type (e.g., site, page, card) is nested under the
         correct key (e.g., pages, cards, blocks).
         """
+        self.record_map.check_schema_presence(schema_type="get")
+
         node_type = self.record_map.model.to_str_plural()
-        node_dict = {node_type: [dict(self.record_map.data)]}
+        node_dict = {node_type: [dict(self.record_map.schema)]}
 
         children_key = self.record_map.model.get_child_model().to_str_plural()
 
