@@ -1,5 +1,5 @@
 from typing import Optional, List, Dict, Any
-from pydantic import BaseModel, Field, model_validator, field_validator, ValidationInfo
+from pydantic import BaseModel, Field, model_validator, field_validator, ValidationInfo, EmailStr
 import bcrypt
 import uuid
 from auth.users.password_hashing import hash_password
@@ -14,7 +14,7 @@ class UserBase(BaseModel):
 class UserCreate(UserBase):
     uuid: str = str(uuid.uuid4())
     name: str
-    email: str
+    email: EmailStr
     password: str
     confirmed: bool = False
     deleted: bool = False
@@ -32,7 +32,7 @@ class UserRead(UserBase):
     id: int
     name: str
     uuid: str
-    email: str
+    email: EmailStr
     confirmed: bool
     deleted: bool
     password: Optional[str] = None

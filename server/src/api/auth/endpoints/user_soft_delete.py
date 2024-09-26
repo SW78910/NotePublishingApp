@@ -1,13 +1,13 @@
 """This file is responsible for deleting users."""
 from flask.views import MethodView, request
-from marshmallow import Schema, ValidationError
+from pydantic import ValidationError
 
 from api.global_schemas.token_headers_schema import TokenHeadersSchema
-
 from data_layer.database import dal
 from data_layer.models.helper_functions.users.user_actions import UserActions
 from data_layer.schemas.users.user_schemas import UserUpdate
 from api.errors.error_handling import handle_server_errors
+from auth.users.jwt_manager import JwTManager
 
 
 class UserSoftDeletePost(MethodView):
@@ -25,11 +25,12 @@ class UserSoftDeletePost(MethodView):
             (Dict, int) response body and status code based on if it was a success or not
         """
         try:
-            token_schema = TokenHeadersSchema().load({"token": request.headers["token"]})
+            token_schema = TokenHeadersSchema(token=request.headers["token"])
         except ValidationError:
             return {}, 404
 
-        user_id = token_schema["token"]["user_id"]
+        jwt_data = JwTManager().decode(encoded_token=token_schema.token)
+        user_id = jwt_data["user_id"]
         user_actions = UserActions(session=dal.session())
         user = user_actions.get(user_id=user_id)
 

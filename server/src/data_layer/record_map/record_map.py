@@ -1,6 +1,6 @@
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Optional, List, Type
 from data_layer.models.helper_functions.components.model_mapping import ModelType
-from data_layer.schemas.models.model_schema_mapping import ModelSchemaMapping
+from data_layer.schemas.models.model_schema_mapping import ModelSchemaMapping, ModelOperationType, SchemaTypes, Schemas
 from data_layer.database import dal
 
 
@@ -14,35 +14,30 @@ class RecordMap:
     """
 
     def __init__(self, model: ModelType):
-        self.model = model
-        self.schema_mapping = ModelSchemaMapping.instantiate_enum(model.value.__name__)
-        self.data: Dict[str, Any] = {}
+        self.model: ModelType = model
+        self.parent_schema_class: ModelSchemaMapping = ModelSchemaMapping.instantiate_enum(model_type=model.to_str())
+        self.schema: Optional[Schemas] = None
 
-    def validate(self, flexible: bool):
-        self.data = self.schema_mapping.validate(self.data, flexible)
+    def populate(self, data: Dict[str, Any], operation_type: ModelOperationType) -> None:
+        schema_class = self.parent_schema_class.value.return_schema(operation_type=operation_type)
+        self.schema = schema_class.model_validate(data)
 
-    def validate_has_uuid(self) -> None:
-        if 'uuid' not in self.data:
-            raise ValueError("UUID not present in record map - UUID needed for operation.")
+    def update(self, updates: Dict[str, Any]) -> None:
+        if self.schema is None:
+            raise ValueError("self.schema is None: Must have a schema in the RecordMap before you can update it.")
 
-    def validate_has_no_id(self) -> None:
-        if 'id' in self.data:
-            raise ValueError("ID present in record map - cannot change ID.")
+        current_data = self.schema.model_dump()
+        current_data.update(updates)
+        self.schema = type(self.schema).model_validate(current_data)
 
-    def update(self, updates: Dict[str, Any]):
-        self.data.update(updates)
-        self.validate(flexible=True)
-
-    def to_model_instance(self) -> dal.BASE:
-        return self.model.value(**self.data)
+    # def to_model_instance(self) -> dal.BASE:
+    #     return self.model.value(**self.schema.model_dump())
 
     @classmethod
-    def from_model_instance(cls, model: ModelType, instance: dal.BASE, desired_fields: Optional[List[str]] = None) -> 'RecordMap':
-        record_map = cls(model)
-        if desired_fields:
-            record_map.data = {field: getattr(instance, field) for field in desired_fields if hasattr(instance, field)}
-        else:
-            record_map.data = {c.name: getattr(instance, c.name) for c in instance.__table__.columns}
+    def from_model_instance(cls, model: ModelType, instance: dal.BASE, operation_type: str) -> 'RecordMap':
+        record_map = cls(model=model)
+        schema_class = record_map.parent_schema_class.value.return_schema(operation_type=operation_type)
+        record_map.schema = schema_class.model_validate(instance)
         return record_map
 
     def __repr__(self) -> str:

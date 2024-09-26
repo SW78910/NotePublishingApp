@@ -9,11 +9,11 @@ class UserActions(UserTransactionMixin):
         def __init__(self, session: Session):
             self.session = session
 
-        def create(self, new_user: UserCreate) -> UserCreate:
+        def create(self, new_user: UserCreate) -> UserRead:
             model_instance = User(**new_user.model_dump(exclude_none=True))
             self.session.add(model_instance)
             self.commit_or_rollback()
-            return new_user
+            return UserRead.model_validate(model_instance)
 
         def get(self, include_password: bool = False, user_id: int = None, uuid: str = None, email: str = None) -> UserRead:
             if user_id is None and uuid is None and email is None:

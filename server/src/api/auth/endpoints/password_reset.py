@@ -1,8 +1,7 @@
 """This file is responsible for a endpoints requesting to reset their password."""
 from flask.views import MethodView, request
-from marshmallow import ValidationError
 import uuid
-
+from pydantic import ValidationError
 from api.auth.schemas.password_reset_schema import PasswordResetSchema
 
 from data_layer.database import dal
@@ -22,12 +21,12 @@ class PasswordResetPost(MethodView):
         """
         data = request.json
         try:
-            schema = PasswordResetSchema().load(data)
+            schema = PasswordResetSchema(**data)
         except ValidationError:
             return {}, 404
 
         user_actions = UserActions(session=dal.session())
-        user = user_actions.get(uuid=schema["unique_id"])
+        user = user_actions.get(uuid=schema.unique_id)
 
         if user.confirmed is False:
             return {"Error": "User must be confirmed before resetting password"}, 401

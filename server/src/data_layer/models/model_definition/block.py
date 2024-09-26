@@ -10,7 +10,10 @@ class Block(dal.BASE):
 
     id = mapped_column(Integer, primary_key=True)
     uuid = mapped_column(String, unique=True)
+    user_id = mapped_column(Integer, ForeignKey("user.id"))
     properties = mapped_column(JSONB)
     children = mapped_column(ARRAY(String))
     deleted = mapped_column(Boolean, default=False)
+
+    user = relationship("User", back_populates="blocks", single_parent=True)
 

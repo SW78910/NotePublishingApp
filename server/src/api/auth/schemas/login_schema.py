@@ -1,8 +1,7 @@
-"""This file specifies the schema for the user_login endpoint."""
-from marshmallow import Schema, fields
+from pydantic import BaseModel
 
 
-class LoginSchema(Schema):
+class LoginSchema(BaseModel):
     """This class specifies the schema for the user_login endpoint."""
-    username = fields.Str(required=True)
-    password = fields.Str(required=True)
+    username: str
+    password: str

@@ -1,6 +1,6 @@
 """This file is responsible for creating users."""
 from flask.views import MethodView, request
-from marshmallow import ValidationError
+from pydantic import ValidationError
 
 from api.auth.schemas.user_create_schema import UserCreateSchema
 from data_layer.database import dal
@@ -25,11 +25,11 @@ class UserCreatePost(MethodView):
         """
         data = request.json
         try:
-            schema = UserCreateSchema().load(data)
+            schema = UserCreateSchema(**data)
         except ValidationError:
             return {}, 404
 
-        new_user = UserCreate(name=schema["name"], email=schema["email"], password=schema["password"])
+        new_user = UserCreate(name=schema.name, email=schema.email, password=schema.password)
         user_actions = UserActions(session=dal.session())
         new_user = user_actions.create(new_user=new_user)
 

@@ -33,3 +33,15 @@ class ListRemoveOperation(BaseOperation):
 
 
 Operation = Union[SetOperation, ListInsertOperation, ListRemoveOperation]
+
+
+def parse_operation(data: dict) -> Operation:
+    operation_type = data.get('type')
+    if operation_type == OperationVariants.Set:
+        return SetOperation(**data)
+    elif operation_type == OperationVariants.List_Insert:
+        return ListInsertOperation(**data)
+    elif operation_type == OperationVariants.List_Remove:
+        return ListRemoveOperation(**data)
+    else:
+        raise ValueError(f"Unknown operation type: {operation_type}")

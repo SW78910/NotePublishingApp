@@ -1,9 +1,8 @@
-"""This file specifies the schema for the user_create endpoint."""
-from marshmallow import Schema, fields
+from pydantic import BaseModel, EmailStr
 
 
-class UserCreateSchema(Schema):
+class UserCreateSchema(BaseModel):
     """This class specifies the schema for the user_create endpoint."""
-    name = fields.Str(required=True)
-    email = fields.Str(required=True)
-    password = fields.Str(required=True)
+    name: str
+    email: EmailStr
+    password: str

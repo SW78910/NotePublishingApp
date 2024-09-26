@@ -16,7 +16,6 @@ pyyaml
 PyJWT
 gunicorn
 requests
-marshmallow
 
 # Other
 pydantic

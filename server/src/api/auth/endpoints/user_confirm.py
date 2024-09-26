@@ -1,10 +1,9 @@
 """This file defines the endpoint for confirming the endpoints's email address."""
 from flask.views import MethodView, request
-from marshmallow import ValidationError
+from pydantic import ValidationError
 import uuid
 
 from api.auth.schemas.user_confirm_schema import UserConfirmSchema
-
 from data_layer.database import dal
 from data_layer.models.helper_functions.users.user_actions import UserActions
 from data_layer.schemas.users.user_schemas import UserUpdate
@@ -22,12 +21,12 @@ class UserConfirmPost(MethodView):
         """
         data = request.json
         try:
-            schema = UserConfirmSchema().load(data)
+            schema = UserConfirmSchema(**data)
         except ValidationError:
             return {}, 404
 
         user_actions = UserActions(session=dal.session())
-        user = user_actions.get(uuid=schema["unique_id"])
+        user = user_actions.get(uuid=schema.unique_id)
 
         if user.confirmed is True:
             return {"Error": "User already confirmed"}, 401

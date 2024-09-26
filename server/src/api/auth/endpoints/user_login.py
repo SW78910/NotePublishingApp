@@ -1,9 +1,8 @@
 """This file is responsible for deleting users."""
 from flask.views import MethodView, request
-from marshmallow import Schema, ValidationError
+from pydantic import ValidationError
 
 from api.auth.schemas.login_schema import LoginSchema
-
 from data_layer.models.helper_functions.users.user_actions import UserActions
 from data_layer.database import dal
 from auth.users.jwt_manager import JwTManager
@@ -27,12 +26,12 @@ class UserLogin(MethodView):
         """
         data = request.json
         try:
-            schema = LoginSchema().load(data)
+            schema = LoginSchema(**data)
         except ValidationError:
             return {}, 404
 
         user_actions = UserActions(session=dal.session())
-        user = user_actions.get(include_password=True, email=schema["email"])
+        user = user_actions.get(include_password=True, email=schema.email)
 
         if not user.confirmed:
             return {"Error": "User must be confirmed to login"}, 401
@@ -41,7 +40,7 @@ class UserLogin(MethodView):
             user_update = UserUpdate(user_id=user.id, deleted=False)
             user_actions.update(user_update=user_update)
 
-        if not user.verify_password(password=schema["password"]):
+        if not user.verify_password(password=schema.password):
             return {"Error": "Password Invalid"}, 401
 
         jwt = JwTManager(user_id=user.id).encode()

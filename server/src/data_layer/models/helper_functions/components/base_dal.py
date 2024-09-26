@@ -20,11 +20,11 @@ class BaseComponentsDAL(TransactionMixin, QueryMixin, RecursiveMixin):
         self.model: ModelType = ModelType.instantiate_enum(table_type=model)
 
     def create(self, record_map: RecordMap) -> RecordMap:
-        record_map.validate(flexible=False)
+        record_map.validate()
         instance = record_map.to_model_instance()
         self.session.add(instance)
         self.commit_or_rollback()
-        return RecordMap.from_model_instance(self.model, instance)
+        return RecordMap.from_model_instance(self.model, instance, operation_type="create")
 
     def get_by_uuid(self, uuid: str, conditions: List[Tuple[str, Any]],
                     desired_fields: Optional[List[str]] = None) -> RecordMap:
@@ -33,20 +33,20 @@ class BaseComponentsDAL(TransactionMixin, QueryMixin, RecursiveMixin):
 
         instance = self.filter_one_by_conditions(conditions=conditions, desired_fields=desired_fields)
         if instance:
-            return RecordMap.from_model_instance(self.model, instance, desired_fields)
+            return RecordMap.from_model_instance(model=self.model, instance=instance, operation_type="get",
+                                                 desired_fields=desired_fields)
         self.check_deleted_missing(uuid)
 
     def get_individual_by_condition(self, conditions: List[Tuple[str, Any]],
                                     desired_fields: Optional[List[str]] = None) -> RecordMap:
         instance = self.filter_one_by_conditions(conditions=conditions, desired_fields=desired_fields)
         if instance:
-            return RecordMap.from_model_instance(self.model, instance, desired_fields)
+            return RecordMap.from_model_instance(model=self.model, instance=instance, operation_type="get",
+                                                 desired_fields=desired_fields)
         raise ValueError(f"No {self.model.value.__name__} instance found for conditions")
 
     def update_from_record_map(self, record_map: RecordMap) -> bool:
-        record_map.validate_has_no_id()
-        record_map.validate_has_uuid()
-        record_map.validate(flexible=True)
+        record_map.validate()
 
         record_map_data = record_map.data
         update_dict = {k: v for k, v in record_map_data.items() if k != 'uuid'}

@@ -1,12 +1,77 @@
 from enum import Enum
-from typing import Dict, Any
+from typing import Dict, Any, Union, Type
 from pydantic import ValidationError, BaseModel
 from data_layer.schemas.models.models import (
-    BlockSchema,
-    CardSchema,
-    PageSchema,
-    SiteSchema
+    GetBlockSchema,
+    UpdateBlockSchema,
+    CreateBlockSchema,
+    GetCardSchema,
+    UpdateCardSchema,
+    CreateCardSchema,
+    GetPageSchema,
+    UpdatePageSchema,
+    CreatePageSchema,
+    GetSiteSchema,
+    UpdateSiteSchema,
+    CreateSiteSchema
 )
+
+
+Schemas = Union[GetBlockSchema, UpdateBlockSchema, CreateBlockSchema,
+                GetCardSchema, UpdateCardSchema, CreateCardSchema,
+                GetPageSchema, UpdatePageSchema, CreatePageSchema,
+                GetSiteSchema, UpdateSiteSchema, CreateSiteSchema]
+
+
+class ModelOperationType(Enum):
+    GET = "GET"
+    UPDATE = "UPDATE"
+    CREATE = "CREATE"
+
+    @classmethod
+    def instantiate_enum(cls, operation_type: str) -> 'ModelOperationType':
+        if operation_type.upper() == "GET":
+            return cls.GET
+        elif operation_type.upper() == "UPDATE":
+            return cls.UPDATE
+        elif operation_type.upper() == "CREATE":
+            return cls.CREATE
+        else:
+            raise ValueError(f"'{operation_type}' is not a valid model operation type.")
+
+
+class SchemaTypesMixin(Enum):
+    def return_schema(self, operation_type: ModelOperationType) -> Type[Schemas]:
+        if operation_type.value == "GET":
+            return self.GET
+        elif operation_type.value == "UPDATE":
+            return self.UPDATE
+        elif operation_type.value == "CREATE":
+            return self.CREATE
+
+
+class BlockSchema(SchemaTypesMixin):
+    GET = GetBlockSchema
+    UPDATE = UpdateBlockSchema
+    CREATE = CreateBlockSchema
+
+
+class CardSchema(SchemaTypesMixin):
+    GET = GetCardSchema
+    UPDATE = UpdateCardSchema
+    CREATE = CreateCardSchema
+
+
+class PageSchema(SchemaTypesMixin):
+    GET = GetPageSchema
+    UPDATE = UpdatePageSchema
+    CREATE = CreatePageSchema
+
+
+class SiteSchema(SchemaTypesMixin):
+    GET = GetSiteSchema
+    UPDATE = UpdateSiteSchema
+    CREATE = CreateSiteSchema
 
 
 class ModelSchemaMapping(Enum):
@@ -27,16 +92,3 @@ class ModelSchemaMapping(Enum):
             return cls.SiteSchemaMap
         else:
             raise ValueError(f"'{model_type}' is not a valid model type.")
-
-    def validate(self, model_data: Dict[str, Any], flexible: bool = False) -> Dict[str, Any]:
-        schema = self.value
-        try:
-            if flexible:
-                partial_schema = schema.create_partial_schema(model_data)
-                validated_data = partial_schema(**model_data)
-                return {k: v for k, v in validated_data.model_dump().items() if k in model_data}
-            else:
-                validated_data = schema(**model_data)
-                return validated_data.model_dump()
-        except ValidationError as e:
-            raise ValueError(f"Validation error for {self.name}: {str(e)}")

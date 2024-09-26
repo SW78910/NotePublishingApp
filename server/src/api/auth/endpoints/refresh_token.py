@@ -1,11 +1,8 @@
 """This file is responsible for deleting users."""
 from flask.views import MethodView, request
-from marshmallow import Schema, ValidationError
+from pydantic import ValidationError
 
 from api.global_schemas.token_headers_schema import TokenHeadersSchema
-
-from data_layer.models.helper_functions.users.user_actions import UserActions
-from data_layer.database import dal
 from auth.users.jwt_manager import JwTManager
 from api.errors.error_handling import handle_server_errors
 
@@ -25,11 +22,11 @@ class RefreshTokenPost(MethodView):
             (Dict, int) response body and status code based on if it was a success or not
         """
         try:
-            token_schema = TokenHeadersSchema().load({"token": request.headers["token"]})
+            token_schema = TokenHeadersSchema(token=request.headers["token"])
         except ValidationError:
             return {}, 404
 
-        jwt_data = token_schema["token"].decode
+        jwt_data = JwTManager().decode(encoded_token=token_schema.token)
         user_id = jwt_data["user_id"]
         new_jwt = JwTManager(user_id=user_id).encode()
 
