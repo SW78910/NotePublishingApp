@@ -10,7 +10,7 @@ class UserActions(UserTransactionMixin):
             self.session = session
 
         def create(self, new_user: UserCreate) -> UserRead:
-            model_instance = User(**new_user.model_dump(exclude_none=True))
+            model_instance = User(**new_user.model_dump())
             self.session.add(model_instance)
             self.commit_or_rollback()
             return UserRead.model_validate(model_instance)

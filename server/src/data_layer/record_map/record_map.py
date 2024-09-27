@@ -24,11 +24,11 @@ class RecordMap:
         schema_class = self.parent_schema_class.value.return_schema(operation_type=model_operation_type)
         self.schema = schema_class.model_validate(data)
 
-    def update(self, updates: Dict[str, Any]) -> None:
-        self.check_schema_presence(schema_type="update")
-        current_data = self.schema.model_dump()
-        current_data.update(updates)
-        self.schema = type(self.schema).model_validate(current_data)
+    # def update(self, updates: Dict[str, Any]) -> None:
+    #     self.check_schema_presence(schema_type="update")
+    #     current_data = self.schema.model_dump(exclude={'uuid', 'uuid'}, exclude_none=True)
+    #     current_data.update(updates)
+    #     self.schema = type(self.schema).model_validate(current_data)
 
     def check_schema_presence(self, schema_type: str) -> None:
         if self.schema is None:

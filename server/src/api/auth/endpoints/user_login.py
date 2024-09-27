@@ -37,7 +37,10 @@ class UserLogin(MethodView):
             return {"Error": "User must be confirmed to login"}, 401
 
         if user.deleted is True:
-            user_update = UserUpdate(user_id=user.id, deleted=False)
+            user_update = UserUpdate.model_validate({
+                "user_id": user.id,
+                "deleted": False
+            })
             user_actions.update(user_update=user_update)
 
         if not user.verify_password(password=schema.password):

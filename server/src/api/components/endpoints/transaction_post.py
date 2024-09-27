@@ -4,12 +4,9 @@ import uuid
 from pydantic import ValidationError
 
 from data_layer.transactions.operations import parse_operation
+from data_layer.transactions.transactions import UpdateTransactions
 from api.global_schemas.token_headers_schema import TokenHeadersSchema
-from data_layer.database import dal
-from data_layer.models.helper_functions.users.user_actions import UserActions
-from data_layer.schemas.users.user_schemas import UserUpdate
 from api.errors.error_handling import handle_server_errors
-from auth.users.password_hashing import hash_password
 from auth.users.jwt_manager import JwTManager
 
 
@@ -26,33 +23,21 @@ class TransactionPost(MethodView):
         except ValidationError:
             return {}, 404
 
-        data = request.json
-        try:
-            parse_operation(data)
-        except ValidationError:
-            return {}, 404
-
         jwt_data = JwTManager().decode(encoded_token=token_schema.token)
         user_id = jwt_data["user_id"]
 
+        data = request.json
+        data["user_id"] = user_id
 
+        try:
+            operation = parse_operation(data)
+        except ValidationError:
+            return {}, 404
 
+        record_map = UpdateTransactions(operation=operation).apply_operation()
+        # record_map.check_schema_presence(schema_type="get")
+        return_body = record_map.schema.model_dump()
 
-        user_actions = UserActions(session=dal.session())
-        user = user_actions.get(uuid=schema.unique_id)
-
-        if user.confirmed is False:
-            return {"Error": "User must be confirmed before resetting password"}, 401
-
-        if user.deleted is True:
-            return {"Error": "User deleted"}, 401
-
-        hashed_password = hash_password(plain_password=schema["password"])
-        new_uuid = uuid.uuid4()
-
-        user_update = UserUpdate(user_id=user.id, uuid=new_uuid, password=hashed_password)
-        user_actions.update(user_update=user_update)
-
-        return {}, 201
+        return return_body, 201
 
 

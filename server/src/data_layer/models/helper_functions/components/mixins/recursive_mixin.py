@@ -9,7 +9,6 @@ class RecursiveMixin:
         for child in record_map_tree.record_map.schema.children:
             try:
                 child_record_map = self.get_by_user_id_and_uuid(uuid=child, user_id=user_id, conditions=conditions)
-                # child_record_map.check_schema_presence(schema_type="get")
                 record_map_tree.add_child(child_record_map)
             except ValueError as e:
                 raise ValueError(f"Error fetching child (uuid: {child}) of RMT: {record_map_tree} in recursive tree "
@@ -18,7 +17,6 @@ class RecursiveMixin:
 
     def get_root_node(self, uuid: str, user_id: int, conditions: List[Tuple[str, Any]]) -> RecordMapTree:
         root_record_map = self.get_by_user_id_and_uuid(uuid=uuid, user_id=user_id, conditions=conditions)
-        # root_record_map.check_schema_presence(schema_type="get")
 
         root_record_map_tree = RecordMapTree(record_map=root_record_map)
         root_record_map_tree = self.get_record_maps_for_rmt(user_id=user_id, record_map_tree=root_record_map_tree,

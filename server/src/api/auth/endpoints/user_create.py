@@ -29,7 +29,11 @@ class UserCreatePost(MethodView):
         except ValidationError:
             return {}, 404
 
-        new_user = UserCreate(name=schema.name, email=schema.email, password=schema.password)
+        new_user = UserCreate.model_validate({
+            "name": schema.name,
+            "email": schema.email,
+            "password": schema.password
+        })
         user_actions = UserActions(session=dal.session())
         new_user = user_actions.create(new_user=new_user)
 

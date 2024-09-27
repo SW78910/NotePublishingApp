@@ -1,18 +1,18 @@
-from data_layer.transactions.operations import Operation, SetOperation, ListInsertOperation, \
-    ListRemoveOperation
+from data_layer.transactions.operations import UpdateOperations, SetOperation, ListInsertOperation, \
+    ListRemoveOperation, GetIndividualOperation, GetRecursiveOperation, HardDeleteOperation, Operations
 from data_layer.record_map.record_map import RecordMap
 from data_layer.models.helper_functions.components.base_dal import BaseComponentsDAL
 from typing import Any, Union
 from data_layer.database import dal
 
 
-class Transactions:
+class UpdateTransactions:
     """
     A limitation of this class is it assumes that any list will be the end point within
     the nested structure you're accessing.
     """
 
-    def __init__(self, operation: Operation):
+    def __init__(self, operation: UpdateOperations):
         self.operation = operation
 
     def apply_operation(self) -> RecordMap:
@@ -59,7 +59,6 @@ class Transactions:
                                                                  uuid=self.operation.uuid, desired_fields=desired_fields)
 
         # If key is present, update the existing record.
-        # original.check_schema_presence(schema_type="update")
         original_data = original.schema.model_dump(exclude={'uuid', 'uuid'}, exclude_none=True)
 
         # Keep a reference to the root of the original data and traverse through it
@@ -91,7 +90,6 @@ class Transactions:
         desired_fields = [self.operation.key[0]]
         original = db.get_desired_fields_by_user_id_and_uuid(user_id=self.operation.user_id,
                                                              uuid=self.operation.uuid, desired_fields=desired_fields)
-        # original.check_schema_presence(schema_type="update")
         original_data = original.schema.model_dump(exclude={'uuid', 'uuid'}, exclude_none=True)
 
         # Keep a reference to the root of the original data
@@ -134,7 +132,6 @@ class Transactions:
         desired_fields = [self.operation.key[0]]
         original = db.get_desired_fields_by_user_id_and_uuid(user_id=self.operation.user_id,
                                                              uuid=self.operation.uuid, desired_fields=desired_fields)
-        # original.check_schema_presence(schema_type="update")
         original_data = original.schema.model_dump(exclude={'uuid', 'uuid'}, exclude_none=True)
 
         # Keep a reference to the root of the original data
@@ -158,3 +155,4 @@ class Transactions:
 
         # Update the record in the database
         return db.update_from_record_map(original)
+

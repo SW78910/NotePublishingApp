@@ -35,7 +35,12 @@ class UserConfirmPost(MethodView):
             return {"Error": "User deleted"}, 401
 
         new_uuid = uuid.uuid4()
-        update_user = UserUpdate(user_id=user.id, uuid=new_uuid, confirmed=True)
+
+        update_user = UserUpdate.model_validate({
+            "user_id": user.id,
+            "uuid": new_uuid,
+            "confirmed": True
+        })
         user_actions.update(user_update=update_user)
 
         return {}, 201

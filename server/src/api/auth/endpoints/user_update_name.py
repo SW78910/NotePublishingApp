@@ -38,8 +38,12 @@ class RefreshTokenPost(MethodView):
         jwt_data = JwTManager().decode(encoded_token=token_schema.token)
         user_id = jwt_data["user_id"]
 
-        user_update = UserUpdate(user_id=user_id, name=schema["new_name"])
+        user_update = UserUpdate.model_validate({
+            "user_id": user_id,
+            "name": schema["new_name"]
+        })
         user_actions = UserActions(session=dal.session())
-        update_user = user_actions.update(user_update=user_update)
+        updated_user = user_actions.update(user_update=user_update)
+        return_body = updated_user.model_dump()
 
-        return {}, 201
+        return return_body, 201

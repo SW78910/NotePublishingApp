@@ -36,7 +36,10 @@ class PasswordResetRequestPost(MethodView):
         if user.deleted is True:
             return {"Error": "User deleted"}, 401
 
-        user_update = UserUpdate(user_id=user.id, uuid=new_uuid)
+        user_update = UserUpdate.model_validate({
+            "user_id": user.id,
+            "uuid": new_uuid
+        })
         updated_user = user_actions.update(user_update=user_update)
 
         # if is_in_production() is False:

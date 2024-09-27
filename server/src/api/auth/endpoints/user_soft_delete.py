@@ -40,7 +40,10 @@ class UserSoftDeletePost(MethodView):
         if user.deleted is True:
             return {"Error": "User already deleted"}, 401
 
-        update_user = UserUpdate(user_id=user.id, deleted=True)
+        update_user = UserUpdate.model_validate({
+            "user_id": user.id,
+            "deleted": True
+        })
         user_actions.update(user_update=update_user)
 
         return {}, 201
