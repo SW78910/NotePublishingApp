@@ -1,10 +1,9 @@
-from unittest.mock import Mock, patch
-from datetime import datetime, timedelta
+from datetime import datetime
 from pydantic import ValidationError
 import unittest
-from data_layer.schemas.properties.block import (
+from data_layer.schemas.components.properties import (
     RichTextObject, BlockPropertyBase, ParagraphBlockProperties, NumberedListBlockProperties,
-    BulletedListBlockProperties, HeadingBlockProperties, Heading1BlockProperties,
+    BulletedListBlockProperties, Heading1BlockProperties,
     Heading2BlockProperties, Heading3BlockProperties, EmbedLinkBlockProperties,
     InternalFileProperties, ExternalFileProperties, FileBlockProperties, BlockTypeEnum,
     BlockProperties

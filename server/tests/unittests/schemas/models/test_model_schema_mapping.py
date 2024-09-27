@@ -1,6 +1,5 @@
 import unittest
-from pydantic import ValidationError
-from data_layer.schemas.models.model_schema_mapping import ModelSchemaMapping
+from data_layer.schemas.components.models import ModelSchemaMapping
 
 
 class TestModelSchemaMapping(unittest.TestCase):

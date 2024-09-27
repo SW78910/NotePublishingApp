@@ -1,6 +1,6 @@
 import unittest
 from sqlalchemy import Integer, String, ARRAY, Boolean
-from data_layer.models.model_definition.site import Site
+from data_layer.models.model_definition.space import Site
 from server.tests.unittests.setup_models import SetupModels
 
 

@@ -7,7 +7,7 @@ from alembic import context
 
 import config as app_config
 from data_layer.database import dal
-from data_layer.models.model_definition import Card, Block, User, Page, Site
+from data_layer.models.model_definition import Card, Block, User, Page, Site, Space
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

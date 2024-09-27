@@ -16,6 +16,7 @@ class User(dal.BASE):
     deleted = mapped_column(Boolean, default=False)
 
     site = relationship("Site", back_populates="user", uselist=False)
+    spaces = relationship("Space", back_populates="user")
     pages = relationship("Page", back_populates="user")
     cards = relationship("Card", back_populates="user")
     blocks = relationship("Block", back_populates="user")

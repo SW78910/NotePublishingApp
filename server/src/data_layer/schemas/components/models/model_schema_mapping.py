@@ -1,7 +1,6 @@
 from enum import Enum
-from typing import Dict, Any, Union, Type
-from pydantic import ValidationError, BaseModel
-from data_layer.schemas.models.models import (
+from typing import Union, Type
+from data_layer.schemas.components.models.models import (
     GetBlockSchema,
     UpdateBlockSchema,
     CreateBlockSchema,
@@ -11,20 +10,20 @@ from data_layer.schemas.models.models import (
     GetPageSchema,
     UpdatePageSchema,
     CreatePageSchema,
-    GetSiteSchema,
-    UpdateSiteSchema,
-    CreateSiteSchema
+    GetSpaceSchema,
+    UpdateSpaceSchema,
+    CreateSpaceSchema
 )
 
 
 Schemas = Union[GetBlockSchema, UpdateBlockSchema, CreateBlockSchema,
                 GetCardSchema, UpdateCardSchema, CreateCardSchema,
                 GetPageSchema, UpdatePageSchema, CreatePageSchema,
-                GetSiteSchema, UpdateSiteSchema, CreateSiteSchema]
+                GetSpaceSchema, UpdateSpaceSchema, CreateSpaceSchema]
 
-UpdateSchemas = Union[UpdateBlockSchema, UpdateCardSchema, UpdatePageSchema, UpdateSiteSchema]
-GetSchemas = Union[GetBlockSchema, GetCardSchema, GetPageSchema, GetSiteSchema]
-CreateSchemas = Union[CreateBlockSchema, CreateCardSchema, CreatePageSchema, CreateSiteSchema]
+UpdateSchemas = Union[UpdateBlockSchema, UpdateCardSchema, UpdatePageSchema, UpdateSpaceSchema]
+GetSchemas = Union[GetBlockSchema, GetCardSchema, GetPageSchema, GetSpaceSchema]
+CreateSchemas = Union[CreateBlockSchema, CreateCardSchema, CreatePageSchema, CreateSpaceSchema]
 
 
 class ModelOperationType(Enum):
@@ -72,17 +71,17 @@ class PageSchema(SchemaTypesMixin):
     CREATE = CreatePageSchema
 
 
-class SiteSchema(SchemaTypesMixin):
-    GET = GetSiteSchema
-    UPDATE = UpdateSiteSchema
-    CREATE = CreateSiteSchema
+class SpaceSchema(SchemaTypesMixin):
+    GET = GetSpaceSchema
+    UPDATE = UpdateSpaceSchema
+    CREATE = CreateSpaceSchema
 
 
 class ModelSchemaMapping(Enum):
     BlockSchemaMap = BlockSchema
     CardSchemaMap = CardSchema
     PageSchemaMap = PageSchema
-    SiteSchemaMap = SiteSchema
+    SpaceSchemaMap = SpaceSchema
 
     @classmethod
     def instantiate_enum(cls, model_type: str) -> 'ModelSchemaMapping':
@@ -93,6 +92,6 @@ class ModelSchemaMapping(Enum):
         elif model_type.upper() == "PAGE":
             return cls.PageSchemaMap
         elif model_type.upper() == "SITE":
-            return cls.SiteSchemaMap
+            return cls.SpaceSchemaMap
         else:
             raise ValueError(f"'{model_type}' is not a valid model type.")

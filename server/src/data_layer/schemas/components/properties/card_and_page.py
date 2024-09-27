@@ -1,15 +1,16 @@
-from data_layer.schemas.properties.rich_text import RichTextObject
+from data_layer.schemas.components.properties.rich_text import RichTextObject
 from pydantic import BaseModel, model_validator
 
 
-class PageCardProperties(BaseModel):
+class SpacePageCardProperties(BaseModel):
     pass
 
     class Config:
         extra = "forbid"
+        from_attributes = True
 
 
-class TitleProperty(PageCardProperties):
+class TitleProperty(SpacePageCardProperties):
     rich_text: RichTextObject
 
     @model_validator(mode="before")

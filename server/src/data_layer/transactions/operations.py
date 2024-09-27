@@ -83,7 +83,7 @@ class HardDeleteOperation(BaseModel):
 
 
 Operations = Union[SetOperation, ListInsertOperation, ListRemoveOperation, GetIndividualOperation,
-GetRecursiveOperation, HardDeleteOperation]
+                   GetRecursiveOperation, HardDeleteOperation]
 
 
 def parse_operation(data: dict) -> Operations:

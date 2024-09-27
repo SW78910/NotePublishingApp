@@ -1,4 +1,4 @@
-from data_layer.schemas.properties.rich_text import RichTextObject
+from data_layer.schemas.components.properties.rich_text import RichTextObject
 from pydantic import BaseModel, model_validator, AnyUrl, ValidationError
 from datetime import datetime
 from typing import Optional, Union
@@ -8,6 +8,7 @@ from enum import Enum
 class BlockPropertyBase(BaseModel):
     class Config:
         extra = "forbid"
+        from_attributes = True
 
 
 class ParagraphBlockProperties(BlockPropertyBase):
@@ -113,6 +114,7 @@ class BlockProperties(BaseModel):
 
     class Config:
         extra = "forbid"
+        from_attributes = True
 
     @model_validator(mode="before")
     def validate_properties(cls, values):

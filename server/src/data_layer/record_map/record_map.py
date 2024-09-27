@@ -1,6 +1,6 @@
-from typing import Dict, Any, Optional, List, Type
+from typing import Dict, Any, Optional
 from data_layer.models.helper_functions.components.model_mapping import ModelType
-from data_layer.schemas.models.model_schema_mapping import ModelSchemaMapping, ModelOperationType, Schemas, \
+from data_layer.schemas.components.models import ModelSchemaMapping, ModelOperationType, Schemas, \
     CreateSchemas, UpdateSchemas, GetSchemas
 from data_layer.database import dal
 

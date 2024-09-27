@@ -1,5 +1,6 @@
 from sqlalchemy import Column, Integer, String, ARRAY, Boolean, ForeignKey
 from sqlalchemy.orm import relationship, mapped_column
+from sqlalchemy.dialects.postgresql import JSONB
 from data_layer.database import dal
 
 
@@ -13,7 +14,7 @@ class Site(dal.BASE):
     children = mapped_column(ARRAY(String))
     private_url = mapped_column(String, unique=True)
     public_url = mapped_column(String, unique=True)
-    deleted = mapped_column(Boolean, default=False)
+    properties = mapped_column(JSONB)
 
     user = relationship("User", back_populates="site", single_parent=True)
 

@@ -1,6 +1,6 @@
 import unittest
 from pydantic import ValidationError
-from data_layer.schemas.models.models import BlockSchema, CardSchema, PageSchema, SiteSchema, BaseModelSchema
+from data_layer.schemas.components.models import BlockSchema, CardSchema, PageSchema, SiteSchema, BaseModelSchema
 from typing import List, Optional
 
 

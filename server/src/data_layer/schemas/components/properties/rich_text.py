@@ -7,19 +7,25 @@ class RichTextTypeEnum(Enum):
     TEXT_TYPE = "text"
 
 
-class Text(BaseModel):
+class BaseProperties(BaseModel):
+    class Config:
+        extra = "forbid"
+        from_attributes = True
+
+
+class Text(BaseProperties):
     content: str
     link: Optional[AnyUrl] = None
 
 
-class Annotations(BaseModel):
+class Annotations(BaseProperties):
     bold: bool
     italics: bool
     underline: bool
     text_size: conint(gt=8)
 
 
-class RichTextObject(BaseModel):
+class RichTextObject(BaseProperties):
     rich_text_type: RichTextTypeEnum
     text: Text
     annotations: Annotations

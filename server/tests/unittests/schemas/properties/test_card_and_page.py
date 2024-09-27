@@ -1,7 +1,7 @@
 import unittest
 from pydantic import ValidationError
-from data_layer.schemas.properties.rich_text import RichTextObject, Text, Annotations, RichTextTypeEnum
-from data_layer.schemas.properties.card_and_page import TitleProperty, PageCardProperties
+from data_layer.schemas.components.properties.rich_text import RichTextObject, Text, Annotations, RichTextTypeEnum
+from data_layer.schemas.components.properties import TitleProperty, PageCardProperties
 
 
 class TestPageCardProperties(unittest.TestCase):
