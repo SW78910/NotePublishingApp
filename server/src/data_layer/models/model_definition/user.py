@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, ARRAY, Boolean, ForeignKey
+from sqlalchemy import Column, Integer, String, Index, ARRAY, Boolean, ForeignKey
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from data_layer.database import dal
 

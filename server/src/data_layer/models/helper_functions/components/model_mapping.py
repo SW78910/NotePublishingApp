@@ -3,6 +3,7 @@ from data_layer.models.model_definition import Block
 from data_layer.models.model_definition import Card
 from data_layer.models.model_definition import Page
 from data_layer.models.model_definition.space import Space
+from data_layer.models.model_definition.site import Site
 
 
 class ModelType(Enum):
@@ -10,6 +11,7 @@ class ModelType(Enum):
     CARD = Card
     PAGE = Page
     SPACE = Space
+    SITE = Site
 
     @classmethod
     def instantiate_enum(cls, table_type: str) -> 'ModelType':
@@ -21,11 +23,15 @@ class ModelType(Enum):
             return cls.PAGE
         elif table_type.upper() == "SPACE":
             return cls.SPACE
+        elif table_type.upper() == "SITE":
+            return cls.SITE
         else:
             raise ValueError(f"'{table_type}' is not a valid table type.")
 
     def get_child_model(self) -> 'ModelType':
-        if self == ModelType.SPACE:
+        if self == ModelType.SITE:
+            return ModelType.SPACE
+        elif self == ModelType.SPACE:
             return ModelType.PAGE
         elif self == ModelType.PAGE:
             return ModelType.CARD
@@ -35,8 +41,10 @@ class ModelType(Enum):
             return ModelType.BLOCK
 
     def to_str_plural(self) -> str:
-        if self == ModelType.SPACE:
+        if self == ModelType.SITE:
             return "sites"
+        if self == ModelType.SPACE:
+            return "spaces"
         elif self == ModelType.PAGE:
             return "pages"
         elif self == ModelType.CARD:
@@ -45,8 +53,10 @@ class ModelType(Enum):
             return "blocks"
 
     def to_str(self) -> str:
-        if self == ModelType.SPACE:
+        if self == ModelType.SITE:
             return "site"
+        elif self == ModelType.SPACE:
+            return "space"
         elif self == ModelType.PAGE:
             return "page"
         elif self == ModelType.CARD:

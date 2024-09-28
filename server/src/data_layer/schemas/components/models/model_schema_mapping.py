@@ -12,18 +12,22 @@ from data_layer.schemas.components.models.models import (
     CreatePageSchema,
     GetSpaceSchema,
     UpdateSpaceSchema,
-    CreateSpaceSchema
+    CreateSpaceSchema,
+    GetSiteSchema,
+    UpdateSiteSchema,
+    CreateSiteSchema
 )
 
 
 Schemas = Union[GetBlockSchema, UpdateBlockSchema, CreateBlockSchema,
                 GetCardSchema, UpdateCardSchema, CreateCardSchema,
                 GetPageSchema, UpdatePageSchema, CreatePageSchema,
-                GetSpaceSchema, UpdateSpaceSchema, CreateSpaceSchema]
+                GetSpaceSchema, UpdateSpaceSchema, CreateSpaceSchema,
+                GetSiteSchema, UpdateSiteSchema, CreateSiteSchema]
 
-UpdateSchemas = Union[UpdateBlockSchema, UpdateCardSchema, UpdatePageSchema, UpdateSpaceSchema]
-GetSchemas = Union[GetBlockSchema, GetCardSchema, GetPageSchema, GetSpaceSchema]
-CreateSchemas = Union[CreateBlockSchema, CreateCardSchema, CreatePageSchema, CreateSpaceSchema]
+UpdateSchemas = Union[UpdateBlockSchema, UpdateCardSchema, UpdatePageSchema, UpdateSpaceSchema, UpdateSiteSchema]
+GetSchemas = Union[GetBlockSchema, GetCardSchema, GetPageSchema, GetSpaceSchema, GetSiteSchema]
+CreateSchemas = Union[CreateBlockSchema, CreateCardSchema, CreatePageSchema, CreateSpaceSchema, CreateSiteSchema]
 
 
 class ModelOperationType(Enum):
@@ -77,11 +81,18 @@ class SpaceSchema(SchemaTypesMixin):
     CREATE = CreateSpaceSchema
 
 
+class SiteSchema(SchemaTypesMixin):
+    GET = GetSiteSchema
+    UPDATE = UpdateSiteSchema
+    CREATE = CreateSiteSchema
+
+
 class ModelSchemaMapping(Enum):
     BlockSchemaMap = BlockSchema
     CardSchemaMap = CardSchema
     PageSchemaMap = PageSchema
     SpaceSchemaMap = SpaceSchema
+    SiteSchemaMap = SiteSchema
 
     @classmethod
     def instantiate_enum(cls, model_type: str) -> 'ModelSchemaMapping':
@@ -91,7 +102,9 @@ class ModelSchemaMapping(Enum):
             return cls.CardSchemaMap
         elif model_type.upper() == "PAGE":
             return cls.PageSchemaMap
-        elif model_type.upper() == "SITE":
+        elif model_type.upper() == "SPACE":
             return cls.SpaceSchemaMap
+        elif model_type.upper() == "SITE":
+            return cls.SiteSchemaMap
         else:
             raise ValueError(f"'{model_type}' is not a valid model type.")

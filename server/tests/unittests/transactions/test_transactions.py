@@ -5,7 +5,7 @@ from data_layer.transactions.operations import (
     ListInsertOperation,
     ListRemoveOperation
 )
-from data_layer.transactions.transactions import Transactions
+from data_layer.transactions.ComponentTransactions import Transactions
 
 
 class TestTransactions(unittest.TestCase):

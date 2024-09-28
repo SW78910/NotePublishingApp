@@ -1,6 +1,6 @@
 from typing import Dict, Any, Optional
 from data_layer.models.helper_functions.components.model_mapping import ModelType
-from data_layer.schemas.components.models import ModelSchemaMapping, ModelOperationType, Schemas, \
+from data_layer.schemas.components.models.model_schema_mapping import ModelSchemaMapping, ModelOperationType, Schemas, \
     CreateSchemas, UpdateSchemas, GetSchemas
 from data_layer.database import dal
 
@@ -16,7 +16,7 @@ class RecordMap:
 
     def __init__(self, model: ModelType):
         self.model: ModelType = model
-        self.parent_schema_class: ModelSchemaMapping = ModelSchemaMapping.instantiate_enum(model_type=model.to_str())
+        self.parent_schema_class: ModelSchemaMapping = ModelSchemaMapping.instantiate_enum(model_type=self.model.to_str())
         self.schema: Optional[Schemas] = None
 
     def populate(self, data: Dict[str, Any], operation_type: str) -> None:

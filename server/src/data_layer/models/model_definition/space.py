@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, ARRAY, Boolean, ForeignKey
+from sqlalchemy import Column, Integer, String, Index, ARRAY, Boolean, ForeignKey
 from sqlalchemy.orm import relationship, mapped_column
 from sqlalchemy.dialects.postgresql import JSONB
 from data_layer.database import dal
@@ -18,3 +18,7 @@ class Space(dal.BASE):
 
     user = relationship("User", back_populates="spaces", single_parent=True)
 
+    __table_args__ = (
+        Index('ix_space_uuid', 'uuid'),
+        Index('ix_space_user_id', 'user_id'),
+    )

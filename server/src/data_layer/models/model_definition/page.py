@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, ARRAY, Boolean
+from sqlalchemy import Column, Integer, Index, String, ForeignKey, ARRAY, Boolean
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship, mapped_column
 from data_layer.database import dal
@@ -18,5 +18,9 @@ class Page(dal.BASE):
 
     user = relationship("User", back_populates="pages", single_parent=True)
 
+    __table_args__ = (
+        Index('ix_page_uuid', 'uuid'),
+        Index('ix_page_user_id', 'user_id'),
+    )
 
 

@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, ARRAY, Boolean, ForeignKey
+from sqlalchemy import Column, Integer, String, Index, ARRAY, Boolean, ForeignKey
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship, mapped_column
 from data_layer.database import dal
@@ -22,6 +22,9 @@ class Card(dal.BASE):
 
     user = relationship("User", back_populates="cards", single_parent=True)
 
-
+    __table_args__ = (
+        Index('ix_card_uuid', 'uuid'),
+        Index('ix_card_user_id', 'user_id'),
+    )
 
 
