@@ -8,7 +8,7 @@ from data_layer.transactions.operations import (
 )
 from data_layer.schemas.components.models.model_schema_mapping import CreateSchemas
 from data_layer.models.helper_functions.components.model_mapping import ModelType
-from data_layer.schemas.components.models.models import CreateSiteSchema, GetSiteSchema
+from data_layer.schemas.components.models.models import CreateSiteSchema, UpdateSiteSchema
 from data_layer.schemas.components.properties.rich_text import RichTextObject, Text, Annotations, RichTextTypeEnum
 from data_layer.schemas.components.properties.site_properties import TitleProperty, BioProperty, SiteProperties
 
@@ -86,17 +86,14 @@ class TestUpdateOperations(unittest.TestCase):
             ListRemoveOperation(**{**valid_data, "extra_field": "not_allowed"})
 
 
-class TestChildCreateOperation(unittest.TestCase):
+class TestCreateOperation(unittest.TestCase):
     def setUp(self):
         self.title_property = TitleProperty(
             rich_text=RichTextObject(
                 rich_text_type=RichTextTypeEnum.TEXT_TYPE,
                 text=Text(content='Site Title'),
                 annotations=Annotations(
-                    bold=True,
-                    italics=False,
-                    underline=False,
-                    text_size=16
+                    bold=True, italics=False, underline=False, text_size=16
                 )
             )
         )
@@ -105,10 +102,7 @@ class TestChildCreateOperation(unittest.TestCase):
                 rich_text_type=RichTextTypeEnum.TEXT_TYPE,
                 text=Text(content='Site Bio'),
                 annotations=Annotations(
-                    bold=False,
-                    italics=True,
-                    underline=False,
-                    text_size=12
+                    bold=False, italics=True, underline=False, text_size=12
                 )
             )
         )
@@ -122,31 +116,63 @@ class TestChildCreateOperation(unittest.TestCase):
             children=["child"],
             properties=self.site_properties
         )
-        self.get_schema = GetSiteSchema(
+        self.get_schema = UpdateSiteSchema(
             uuid="uuid",
             user_id=1,
-            children=["child"],
-            private_url="url",
-            public_url="url",
-            properties=self.site_properties
+            children=["child"]
         )
 
-    def test_valid_create_child_creation(self):
+    def test_valid_child_create_operation_with_instance(self):
         valid_data = {
-            "table": "test_table",
+            "table": "site",
             "child": self.create_schema
         }
         operation = ChildCreateOperation(**valid_data)
-        self.assertEqual(operation.table, "test_table")
+        self.assertEqual(operation.table, "site")
+        self.assertIsInstance(operation.child, CreateSiteSchema)
 
-    def test_create_child_no_extra_fields(self):
+    def test_valid_child_create_operation_with_dict(self):
+        create_schema_dict = self.create_schema.model_dump()
+        valid_data = {
+            "table": "site",
+            "child": create_schema_dict
+        }
+        operation = ChildCreateOperation(**valid_data)
+        self.assertEqual(operation.table, "site")
+        self.assertIsInstance(operation.child, CreateSiteSchema)
+
+    def test_child_create_operation_no_extra_fields(self):
         with self.assertRaises(ValidationError):
-            ChildCreateOperation(table="test", child=self.create_schema, extra_field="not_allowed")
+            ChildCreateOperation(table="site", child=self.create_schema, extra_field="not_allowed")
 
-    def test_valid_create_creation(self):
+    def test_child_create_operation_with_wrong_schema_type(self):
+        invalid_data = {
+            "table": "site",
+            "child": self.get_schema
+        }
+        with self.assertRaises(ValueError):
+            ChildCreateOperation(**invalid_data)
+
+    def test_child_create_operation_with_invalid_table(self):
+        invalid_data = {
+            "table": "invalid_table",
+            "child": self.create_schema
+        }
+        with self.assertRaises(ValueError):
+            ChildCreateOperation(**invalid_data)
+
+    def test_child_create_operation_with_invalid_dict(self):
+        invalid_data = {
+            "table": "site",
+            "child": {"invalid": "data"}
+        }
+        with self.assertRaises(ValueError):
+            ChildCreateOperation(**invalid_data)
+
+    def test_valid_create_operation(self):
         valid_data = {
             "child": {
-                "table": "test_table",
+                "table": "site",
                 "child": self.create_schema
             },
             "parent": {
@@ -160,12 +186,13 @@ class TestChildCreateOperation(unittest.TestCase):
             }
         }
         operation = CreateOperation(**valid_data)
-        self.assertEqual(operation.child.table, "test_table")
+        self.assertEqual(operation.child.table, "site")
+        self.assertEqual(operation.child.child, self.create_schema)
 
-    def test_invalid_parent_key(self):
+    def test_create_operation_invalid_parent_key(self):
         invalid_data = {
             "child": {
-                "table": "test_table",
+                "table": "site",
                 "child": self.create_schema
             },
             "parent": {
@@ -178,14 +205,14 @@ class TestChildCreateOperation(unittest.TestCase):
                 "type": OperationVariants.ListInsert
             }
         }
-        with self.assertRaises(ValidationError):
+        with self.assertRaises(ValueError):
             CreateOperation(**invalid_data)
 
-    def test_no_extra_fields(self):
+    def test_create_operation_no_extra_fields(self):
         valid_data = {
             "child": {
-                "table": "test_table",
-                "child": CreateSchemas()
+                "table": "site",
+                "child": self.create_schema
             },
             "parent": {
                 "table": "parent_table",

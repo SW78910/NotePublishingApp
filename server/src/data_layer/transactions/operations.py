@@ -1,8 +1,9 @@
 from typing import Any, List, Union, Literal, Optional, Tuple, Dict
-from pydantic import BaseModel, field_validator, conlist
+from pydantic import BaseModel, field_validator, conlist, model_validator
 from enum import Enum
 from data_layer.models.helper_functions.components.model_mapping import ModelType
 from data_layer.schemas.components.models.model_schema_mapping import CreateSchemas
+from data_layer.schemas.components.models.models import CreateBlockSchema, CreateCardSchema, CreatePageSchema, CreateSpaceSchema, CreateSiteSchema
 
 
 class OperationVariants(Enum):
@@ -74,7 +75,35 @@ class BaseOperationGeneric(BaseModel):
 
 class ChildCreateOperation(BaseOperationGeneric):
     table: str
-    child: CreateSchemas
+    child: Any
+
+    @model_validator(mode="after")
+    def validate_child_based_on_table(self):
+        table_schema_mapping = {
+            "block": CreateBlockSchema,
+            "card": CreateCardSchema,
+            "page": CreatePageSchema,
+            "space": CreateSpaceSchema,
+            "site": CreateSiteSchema,
+        }
+
+        schema_class = table_schema_mapping.get(self.table)
+        if not schema_class:
+            raise ValueError(f"Invalid table name: {self.table}")
+
+        try:
+            if isinstance(self.child, dict):
+                validated_child = schema_class.model_validate(self.child)
+            elif isinstance(self.child, schema_class):
+                validated_child = self.child
+            else:
+                raise ValueError(f"Child must be a dict or an instance of {schema_class.__name__}")
+
+            self.child = validated_child
+        except ValueError as e:
+            raise ValueError(f"Invalid child data for {self.table}: {str(e)}")
+
+        return self
 
 
 class CreateOperation(BaseOperationGeneric):
