@@ -14,7 +14,7 @@ class TestTitleProperty(unittest.TestCase):
                 bold=True,
                 italics=False,
                 underline=False,
-                text_size=20  # Will be overridden to 32
+                text_size=20
             )
         )
 
@@ -23,6 +23,10 @@ class TestTitleProperty(unittest.TestCase):
         title_property = TitleProperty(rich_text=self.valid_rich_text)
         self.assertEqual(title_property.rich_text.annotations.text_size, 20)
         self.assertEqual(title_property.rich_text.text.content, 'Sample Title')
+
+    def test_invalid_extra_fields(self):
+        with self.assertRaises(ValidationError):
+            TitleProperty(rich_text=self.valid_rich_text, extra="extra")
 
 
 class TestBioProperty(unittest.TestCase):
@@ -44,6 +48,10 @@ class TestBioProperty(unittest.TestCase):
         bio_property = BioProperty(rich_text=self.valid_rich_text)
         self.assertEqual(bio_property.rich_text.text.content, 'Sample Bio')
 
+    def test_invalid_extra_fields(self):
+        with self.assertRaises(ValidationError):
+            BioProperty(rich_text=self.valid_rich_text, extra="extra")
+
 
 class TestSiteProperties(unittest.TestCase):
     def setUp(self):
@@ -56,7 +64,7 @@ class TestSiteProperties(unittest.TestCase):
                     bold=True,
                     italics=False,
                     underline=False,
-                    text_size=16  # Will be overridden to 32
+                    text_size=16
                 )
             )
         )
@@ -81,7 +89,14 @@ class TestSiteProperties(unittest.TestCase):
         )
         self.assertEqual(site_properties.title.rich_text.text.content, 'Site Title')
         self.assertEqual(site_properties.bio.rich_text.text.content, 'Site Bio')
-        self.assertEqual(site_properties.title.rich_text.annotations.text_size, 16)  # Ensured by validator
+
+    def test_invalid_extra_fields(self):
+        with self.assertRaises(ValidationError):
+            SiteProperties(
+                title=self.title_property,
+                bio=self.bio_property,
+                extra="extra"
+            )
 
 
 if __name__ == '__main__':

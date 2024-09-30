@@ -9,25 +9,38 @@ class TestUserCreate(unittest.TestCase):
     def test_create_user_success(self):
         # Valid UserCreate instance
         user = UserCreate(
-            uuid="123e4567-e89b-12d3-a456-426614174000",
             email="user@example.com",
+            name="sam",
             password="password123",
-            confirmed=True,
-            deleted=False
         )
         self.assertEqual(user.email, "user@example.com")
-        self.assertEqual(user.confirmed, True)
+        self.assertEqual(user.confirmed, False)
+        self.assertEqual(user.deleted, False)
+
+        uuid4_pattern = r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+        self.assertRegex(user.uuid, uuid4_pattern)
 
     def test_create_user_extra_field_error(self):
         # Trying to create a UserCreate with an extra field should raise a ValidationError
         with self.assertRaises(ValidationError):
             UserCreate(
-                uuid="123e4567-e89b-12d3-a456-426614174000",
                 email="user@example.com",
+                name="sam",
                 password="password123",
                 confirmed=True,
                 deleted=False,
                 extra_field="extra"  # This field is not allowed
+            )
+
+    def test_create_user_invalid_email_error(self):
+        # Trying to create a UserCreate with an extra field should raise a ValidationError
+        with self.assertRaises(ValidationError):
+            UserCreate(
+                email="user-example.com",
+                name="sam",
+                password="password123",
+                confirmed=True,
+                deleted=False,
             )
 
 
@@ -36,12 +49,18 @@ class TestUserRead(unittest.TestCase):
     def setUp(self):
         self.user_data_with_password = {
             "id": 1,
+            "name": "sam",
             "uuid": "123e4567-e89b-12d3-a456-426614174000",
             "email": "user@example.com",
             "confirmed": True,
             "deleted": False,
             "password": bcrypt.hashpw("password123".encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
         }
+
+    def test_user_read_value(self):
+        user_read = UserRead(**self.user_data_with_password)
+        self.assertEqual(user_read.name, "sam")
+        self.assertEqual(user_read.confirmed, True)
 
     def test_moderate_password_exclude_password_no_context(self):
         # Test with context to exclude the password field

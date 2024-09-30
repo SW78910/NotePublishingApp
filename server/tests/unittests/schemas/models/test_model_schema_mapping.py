@@ -1,224 +1,185 @@
 import unittest
-from data_layer.schemas.components.models.model_schema_mapping import ModelSchemaMapping
+from data_layer.schemas.components.models.model_schema_mapping import (
+    ModelOperationType,
+    SchemaTypesMixin,
+    BlockSchema,
+    CardSchema,
+    PageSchema,
+    SpaceSchema,
+    SiteSchema,
+    ModelSchemaMapping
+)
+
+from data_layer.schemas.components.models.models import (
+    GetBlockSchema,
+    UpdateBlockSchema,
+    CreateBlockSchema,
+    GetCardSchema,
+    UpdateCardSchema,
+    CreateCardSchema,
+    GetPageSchema,
+    UpdatePageSchema,
+    CreatePageSchema,
+    GetSpaceSchema,
+    UpdateSpaceSchema,
+    CreateSpaceSchema,
+    GetSiteSchema,
+    UpdateSiteSchema,
+    CreateSiteSchema
+)
 
 
-class TestModelSchemaMapping(unittest.TestCase):
-
+class TestModelOperationType(unittest.TestCase):
     def test_instantiate_enum_valid(self):
-        self.assertEqual(ModelSchemaMapping.instantiate_enum("BLOCK"), ModelSchemaMapping.BlockSchemaMap)
-        self.assertEqual(ModelSchemaMapping.instantiate_enum("CARD"), ModelSchemaMapping.CardSchemaMap)
-        self.assertEqual(ModelSchemaMapping.instantiate_enum("PAGE"), ModelSchemaMapping.PageSchemaMap)
-        self.assertEqual(ModelSchemaMapping.instantiate_enum("SITE"), ModelSchemaMapping.SiteSchemaMap)
-
-    def test_instantiate_enum_case_insensitive(self):
-        self.assertEqual(ModelSchemaMapping.instantiate_enum("block"), ModelSchemaMapping.BlockSchemaMap)
-        self.assertEqual(ModelSchemaMapping.instantiate_enum("Card"), ModelSchemaMapping.CardSchemaMap)
+        self.assertEqual(
+            ModelOperationType.instantiate_enum('GET'),
+            ModelOperationType.GET
+        )
+        self.assertEqual(
+            ModelOperationType.instantiate_enum('update'),
+            ModelOperationType.UPDATE
+        )
+        self.assertEqual(
+            ModelOperationType.instantiate_enum('Create'),
+            ModelOperationType.CREATE
+        )
 
     def test_instantiate_enum_invalid(self):
         with self.assertRaises(ValueError):
-            ModelSchemaMapping.instantiate_enum("INVALID")
+            ModelOperationType.instantiate_enum('INVALID')
 
-    def test_validate_block_schema_full(self):
-        block_data = {
-            "uuid": "123",
-            "properties": {
-                "type": "paragraph",
-                "properties": {
-                    "rich_text": {
-                        "rich_text_type": "text",
-                        "text": {"content": "Hello"},
-                        "annotations": {"bold": False, "italics": False, "underline": False, "text_size": 12}
-                    }
-                }
-            },
-            "children": []
-        }
-        validated = ModelSchemaMapping.BlockSchemaMap.validate(block_data)
-        self.assertIsInstance(validated, dict)
-        self.assertEqual(validated["uuid"], "123")
-        self.assertIn("deleted", validated)
-
-    def test_validate_block_schema_flexible(self):
-        block_data = {
-            "uuid": "123",
-            "deleted": False
-        }
-        validated = ModelSchemaMapping.BlockSchemaMap.validate(block_data, flexible=True)
-        self.assertIsInstance(validated, dict)
-        self.assertEqual(validated["uuid"], "123")
-        self.assertEqual(validated["deleted"], False)
-        self.assertNotIn("properties", validated)
-        self.assertNotIn("children", validated)
-
-    def test_validate_card_schema_full(self):
-        card_data = {
-            "id": 1,
-            "uuid": "123",
-            "children": [],
-            "properties": {
-                "rich_text": {
-                    "rich_text_type": "text",
-                    "text": {"content": "Card Title"},
-                    "annotations": {"bold": False, "italics": False, "underline": False, "text_size": 12}
-                }
-            },
-            "width": 100,
-            "height": 100,
-            "x_position": 0,
-            "y_position": 0,
-            "sub_url": "card-url"
-        }
-        validated = ModelSchemaMapping.CardSchemaMap.validate(card_data)
-        self.assertIsInstance(validated, dict)
-        self.assertEqual(validated["uuid"], "123")
-        self.assertIn("deleted", validated)
-
-    def test_validate_card_schema_flexible(self):
-        card_data = {
-            "id": 1,
-            "uuid": "123",
-            "width": 100,
-            "height": 100
-        }
-        validated = ModelSchemaMapping.CardSchemaMap.validate(card_data, flexible=True)
-        self.assertIsInstance(validated, dict)
-        self.assertEqual(validated["uuid"], "123")
-        self.assertEqual(validated["width"], 100)
-        self.assertEqual(validated["height"], 100)
-        self.assertNotIn("parent", validated)
-        self.assertNotIn("children", validated)
-        self.assertNotIn("properties", validated)
-        self.assertNotIn("x_position", validated)
-        self.assertNotIn("y_position", validated)
-        self.assertNotIn("sub_url", validated)
-        self.assertNotIn("deleted", validated)
-
-    def test_validate_page_schema_full(self):
-        page_data = {
-            "id": 1,
-            "uuid": "123",
-            "children": [],
-            "properties": {
-                "rich_text": {
-                    "rich_text_type": "text",
-                    "text": {"content": "Page Title"},
-                    "annotations": {"bold": False, "italics": False, "underline": False, "text_size": 12}
-                }
-            },
-            "sub_url": "page-url"
-        }
-        validated = ModelSchemaMapping.PageSchemaMap.validate(page_data)
-        self.assertIsInstance(validated, dict)
-        self.assertEqual(validated["uuid"], "123")
-        self.assertIn("deleted", validated)
-
-    def test_validate_page_schema_flexible(self):
-        page_data = {
-            "id": 1,
-            "uuid": "123"
-        }
-        validated = ModelSchemaMapping.PageSchemaMap.validate(page_data, flexible=True)
-        self.assertIsInstance(validated, dict)
-        self.assertEqual(validated["id"], 1)
-        self.assertEqual(validated["uuid"], "123")
-        self.assertNotIn("parent", validated)
-        self.assertNotIn("children", validated)
-        self.assertNotIn("properties", validated)
-        self.assertNotIn("sub_url", validated)
-        self.assertNotIn("deleted", validated)
-
-    def test_validate_site_schema_full(self):
-        site_data = {
-            "id": 1,
-            "uuid": "123",
-            "user_id": 1,
-            "children": [],
-            "private_url": "private-url",
-            "public_url": "public-url"
-        }
-        validated = ModelSchemaMapping.SiteSchemaMap.validate(site_data)
-        self.assertIsInstance(validated, dict)
-        self.assertEqual(validated["uuid"], "123")
-        self.assertIn("deleted", validated)
-
-    def test_validate_site_schema_flexible(self):
-        site_data = {
-            "id": 1,
-            "uuid": "123",
-            "user_id": 1
-        }
-        validated = ModelSchemaMapping.SiteSchemaMap.validate(site_data, flexible=True)
-        self.assertIsInstance(validated, dict)
-        self.assertEqual(validated["id"], 1)
-        self.assertEqual(validated["uuid"], "123")
-        self.assertEqual(validated["user_id"], 1)
-        self.assertNotIn("children", validated)
-        self.assertNotIn("private_url", validated)
-        self.assertNotIn("public_url", validated)
-        self.assertNotIn("deleted", validated)
-
-    def test_validate_missing_required_field_strict(self):
-        card_data = {
-            "id": 1,
-            "children": [],
-            "properties": {
-                "rich_text": {
-                    "rich_text_type": "text",
-                    "text": {"content": "Card Title"},
-                    "annotations": {"bold": False, "italics": False, "underline": False, "text_size": 12}
-                }
-            },
-            "width": 100,
-            "height": 100,
-            "x_position": 0,
-            "y_position": 0,
-            "sub_url": "card-url"
-        }
         with self.assertRaises(ValueError):
-            ModelSchemaMapping.CardSchemaMap.validate(card_data)
+            ModelOperationType.instantiate_enum('delete')
 
-    def test_validate_missing_required_field_flexible(self):
-        card_data = {
-            "id": 1,
-        }
-        validated = ModelSchemaMapping.CardSchemaMap.validate(card_data, flexible=True)
-        self.assertIsInstance(validated, dict)
-        self.assertEqual(validated["id"], 1)
-        self.assertNotIn("uuid", validated)
-
-    def test_validate_extra_field_strict(self):
-        card_data = {
-            "id": 1,
-            "uuid": "123",
-            "children": [],
-            "properties": {
-                "rich_text": {
-                    "rich_text_type": "text",
-                    "text": {"content": "Card Title"},
-                    "annotations": {"bold": False, "italics": False, "underline": False, "text_size": 12}
-                }
-            },
-            "width": 100,
-            "height": 100,
-            "x_position": 0,
-            "y_position": 0,
-            "sub_url": "card-url",
-            "extra_field": "should cause error"
-        }
         with self.assertRaises(ValueError):
-            ModelSchemaMapping.CardSchemaMap.validate(card_data)
+            ModelOperationType.instantiate_enum('')
 
-    def test_validate_extra_field_flexible(self):
-        card_data = {
-            "id": 1,
-            "uuid": "123",
-            "extra_field": "should be ignored"
-        }
-        validated = ModelSchemaMapping.CardSchemaMap.validate(card_data, flexible=True)
-        self.assertIsInstance(validated, dict)
-        self.assertEqual(validated["id"], 1)
-        self.assertEqual(validated["uuid"], "123")
-        self.assertNotIn("extra_field", validated)
+    def test_enum_values(self):
+        self.assertEqual(ModelOperationType.GET.value, 'GET')
+        self.assertEqual(ModelOperationType.UPDATE.value, 'UPDATE')
+        self.assertEqual(ModelOperationType.CREATE.value, 'CREATE')
+
+
+class TestBlockSchema(unittest.TestCase):
+    def test_block_schema_get(self):
+        operation_type = ModelOperationType.GET
+        schema = BlockSchema.return_schema(operation_type=operation_type)
+        self.assertEqual(schema.value, GetBlockSchema)
+
+    def test_block_schema_update(self):
+        operation_type = ModelOperationType.UPDATE
+        schema = BlockSchema.return_schema(operation_type)
+        self.assertEqual(schema.value, UpdateBlockSchema)
+
+    def test_block_schema_create(self):
+        operation_type = ModelOperationType.CREATE
+        schema = BlockSchema.return_schema(operation_type)
+        self.assertEqual(schema.value, CreateBlockSchema)
+
+
+class TestCardSchema(unittest.TestCase):
+    def test_card_schema_get(self):
+        operation_type = ModelOperationType.GET
+        schema = CardSchema.return_schema(operation_type)
+        self.assertEqual(schema.value, GetCardSchema)
+
+    def test_card_schema_update(self):
+        operation_type = ModelOperationType.UPDATE
+        schema = CardSchema.return_schema(operation_type)
+        self.assertEqual(schema.value, UpdateCardSchema)
+
+    def test_card_schema_create(self):
+        operation_type = ModelOperationType.CREATE
+        schema = CardSchema.return_schema(operation_type)
+        self.assertEqual(schema.value, CreateCardSchema)
+
+
+class TestPageSchema(unittest.TestCase):
+    def test_page_schema_get(self):
+        operation_type = ModelOperationType.GET
+        schema = PageSchema.return_schema(operation_type)
+        self.assertEqual(schema.value, GetPageSchema)
+
+    def test_page_schema_update(self):
+        operation_type = ModelOperationType.UPDATE
+        schema = PageSchema.return_schema(operation_type)
+        self.assertEqual(schema.value, UpdatePageSchema)
+
+    def test_page_schema_create(self):
+        operation_type = ModelOperationType.CREATE
+        schema = PageSchema.return_schema(operation_type)
+        self.assertEqual(schema.value, CreatePageSchema)
+
+
+class TestSpaceSchema(unittest.TestCase):
+    def test_space_schema_get(self):
+        operation_type = ModelOperationType.GET
+        schema = SpaceSchema.return_schema(operation_type)
+        self.assertEqual(schema.value, GetSpaceSchema)
+
+    def test_space_schema_update(self):
+        operation_type = ModelOperationType.UPDATE
+        schema = SpaceSchema.return_schema(operation_type)
+        self.assertEqual(schema.value, UpdateSpaceSchema)
+
+    def test_space_schema_create(self):
+        operation_type = ModelOperationType.CREATE
+        schema = SpaceSchema.return_schema(operation_type)
+        self.assertEqual(schema.value, CreateSpaceSchema)
+
+
+class TestSiteSchema(unittest.TestCase):
+    def test_site_schema_get(self):
+        operation_type = ModelOperationType.GET
+        schema = SiteSchema.return_schema(operation_type)
+        self.assertEqual(schema.value, GetSiteSchema)
+
+    def test_site_schema_update(self):
+        operation_type = ModelOperationType.UPDATE
+        schema = SiteSchema.return_schema(operation_type)
+        self.assertEqual(schema.value, UpdateSiteSchema)
+
+    def test_site_schema_create(self):
+        operation_type = ModelOperationType.CREATE
+        schema = SiteSchema.return_schema(operation_type)
+        self.assertEqual(schema.value, CreateSiteSchema)
+
+
+class TestModelSchemaMapping(unittest.TestCase):
+    def test_instantiate_enum_valid(self):
+        self.assertEqual(
+            ModelSchemaMapping.instantiate_enum('block'),
+            ModelSchemaMapping.BlockSchemaMap
+        )
+        self.assertEqual(
+            ModelSchemaMapping.instantiate_enum('CARD'),
+            ModelSchemaMapping.CardSchemaMap
+        )
+        self.assertEqual(
+            ModelSchemaMapping.instantiate_enum('Page'),
+            ModelSchemaMapping.PageSchemaMap
+        )
+        self.assertEqual(
+            ModelSchemaMapping.instantiate_enum('space'),
+            ModelSchemaMapping.SpaceSchemaMap
+        )
+        self.assertEqual(
+            ModelSchemaMapping.instantiate_enum('SITE'),
+            ModelSchemaMapping.SiteSchemaMap
+        )
+
+    def test_instantiate_enum_invalid(self):
+        with self.assertRaises(ValueError):
+            ModelSchemaMapping.instantiate_enum('INVALID')
+
+        with self.assertRaises(ValueError):
+            ModelSchemaMapping.instantiate_enum('')
+
+    def test_mapping_return_schema(self):
+        operation_type = ModelOperationType.GET
+        block_schema_enum = ModelSchemaMapping.instantiate_enum('block')
+        schema = block_schema_enum.value.return_schema(operation_type)
+        self.assertEqual(schema.value, GetBlockSchema)
 
 
 if __name__ == '__main__':

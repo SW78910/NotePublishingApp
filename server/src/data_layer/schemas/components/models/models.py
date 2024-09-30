@@ -1,8 +1,9 @@
 from typing import List, Optional
 from pydantic import BaseModel, model_validator
 from data_layer.schemas.components.properties.block import BlockProperties
-from data_layer.schemas.components.properties.card_and_page import TitleProperty
+from data_layer.schemas.components.properties.space_page_card import TitleProperty
 from data_layer.schemas.components.properties.site_properties import SiteProperties
+import uuid
 
 
 class BaseModelSchema(BaseModel):
@@ -53,18 +54,8 @@ class CreateCardSchema(BaseModelSchema):
     sub_url: str
     deleted: bool = False
 
-    # @model_validator(mode='after')
-    # def set_sub_url(self) -> 'CreateCardSchema':
-    #     if self.sub_url is not None:
-    #         raise ValueError(f"Error - sub_url shouldn't be set when creating CardSchema for uuid - {self.uuid}")
-    #     if self.properties.rich_text.text:
-    #         self.sub_url = self.properties.rich_text.text.content
-    #     else:
-    #         raise ValueError(f"Error - title property should be set for CardSchema for uuid - {self.uuid}")
-    #     return self
 
-
-class UpdateCardSchema(BaseModel):
+class UpdateCardSchema(BaseModelSchema):
     uuid: str
     user_id: int
     children: Optional[List[str]] = None
@@ -105,7 +96,7 @@ class CreatePageSchema(BaseModelSchema):
     deleted: bool = False
 
 
-class UpdatePageSchema(BaseModel):
+class UpdatePageSchema(BaseModelSchema):
     uuid: str
     user_id: int
     children: Optional[List[str]] = None
@@ -138,7 +129,7 @@ class CreateSpaceSchema(BaseModelSchema):
     deleted: bool = False
 
 
-class UpdateSpaceSchema(BaseModel):
+class UpdateSpaceSchema(BaseModelSchema):
     uuid: str
     user_id: int
     children: Optional[List[str]] = None
@@ -163,12 +154,6 @@ class GetSpaceSchema(BaseModelSchema):
     deleted: bool
 
 
-class BaseModelSchema(BaseModel):
-    class Config:
-        from_attributes = True
-        extra = "forbid"
-
-
 class CreateSiteSchema(BaseModelSchema):
     uuid: str
     user_id: int
@@ -178,7 +163,7 @@ class CreateSiteSchema(BaseModelSchema):
     properties: SiteProperties
 
 
-class UpdateSiteSchema(BaseModel):
+class UpdateSiteSchema(BaseModelSchema):
     uuid: str
     user_id: int
     children: Optional[List[str]] = None

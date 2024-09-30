@@ -33,6 +33,10 @@ class TestParagraphBlockProperties(unittest.TestCase):
         with self.assertRaises(ValidationError):
             ParagraphBlockProperties(rich_text=None)
 
+    def test_invalid_extra_field(self):
+        with self.assertRaises(ValidationError):
+            ParagraphBlockProperties(rich_text=self.valid_rich_text, extra="extra")
+
 
 # Unit Test for NumberedListBlockProperties
 class TestNumberedListBlockProperties(unittest.TestCase):
@@ -46,6 +50,10 @@ class TestNumberedListBlockProperties(unittest.TestCase):
     def test_valid_numbered_list_block(self):
         numbered_list_block = NumberedListBlockProperties(rich_text=self.valid_rich_text)
         self.assertEqual(numbered_list_block.rich_text.text.content, "Sample content")
+
+    def test_invalid_extra_field(self):
+        with self.assertRaises(ValidationError):
+            NumberedListBlockProperties(rich_text=self.valid_rich_text, extra="extra")
 
 
 # Unit Test for BulletedListBlockProperties
@@ -61,6 +69,10 @@ class TestBulletedListBlockProperties(unittest.TestCase):
         bulleted_list_block = BulletedListBlockProperties(rich_text=self.valid_rich_text)
         self.assertEqual(bulleted_list_block.rich_text.text.content, "Sample content")
 
+    def test_invalid_extra_field(self):
+        with self.assertRaises(ValidationError):
+            BulletedListBlockProperties(rich_text=self.valid_rich_text, extra="extra")
+
 
 # Unit Test for Heading1BlockProperties
 class TestHeading1BlockProperties(unittest.TestCase):
@@ -74,6 +86,10 @@ class TestHeading1BlockProperties(unittest.TestCase):
     def test_valid_heading1_block(self):
         heading1_block = Heading1BlockProperties(rich_text=self.valid_rich_text)
         self.assertEqual(heading1_block.rich_text.text.content, "Heading 1 Content")
+
+    def test_invalid_extra_field(self):
+        with self.assertRaises(ValidationError):
+            Heading1BlockProperties(rich_text=self.valid_rich_text, extra="extra")
 
 
 # Unit Test for Heading2BlockProperties
@@ -89,6 +105,10 @@ class TestHeading2BlockProperties(unittest.TestCase):
         heading2_block = Heading2BlockProperties(rich_text=self.valid_rich_text)
         self.assertEqual(heading2_block.rich_text.text.content, "Heading 2 Content")
 
+    def test_invalid_extra_field(self):
+        with self.assertRaises(ValidationError):
+            Heading2BlockProperties(rich_text=self.valid_rich_text, extra="extra")
+
 
 # Unit Test for Heading3BlockProperties
 class TestHeading3BlockProperties(unittest.TestCase):
@@ -103,6 +123,10 @@ class TestHeading3BlockProperties(unittest.TestCase):
         heading3_block = Heading3BlockProperties(rich_text=self.valid_rich_text)
         self.assertEqual(heading3_block.rich_text.text.content, "Heading 3 Content")
 
+    def test_invalid_extra_field(self):
+        with self.assertRaises(ValidationError):
+            Heading3BlockProperties(rich_text=self.valid_rich_text, extra="extra")
+
 
 # Unit Test for EmbedLinkBlockProperties
 class TestEmbedLinkBlockProperties(unittest.TestCase):
@@ -113,6 +137,10 @@ class TestEmbedLinkBlockProperties(unittest.TestCase):
     def test_invalid_embed_link(self):
         with self.assertRaises(ValidationError):
             EmbedLinkBlockProperties(url="invalid-url")
+
+    def test_invalid_extra_field(self):
+        with self.assertRaises(ValidationError):
+            EmbedLinkBlockProperties(url="https://embedlink.com/")
 
 
 # Unit Test for InternalFileProperties
@@ -128,6 +156,14 @@ class TestInternalFileProperties(unittest.TestCase):
         with self.assertRaises(ValidationError):
             InternalFileProperties(url="https://internal.com/file", expiry_time=None)
 
+    def test_invalid_extra_field(self):
+        with self.assertRaises(ValidationError):
+            InternalFileProperties(
+                url="https://internal.com/file/",
+                expiry_time=datetime.utcnow(),
+                extra="extra"
+            )
+
 
 # Unit Test for ExternalFileProperties
 class TestExternalFileProperties(unittest.TestCase):
@@ -138,6 +174,10 @@ class TestExternalFileProperties(unittest.TestCase):
     def test_invalid_external_file(self):
         with self.assertRaises(ValidationError):
             ExternalFileProperties(url="invalid-url")
+
+    def test_invalid_extra_field(self):
+        with self.assertRaises(ValidationError):
+            ExternalFileProperties(url="https://external.com/file/", extra="extra")
 
 
 # Unit Test for FileBlockProperties
@@ -183,6 +223,15 @@ class TestFileBlockProperties(unittest.TestCase):
             FileBlockProperties(
                 internal=self.valid_internal_file,
                 name="File without type"
+            )
+
+    def test_invalid_extra_fields(self):
+        with self.assertRaises(ValidationError):
+            FileBlockProperties(
+                type="internal",
+                internal=self.valid_internal_file,
+                name="Internal File",
+                extra="extra"
             )
 
 
@@ -236,6 +285,16 @@ class TestBlockProperties(unittest.TestCase):
         with self.assertRaises(ValueError) as context:
             BlockProperties.model_validate(block_data)
         self.assertIn("Invalid properties for paragraph", str(context.exception))
+
+    def test_validate_properties_extra_fields(self):
+        block_data = {
+            "type": BlockTypeEnum.paragraph.value,
+            "properties": self.valid_paragraph_block.model_dump(),
+            "extra": "extra"
+        }
+
+        with self.assertRaises(ValidationError):
+            BlockProperties.model_validate(block_data)
 
 
 if __name__ == '__main__':

@@ -3,6 +3,12 @@ from pydantic import ValidationError
 from data_layer.schemas.components.properties.rich_text import Text, Annotations, RichTextObject, RichTextTypeEnum
 
 
+class TestRichTextEnum(unittest.TestCase):
+    def test_enum(self):
+        test_enum = RichTextTypeEnum.TEXT_TYPE
+        self.assertEqual(test_enum.value, "text")
+
+
 class TestTextModel(unittest.TestCase):
 
     def test_valid_text(self):
@@ -50,6 +56,7 @@ class TestTextModel(unittest.TestCase):
         }
         with self.assertRaises(ValidationError):
             Text(**invalid_data)
+
 
 class TestAnnotationsModel(unittest.TestCase):
 

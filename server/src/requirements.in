@@ -19,7 +19,7 @@ requests
 
 # Other
 pydantic
-kinde-python-sdk
+email-validator
 bcrypt
 pyjwt
 python-dotenv

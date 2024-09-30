@@ -1,19 +1,11 @@
 import unittest
 from pydantic import ValidationError
 from data_layer.schemas.components.properties.rich_text import RichTextObject, Text, Annotations, RichTextTypeEnum
-from data_layer.schemas.components.properties.card_and_page import TitleProperty, SpacePageCardProperties
+from data_layer.schemas.components.properties.space_page_card import TitleProperty, SpacePageCardProperties
 
 
-class TestPageCardProperties(unittest.TestCase):
-    def test_page_card_properties_creation(self):
-        properties = SpacePageCardProperties()
-        self.assertIsInstance(properties, SpacePageCardProperties)
-
-
-# Unit Test for TitleProperty
 class TestTitleProperty(unittest.TestCase):
     def setUp(self):
-        # Set up valid data for TitleProperty
         self.valid_text = Text(content="Title content", link="https://example.com")
         self.valid_annotations = Annotations(bold=True, italics=False, underline=True, text_size=32)
         self.valid_rich_text = RichTextObject(
@@ -24,14 +16,16 @@ class TestTitleProperty(unittest.TestCase):
         self.valid_title_property = TitleProperty(rich_text=self.valid_rich_text)
 
     def test_valid_title_property(self):
-        # Test creating a valid TitleProperty
         self.assertEqual(self.valid_title_property.rich_text.text.content, "Title content")
         self.assertEqual(self.valid_title_property.rich_text.annotations.text_size, 32)
 
     def test_invalid_title_property_missing_rich_text(self):
-        # Test missing rich_text field
         with self.assertRaises(ValidationError):
             TitleProperty(rich_text=None)
+
+    def test_invalid_extra_fields(self):
+        with self.assertRaises(ValidationError):
+            TitleProperty(rich_text=self.valid_rich_text, extra="extra")
 
 
 if __name__ == '__main__':

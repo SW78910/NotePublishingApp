@@ -48,13 +48,14 @@ class ModelOperationType(Enum):
 
 
 class SchemaTypesMixin(Enum):
-    def return_schema(self, operation_type: ModelOperationType) -> Type[Schemas]:
+    @classmethod
+    def return_schema(cls, operation_type: ModelOperationType) -> Type[Schemas]:
         if operation_type.value == "GET":
-            return self.GET
+            return cls.GET
         elif operation_type.value == "UPDATE":
-            return self.UPDATE
+            return cls.UPDATE
         elif operation_type.value == "CREATE":
-            return self.CREATE
+            return cls.CREATE
 
 
 class BlockSchema(SchemaTypesMixin):

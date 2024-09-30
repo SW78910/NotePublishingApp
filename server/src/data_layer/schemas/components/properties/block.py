@@ -99,7 +99,7 @@ class BlockTypeEnum(Enum):
     file_block = "file_block"
 
 
-class BlockProperties(BaseModel):
+class BlockProperties(BlockPropertyBase):
     type: BlockTypeEnum
     properties: Union[
         ParagraphBlockProperties,
@@ -111,10 +111,6 @@ class BlockProperties(BaseModel):
         EmbedLinkBlockProperties,
         FileBlockProperties
     ]
-
-    class Config:
-        extra = "forbid"
-        from_attributes = True
 
     @model_validator(mode="before")
     def validate_properties(cls, values):
