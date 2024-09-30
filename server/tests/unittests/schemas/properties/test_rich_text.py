@@ -3,98 +3,218 @@ from pydantic import ValidationError
 from data_layer.schemas.components.properties.rich_text import Text, Annotations, RichTextObject, RichTextTypeEnum
 
 
-class TestRichTextTypeEnum(unittest.TestCase):
-    def test_enum_values(self):
-        self.assertEqual(RichTextTypeEnum.TEXT_TYPE.value, "text")
+class TestTextModel(unittest.TestCase):
 
-    def test_enum_comparison(self):
-        self.assertEqual(RichTextTypeEnum.TEXT_TYPE, RichTextTypeEnum("text"))
+    def test_valid_text(self):
+        # Valid Text instance with content and link
+        valid_data = {
+            'content': 'Hello, world!',
+            'link': 'https://example.com/'
+        }
+        text = Text(**valid_data)
+        self.assertEqual(text.content, 'Hello, world!')
+        self.assertEqual(str(text.link), 'https://example.com/')
 
-    def test_invalid_enum_value(self):
-        with self.assertRaises(ValueError):
-            RichTextTypeEnum("invalid_type")
-
-
-class TestText(unittest.TestCase):
-    def test_text_creation(self):
-        text = Text(content="Sample content")
-        self.assertEqual(text.content, "Sample content")
+    def test_valid_text_without_link(self):
+        # Valid Text instance with content only
+        valid_data = {
+            'content': 'Just content here.'
+        }
+        text = Text(**valid_data)
+        self.assertEqual(text.content, 'Just content here.')
         self.assertIsNone(text.link)
 
-    def test_text_with_link(self):
-        text = Text(content="Sample content", link="https://example.com")
-        self.assertEqual(text.content, "Sample content")
-        self.assertEqual(str(text.link), "https://example.com/")
-
-    def test_text_invalid_link(self):
+    def test_invalid_text_missing_content(self):
+        # Invalid Text instance missing 'content'
+        invalid_data = {
+            'link': 'https://example.com'
+        }
         with self.assertRaises(ValidationError):
-            Text(content="Sample content", link="not_a_valid_url")
+            Text(**invalid_data)
 
+    def test_invalid_text_bad_link(self):
+        # Invalid Text instance with malformed link
+        invalid_data = {
+            'content': 'Click this link!',
+            'link': 'not a valid url'
+        }
+        with self.assertRaises(ValidationError):
+            Text(**invalid_data)
 
-class TestAnnotations(unittest.TestCase):
-    def test_annotations_creation(self):
-        annotations = Annotations(bold=True, italics=False, underline=True, text_size=14)
+    def test_invalid_text_extra_field(self):
+        # Invalid Text instance with extra field
+        invalid_data = {
+            'content': 'Hello, world!',
+            'link': 'https://example.com',
+            'extra_field': 'Not allowed'
+        }
+        with self.assertRaises(ValidationError):
+            Text(**invalid_data)
+
+class TestAnnotationsModel(unittest.TestCase):
+
+    def test_valid_annotations(self):
+        # Valid Annotations instance
+        valid_data = {
+            'bold': True,
+            'italics': False,
+            'underline': True,
+            'text_size': 12
+        }
+        annotations = Annotations(**valid_data)
         self.assertTrue(annotations.bold)
         self.assertFalse(annotations.italics)
         self.assertTrue(annotations.underline)
-        self.assertEqual(annotations.text_size, 14)
+        self.assertEqual(annotations.text_size, 12)
 
-    def test_annotations_default_values(self):
+    def test_invalid_annotations_missing_field(self):
+        # Invalid Annotations instance missing 'underline'
+        invalid_data = {
+            'bold': True,
+            'italics': False,
+            'text_size': 12
+        }
         with self.assertRaises(ValidationError):
-            Annotations()
+            Annotations(**invalid_data)
 
-    def test_annotations_invalid_text_size(self):
+    def test_invalid_annotations_text_size_too_small(self):
+        # Invalid Annotations with text_size <= 8
+        invalid_data = {
+            'bold': False,
+            'italics': True,
+            'underline': False,
+            'text_size': 8
+        }
         with self.assertRaises(ValidationError):
-            Annotations(bold=True, italics=False, underline=True, text_size=-1)
+            Annotations(**invalid_data)
 
-    def test_annotations_invalid_type(self):
+    def test_invalid_annotations_non_boolean(self):
+        # Invalid Annotations with non-boolean 'bold'
+        invalid_data = {
+            'bold': 'string',
+            'italics': False,
+            'underline': True,
+            'text_size': 14
+        }
         with self.assertRaises(ValidationError):
-            Annotations(bold="not_a_boolean", italics=False, underline=True, text_size=14)
+            Annotations(**invalid_data)
 
-
-class TestRichTextObject(unittest.TestCase):
-    def setUp(self):
-        self.valid_text = Text(content="Sample content")
-        self.valid_annotations = Annotations(bold=True, italics=False, underline=True, text_size=14)
-
-    def test_rich_text_object_creation(self):
-        rich_text = RichTextObject(
-            rich_text_type=RichTextTypeEnum.TEXT_TYPE,
-            text=self.valid_text,
-            annotations=self.valid_annotations
-        )
-        self.assertEqual(rich_text.rich_text_type, RichTextTypeEnum.TEXT_TYPE)
-        self.assertEqual(rich_text.text.content, "Sample content")
-        self.assertTrue(rich_text.annotations.bold)
-        self.assertEqual(rich_text.annotations.text_size, 14)
-
-    def test_rich_text_object_invalid_type(self):
+    def test_invalid_annotations_extra_field(self):
+        # Invalid Annotations with extra field
+        invalid_data = {
+            'bold': True,
+            'italics': False,
+            'underline': True,
+            'text_size': 12,
+            'color': 'blue'
+        }
         with self.assertRaises(ValidationError):
-            RichTextObject(
-                rich_text_type="invalid_type",
-                text=self.valid_text,
-                annotations=self.valid_annotations
-            )
+            Annotations(**invalid_data)
 
-    def test_rich_text_object_missing_fields(self):
-        with self.assertRaises(ValidationError):
-            RichTextObject(rich_text_type=RichTextTypeEnum.TEXT_TYPE)
 
-    def test_rich_text_object_invalid_text(self):
-        with self.assertRaises(ValidationError):
-            RichTextObject(
-                rich_text_type=RichTextTypeEnum.TEXT_TYPE,
-                text="not_a_Text_object",
-                annotations=self.valid_annotations
-            )
+class TestRichTextObjectModel(unittest.TestCase):
 
-    def test_rich_text_object_invalid_annotations(self):
+    def test_valid_rich_text_object(self):
+        # Valid RichTextObject instance
+        valid_data = {
+            'rich_text_type': 'text',
+            'text': {
+                'content': 'Hello, world!',
+                'link': 'https://example.com/'
+            },
+            'annotations': {
+                'bold': True,
+                'italics': False,
+                'underline': False,
+                'text_size': 14
+            }
+        }
+        rto = RichTextObject(**valid_data)
+        self.assertEqual(rto.rich_text_type, RichTextTypeEnum.TEXT_TYPE)
+        self.assertEqual(rto.text.content, 'Hello, world!')
+        self.assertEqual(str(rto.text.link), 'https://example.com/')
+        self.assertTrue(rto.annotations.bold)
+        self.assertEqual(rto.annotations.text_size, 14)
+
+    def test_invalid_rich_text_object_missing_annotations(self):
+        # Invalid RichTextObject missing 'annotations'
+        invalid_data = {
+            'rich_text_type': 'text',
+            'text': {
+                'content': 'Missing annotations.'
+            }
+        }
         with self.assertRaises(ValidationError):
-            RichTextObject(
-                rich_text_type=RichTextTypeEnum.TEXT_TYPE,
-                text=self.valid_text,
-                annotations="not_an_Annotations_object"
-            )
+            RichTextObject(**invalid_data)
+
+    def test_invalid_rich_text_object_bad_text(self):
+        # Invalid RichTextObject with invalid 'text'
+        invalid_data = {
+            'rich_text_type': 'text',
+            'text': {
+                'link': 'https://example.com'  # Missing 'content'
+            },
+            'annotations': {
+                'bold': True,
+                'italics': True,
+                'underline': False,
+                'text_size': 12
+            }
+        }
+        with self.assertRaises(ValidationError):
+            RichTextObject(**invalid_data)
+
+    def test_invalid_rich_text_object_bad_annotations(self):
+        # Invalid RichTextObject with invalid 'annotations'
+        invalid_data = {
+            'rich_text_type': 'text',
+            'text': {
+                'content': 'Valid text.'
+            },
+            'annotations': {
+                'bold': True,
+                'italics': False,
+                'underline': False,
+                'text_size': 8  # Invalid text_size
+            }
+        }
+        with self.assertRaises(ValidationError):
+            RichTextObject(**invalid_data)
+
+    def test_invalid_rich_text_object_wrong_type(self):
+        # Invalid RichTextObject with incorrect 'rich_text_type'
+        invalid_data = {
+            'rich_text_type': 'invalid_type',
+            'text': {
+                'content': 'Hello, world!'
+            },
+            'annotations': {
+                'bold': False,
+                'italics': True,
+                'underline': True,
+                'text_size': 12
+            }
+        }
+        with self.assertRaises(ValidationError):
+            RichTextObject(**invalid_data)
+
+    def test_invalid_rich_text_object_extra_field(self):
+        # Invalid RichTextObject with extra field
+        invalid_data = {
+            'rich_text_type': 'text',
+            'text': {
+                'content': 'Hello, world!'
+            },
+            'annotations': {
+                'bold': True,
+                'italics': False,
+                'underline': True,
+                'text_size': 12
+            },
+            'extra_field': 'Not allowed'
+        }
+        with self.assertRaises(ValidationError):
+            RichTextObject(**invalid_data)
 
 
 if __name__ == '__main__':

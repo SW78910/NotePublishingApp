@@ -9,11 +9,11 @@ class TestPasswordResetEmail(unittest.TestCase):
     def setUp(self):
         # Setup common test data
         self.unique_id = "12345"
-        self.user_name = "John Doe"
+        self.name = "John Doe"
         self.recipient_email = "john.doe@example.com"
         self.email_instance = PasswordResetEmail(
             unique_id=self.unique_id,
-            user_name=self.user_name,
+            user_name=self.name,
             recipient_email=self.recipient_email
         )
 

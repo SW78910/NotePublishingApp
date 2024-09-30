@@ -1,5 +1,5 @@
 import unittest
-from data_layer.schemas.components.models import ModelSchemaMapping
+from data_layer.schemas.components.models.model_schema_mapping import ModelSchemaMapping
 
 
 class TestModelSchemaMapping(unittest.TestCase):

@@ -8,7 +8,7 @@ from data_layer.record_map.record_map_tree import RecordMapTree
 from data_layer.models.helper_functions.components.model_mapping import ModelType
 
 
-class ComponentPostTransactions:
+class TransactionsPost:
     """
     A limitation of this class is it assumes that any list will be the end point within
     the nested structure you're accessing.

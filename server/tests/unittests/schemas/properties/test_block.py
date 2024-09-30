@@ -1,7 +1,7 @@
 from datetime import datetime
 from pydantic import ValidationError
 import unittest
-from data_layer.schemas.components.properties import (
+from data_layer.schemas.components.properties.block import (
     RichTextObject, BlockPropertyBase, ParagraphBlockProperties, NumberedListBlockProperties,
     BulletedListBlockProperties, Heading1BlockProperties,
     Heading2BlockProperties, Heading3BlockProperties, EmbedLinkBlockProperties,

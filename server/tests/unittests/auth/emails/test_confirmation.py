@@ -9,11 +9,11 @@ class TestConfirmationEmail(unittest.TestCase):
     def setUp(self):
         # Setup common test data
         self.unique_id = "12345"
-        self.user_name = "John Doe"
+        self.name = "John Doe"
         self.recipient_email = "john.doe@example.com"
         self.email_instance = ConfirmationEmail(
             unique_id=self.unique_id,
-            user_name=self.user_name,
+            name=self.name,
             recipient_email=self.recipient_email,
         )
 
@@ -51,8 +51,8 @@ class TestConfirmationEmail(unittest.TestCase):
                 ],
                 "global_merge_vars": [
                     {
-                        "name": "USERNAME",
-                        "content": self.user_name
+                        "name": "NAME",
+                        "content": self.name
                     },
                     {
                         "name": "CONFIRMATION_URL",
