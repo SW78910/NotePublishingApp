@@ -1,24 +1,24 @@
 """This is the base dal from which all my other models inherit."""
 from sqlalchemy.orm import Session, load_only
-from sqlalchemy import update, and_, Result, func
-from typing import List, Any, Optional, Tuple
+from sqlalchemy import update, and_, func
+from typing import List, Optional, Union
 from data_layer.record_map.record_map import RecordMap
 from data_layer.models.helper_functions.components.mixins.transaction_mixin import TransactionMixin
-from data_layer.models.helper_functions.components.mixins.recursive_mixin import RecursiveMixin
 from data_layer.models.helper_functions.components.mixins.query_mixin import QueryMixin
 from data_layer.models.helper_functions.components.model_mapping import ModelType
-from data_layer.models.helper_functions.components.mixins.utils import set_core_conditions
+from data_layer.models.helper_functions.components.utils import set_core_conditions
+from data_layer.database import dal
 
 
-class BaseComponentsDAL(TransactionMixin, QueryMixin, RecursiveMixin):
+class BaseComponentsDAL(TransactionMixin, QueryMixin):
     """
     This is the base dal from which all models inherit. It allows you to read
     and write to the database through the RecordMap object.
     Please note - the create and update functions take in an already populated record map.
     """
 
-    def __init__(self, session: Session, model: str):
-        self.session = session
+    def __init__(self, model: str):
+        self.session: Session = dal.session()
         self.model: ModelType = ModelType.instantiate_enum(table_type=model)
 
     def create(self, record_map: RecordMap, commit: bool = True) -> RecordMap:
@@ -77,7 +77,7 @@ class BaseComponentsDAL(TransactionMixin, QueryMixin, RecursiveMixin):
 
         return return_record_maps
 
-    def update_from_record_map(self, record_map: RecordMap, commit: bool = True) -> RecordMap:
+    def update_from_record_map(self, record_map: RecordMap, commit: bool = True, return_get: bool = True) -> Union[bool, RecordMap]:
         record_map.check_schema_presence(schema_type="update")
         update_dict = record_map.schema.model_dump(exclude={'uuid', 'uuid'}, exclude_none=True)
 
@@ -95,19 +95,22 @@ class BaseComponentsDAL(TransactionMixin, QueryMixin, RecursiveMixin):
 
         if commit:
             self.commit_or_rollback()
-        return self.get_by_user_id_and_uuid(user_id=record_map.schema.user_id, uuid=record_map.schema.uuid)
+        if return_get:
+            return self.get_by_user_id_and_uuid(user_id=record_map.schema.user_id, uuid=record_map.schema.uuid)
+        return True
 
-    def delete(self, deletion_targets: List[Tuple[str, int]]) -> bool:
+    def delete(self, uuid: str, user_id: int, commit: bool = True) -> bool:
         if type(self.model) is ModelType.SITE:
             raise ValueError("Can't delete site - site is tied to the user.")
 
-        for uuid, user_id in deletion_targets:
-            instance = self.session.query(self.model.value).filter_by(uuid=uuid, user_id=user_id).first()
-            if instance:
-                if instance.deleted is False:
-                    raise ValueError(f"User: {user_id} isn't deleted. Soft delete before hard deleting.")
-                self.session.delete(instance)
-            else:
-                raise ValueError(f"No {self.model.value.__name__} found with uuid {uuid}")
-        self.commit_or_rollback()
+        instance = self.session.query(self.model.value).filter_by(uuid=uuid, user_id=user_id).first()
+        if instance:
+            if instance.deleted is False:
+                raise ValueError(f"User: {user_id} isn't deleted. Soft delete before hard deleting.")
+            self.session.delete(instance)
+        else:
+            raise ValueError(f"No {self.model.value.__name__} found with uuid {uuid}")
+
+        if commit:
+            self.commit_or_rollback()
         return True

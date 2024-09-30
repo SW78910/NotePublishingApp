@@ -1,21 +1,23 @@
-from data_layer.transactions.operations import ComponentCUOperations, SetOperation, ListInsertOperation, \
-    ListRemoveOperation, GetIndividualOperation, GetRecursiveOperation, HardDeleteOperation, CreateOperation
+from data_layer.transactions.operations import ComponentPostOperations, SetOperation, ListInsertOperation, \
+    ListRemoveOperation, SoftDeleteOperation, HardDeleteOperation, CreateOperation
 from data_layer.record_map.record_map import RecordMap
 from data_layer.models.helper_functions.components.base_dal import BaseComponentsDAL
+from data_layer.models.helper_functions.components.recursive_operations import RecursiveOperations
 from typing import Any, Union
-from data_layer.database import dal
+from data_layer.record_map.record_map_tree import RecordMapTree
+from data_layer.models.helper_functions.components.model_mapping import ModelType
 
 
-class ComponentCUTransactions:
+class ComponentPostTransactions:
     """
     A limitation of this class is it assumes that any list will be the end point within
     the nested structure you're accessing.
     """
 
-    def __init__(self, operation: ComponentCUOperations):
+    def __init__(self, operation: ComponentPostOperations):
         self.operation = operation
 
-    def apply_operation(self) -> RecordMap:
+    def apply_operation(self) -> Union[RecordMap, bool]:
         if isinstance(self.operation, SetOperation):
             return self.apply_set_operation(operation=self.operation)
         elif isinstance(self.operation, ListInsertOperation):
@@ -24,6 +26,10 @@ class ComponentCUTransactions:
             return self.apply_list_remove_operation(operation=self.operation)
         elif isinstance(self.operation, CreateOperation):
             return self.apply_create_operation(operation=self.operation)
+        elif isinstance(self.operation, SoftDeleteOperation):
+            return self.apply_soft_delete_operation(operation=self.operation)
+        elif isinstance(self.operation, HardDeleteOperation):
+            return self.apply_hard_delete_operation(operation=self.operation)
         else:
             raise ValueError(f"Unknown operation: {self.operation}")
 
@@ -35,24 +41,27 @@ class ComponentCUTransactions:
             current_data = current_data.setdefault(key, {})
         return current_data
 
+    def recursively_soft_delete(self, record_map_tree: RecordMapTree, recursive_dal: RecursiveOperations):
+        for child in record_map_tree.children:
+            child.record_map.schema.deleted = True
+            if recursive_dal.update_from_record_map(record_map=child, commit=False, return_get=False):
+                self.recursively_soft_delete(record_map_tree=child, recursive_dal=recursive_dal)
+
+    def recursively_hard_delete(self, record_map_tree: RecordMapTree, recursive_dal: RecursiveOperations):
+        for child in record_map_tree.children:
+            if recursive_dal.delete(uuid=child.record_map.schema.uuid, user_id=child.record_map.schema.user_id, commit=False):
+                self.recursively_hard_delete(record_map_tree=child, recursive_dal=recursive_dal)
+
     def apply_set_operation(self, operation: SetOperation) -> RecordMap:
         """
         This function does 1 of 2 things. If they key field of the operation is empty,
         it creates a new record in the db. If the key field is present, it updates 1 field
         in the db (the field belonging to the key name).
         """
-        db = BaseComponentsDAL(session=dal.session(), model=self.operation.table)
-
         desired_fields = ["user_id", "uuid", operation.key[0]]
-
-        # Check if we're changing deleted to True
-        if operation.key[0] == "deleted" and operation.value is True:
-            original = db.get_desired_fields_by_user_id_and_uuid(user_id=operation.user_id,
-                                                                 uuid=operation.uuid,
-                                                                 check_deleted=True, desired_fields=desired_fields)
-        else:
-            original = db.get_desired_fields_by_user_id_and_uuid(user_id=operation.user_id,
-                                                                 uuid=operation.uuid, desired_fields=desired_fields)
+        db = BaseComponentsDAL(model=operation.table)
+        original = db.get_desired_fields_by_user_id_and_uuid(user_id=operation.user_id,
+                                                             uuid=operation.uuid, desired_fields=desired_fields)
 
         # If key is present, update the existing record.
         original_data = original.schema.model_dump(exclude={'uuid', 'uuid'}, exclude_none=True)
@@ -80,7 +89,7 @@ class ComponentCUTransactions:
         It handles different positions for the insert (prepend, append, before, after).
         It also handles cases where the list is nested within a combination of dictionaries and lists.
         """
-        db = BaseComponentsDAL(session=dal.session(), model=operation.table)
+        db = BaseComponentsDAL(model=operation.table)
 
         # Get the existing record.
         desired_fields = ["user_id", "uuid", operation.key[0]]
@@ -122,7 +131,7 @@ class ComponentCUTransactions:
         This function handles removing a value from a list within a record.
         It also handles cases where the list is nested within a combination of dictionaries and lists.
         """
-        db = BaseComponentsDAL(session=dal.session(), model=operation.table)
+        db = BaseComponentsDAL(model=operation.table)
 
         # Get the existing record.
         desired_fields = ["user_id", "uuid", operation.key[0]]
@@ -153,7 +162,13 @@ class ComponentCUTransactions:
         return db.update_from_record_map(original)
 
     def apply_create_operation(self, operation: CreateOperation) -> RecordMap:
-        db = BaseComponentsDAL(session=dal.session(), model=operation.child.table)
+        parent_table = ModelType.instantiate_enum(table_type=operation.parent.table)
+        child_table = operation.child.table
+        if parent_table.get_child_model().to_str() != child_table:
+            raise ValueError(f"Child and parent aren't in correct hierarchy - Can't add uuid of {child_table} instance "
+                             f"to children field on {parent_table.to_str()}")
+
+        db = BaseComponentsDAL(model=operation.child.table)
 
         child_record_map = RecordMap(model=db.model.value)
         child_record_map.populate(data=operation.child.child.model_dump(), operation_type="create")
@@ -162,4 +177,33 @@ class ComponentCUTransactions:
         self.apply_list_insert_operation(operation=operation.parent)
 
         return new_child_record_map
+
+    def apply_soft_delete_operation(self, operation: SoftDeleteOperation):
+        recursive_operations = RecursiveOperations(model=operation.table,
+                                                   operation_type=operation.type.value,
+                                                   user_id=operation.user_id)
+        rmt = recursive_operations.recursively_build_tree(uuid=operation.uuid)
+        rmt.record_map.schema.deleted = True
+        updated_root_rmap = recursive_operations.update_from_record_map(record_map=rmt.record_map, commit=False)
+
+        self.recursively_soft_delete(record_map_tree=rmt, recursive_dal=recursive_operations)
+        recursive_operations.commit_or_rollback()
+
+        return updated_root_rmap
+
+    def apply_hard_delete_operation(self, operation: HardDeleteOperation) -> bool:
+        for target in operation.deletion_targets:
+            recursive_operations = RecursiveOperations(model=operation.table,
+                                                       operation_type=operation.type.value,
+                                                       user_id=target[1])
+            rmt = recursive_operations.recursively_build_tree(uuid=target[0])
+            recursive_operations.delete(uuid=rmt.record_map.schema.uuid, user_id=rmt.record_map.schema.user_id, commit=False)
+
+            self.recursively_hard_delete(record_map_tree=rmt, recursive_dal=recursive_operations)
+            recursive_operations.commit_or_rollback()
+
+        return True
+
+
+
 

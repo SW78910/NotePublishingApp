@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import MagicMock, call
 from data_layer.record_map.record_map_tree import RecordMapTree
-from data_layer.models.helper_functions.components.mixins.recursive_mixin import RecursiveMixin
+from data_layer.models.helper_functions.components.recursive_operations import RecursiveMixin
 
 
 class TestRecursiveMixin(unittest.TestCase):

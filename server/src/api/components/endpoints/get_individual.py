@@ -35,10 +35,8 @@ class GetIndividual(MethodView):
         except ValidationError:
             return {}, 404
 
-        db = BaseComponentsDAL(session=dal.session(), model=operation.table)
-
+        db = BaseComponentsDAL(model=operation.child.table)
         record_map = db.get_by_user_id_and_uuid(user_id=operation.user_id, uuid=operation.uuid,
-                                                conditions=operation.conditions,
                                                 check_deleted=operation.check_deleted)
         return_body = record_map.schema.model_dump()
 

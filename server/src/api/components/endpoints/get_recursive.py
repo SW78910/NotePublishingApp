@@ -7,9 +7,7 @@ from data_layer.transactions.operations import parse_operation
 from api.global_schemas.token_headers_schema import TokenHeadersSchema
 from api.errors.error_handling import handle_server_errors
 from auth.users.jwt_manager import JwTManager
-from data_layer.models.helper_functions.components.base_dal import BaseComponentsDAL
-from data_layer.database import dal
-from data_layer.record_map.record_map_tree import RecordMapTree
+from data_layer.models.helper_functions.components.recursive_operations import RecursiveOperations
 
 
 class GetRecursive(MethodView):
@@ -36,13 +34,10 @@ class GetRecursive(MethodView):
         except ValidationError:
             return {}, 404
 
-        db = BaseComponentsDAL(session=dal.session(), model=operation.table)
+        db = RecursiveOperations(model=operation.table, operation_type="get_recursive",
+                                 user_id=operation.user_id, break_point=operation.break_point)
 
-        record_map_tree = db.recursively_build_tree(user_id=operation.user_id,
-                                                    uuid=operation.uuid,
-                                                    conditions=operation.conditions,
-                                                    check_deleted=operation.check_deleted,
-                                                    break_point=operation.break_point)
+        record_map_tree = db.recursively_build_tree(uuid=operation.uuid)
         return_body = record_map_tree.traverse_to_dict()
 
         return return_body, 200

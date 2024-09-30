@@ -4,7 +4,7 @@ import uuid
 from pydantic import ValidationError
 
 from data_layer.transactions.operations import parse_operation
-from data_layer.transactions.ComponentTransactions import ComponentCUTransactions
+from data_layer.transactions.ComponentTransactions import ComponentTransactionsPost
 from api.global_schemas.token_headers_schema import TokenHeadersSchema
 from api.errors.error_handling import handle_server_errors
 from auth.users.jwt_manager import JwTManager
@@ -34,7 +34,11 @@ class TransactionPost(MethodView):
         except ValidationError:
             return {}, 404
 
-        record_map = ComponentCUTransactions(operation=operation).apply_operation()
+        if operation.type.value == "hard_delete":
+            if ComponentTransactionsPost(operation=operation).apply_operation():
+                return {}, 201
+
+        record_map = ComponentTransactionsPost(operation=operation).apply_operation()
         return_body = record_map.schema.model_dump()
 
         return return_body, 201

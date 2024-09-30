@@ -1,12 +1,14 @@
-from typing import List, Any, Optional, Tuple, Dict, Union
+from typing import List, Optional, Union
 from data_layer.record_map.record_map_tree import RecordMapTree
 from data_layer.models.helper_functions.components.model_mapping import ModelType
-from data_layer.models.helper_functions.components.mixins.utils import RecursiveOperationType
+from data_layer.models.helper_functions.components.utils import RecursiveOperationType
+from data_layer.models.helper_functions.components.base_dal import BaseComponentsDAL
 
 
-class RecursiveMixin:
-
-    def __init__(self, operation_type: str, user_id: int, break_point: Optional[ModelType] = None):
+class RecursiveOperations(BaseComponentsDAL):
+    def __init__(self, model: str, operation_type: str, user_id: int,
+                 break_point: Optional[ModelType] = None):
+        super().__init__(model=model)
         self.operation_type: RecursiveOperationType = RecursiveOperationType.instantiate_enum(operation_type=operation_type)
         self.break_point: Optional[ModelType] = break_point
         self.user_id: int = user_id
