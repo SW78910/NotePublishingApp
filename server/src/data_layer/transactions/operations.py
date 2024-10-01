@@ -2,7 +2,6 @@ from typing import Any, List, Union, Literal, Optional, Tuple, Dict
 from pydantic import BaseModel, field_validator, conlist, model_validator
 from enum import Enum
 from data_layer.models.helper_functions.components.model_mapping import ModelType
-from data_layer.schemas.components.models.model_schema_mapping import CreateSchemas
 from data_layer.schemas.components.models.models import CreateBlockSchema, CreateCardSchema, CreatePageSchema, CreateSpaceSchema, CreateSiteSchema
 
 

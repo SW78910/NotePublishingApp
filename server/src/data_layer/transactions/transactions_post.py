@@ -38,13 +38,16 @@ class TransactionsPost:
         Navigate through the nested structure, handling both dicts and lists
         """
         for key in self.operation.key[:-1]:
-            current_data = current_data.setdefault(key, {})
+            if key not in current_data:
+                raise KeyError(f"Expected key {key} not found in the nested structure current_data when "
+                               f"doing operation {self.operation.type.value} on the {self.operation.table} table.")
+            current_data = current_data[key]
         return current_data
 
     def recursively_soft_delete(self, record_map_tree: RecordMapTree, recursive_dal: RecursiveOperations):
         for child in record_map_tree.children:
             child.record_map.schema.deleted = True
-            if recursive_dal.update_from_record_map(record_map=child, commit=False, return_get=False):
+            if recursive_dal.update_from_record_map(record_map=child.record_map, commit=False, return_get=False):
                 self.recursively_soft_delete(record_map_tree=child, recursive_dal=recursive_dal)
 
     def recursively_hard_delete(self, record_map_tree: RecordMapTree, recursive_dal: RecursiveOperations):
@@ -62,10 +65,8 @@ class TransactionsPost:
         db = BaseComponentsDAL(model=operation.table)
         original = db.get_desired_fields_by_user_id_and_uuid(user_id=operation.user_id,
                                                              uuid=operation.uuid, desired_fields=desired_fields)
-
         # If key is present, update the existing record.
         original_data = original.schema.model_dump(exclude={'uuid', 'uuid'}, exclude_none=True)
-
         # Keep a reference to the root of the original data and traverse through it
         current_data = original_data
         current_data = self.traverse_nested_structures(current_data=current_data)
@@ -78,7 +79,8 @@ class TransactionsPost:
             current_data[operation.key[-1]] = operation.value
 
         # Apply the adjusted cloned data back onto the record map
-        original.schema.parent_key = original_data[operation.key[0]]
+        parent_key = operation.key[0]
+        setattr(original.schema, parent_key, original_data[parent_key])
 
         # Update the database
         return db.update_from_record_map(original)
@@ -102,9 +104,9 @@ class TransactionsPost:
         current_data = self.traverse_nested_structures(current_data=current_data)
 
         # list_field is a pointer to the list in the original_data object - doesn't hold the data itself
-        list_field = current_data.setdefault(operation.key[-1], [])
+        list_field = current_data[operation.key[-1]]
 
-        if not isinstance(list_field, list):
+        if not isinstance(current_data[operation.key[-1]], list):
             raise ValueError(f"Field {operation.key[-1]} is not a list")
 
         # Insert the value at the correct position
@@ -121,7 +123,8 @@ class TransactionsPost:
                 list_field.insert(index + 1, operation.value)
 
         # Update original record map with original
-        original.schema.parent_key = original_data[operation.key[0]]
+        parent_key = operation.key[0]
+        setattr(original.schema, parent_key, original_data[parent_key])
 
         # Update the record in the database
         return db.update_from_record_map(original)
@@ -156,7 +159,8 @@ class TransactionsPost:
             raise ValueError(f"Value {operation.value} not found in the list")
 
         # Update original record map with original
-        original.schema.parent_key = original_data[operation.key[0]]
+        parent_key = operation.key[0]
+        setattr(original.schema, parent_key, original_data[parent_key])
 
         # Update the record in the database
         return db.update_from_record_map(original)
@@ -172,7 +176,7 @@ class TransactionsPost:
 
         child_record_map = RecordMap(model=db.model.value)
         child_record_map.populate(data=operation.child.child.model_dump(), operation_type="create")
-        new_child_record_map = db.create(child_record_map, commit=False)
+        new_child_record_map = db.create(record_map=child_record_map, commit=False)
 
         self.apply_list_insert_operation(operation=operation.parent)
 
