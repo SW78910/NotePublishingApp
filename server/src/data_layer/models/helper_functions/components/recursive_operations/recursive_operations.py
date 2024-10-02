@@ -1,13 +1,13 @@
 from typing import List, Optional, Union, Tuple, Any
 from data_layer.record_map.record_map_tree import RecordMapTree
-from data_layer.models.helper_functions.components.model_mapping import ModelType
-from data_layer.models.helper_functions.components.recursive_operation_type import RecursiveOperationType
-from data_layer.models.helper_functions.components.base_dal import BaseComponentsDAL
+from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
+from data_layer.models.helper_functions.components.recursive_operations.recursive_operation_type import RecursiveOperationType
+from data_layer.models.helper_functions.components.core_models.base_dal import BaseComponentsDAL
 
 
 class RecursiveOperations(BaseComponentsDAL):
-    def __init__(self, model: str, operation_type: str, user_id: int, break_point: Optional[str] = None,
-                 conditions: Optional[List[Tuple[str, Any]]] = None):
+    def __init__(self, model: str, operation_type: str, user_id: int, conditions: Optional[List[Tuple[str, Any]]] = None,
+                 break_point: Optional[str] = None):
         super().__init__(model=model)
         self.operation_type: RecursiveOperationType = RecursiveOperationType.instantiate_enum(operation_type=operation_type)
         self.user_id: int = user_id
@@ -17,7 +17,7 @@ class RecursiveOperations(BaseComponentsDAL):
         else:
             self.break_point: Optional[ModelType] = None
 
-        if self.operation_type == RecursiveOperationType.GetRecursive or self.operation_type == RecursiveOperationType.SoftDelete:
+        if self.operation_type == RecursiveOperationType.GetRecursive:
             self.desired_fields: Optional[List[str]] = None
         else:
             self.desired_fields: Optional[List[str]] = ["uuid", "user_id", "children", "deleted"]
@@ -26,8 +26,8 @@ class RecursiveOperations(BaseComponentsDAL):
             self.core_conditions: List[Tuple[str, Any]] = conditions
             self.core_conditions.append(("user_id", self.user_id))
         else:
-            self.core_conditions: List[Tuple[str, Any]] = [("user_id", self.user_id)]
-        self.temp_conditions = []
+            self.core_conditions = [("user_id", self.user_id)]
+        self.temp_conditions: List[Tuple[str, Any]] = []
 
     def set_conditions_get_call(self, uuid: str) -> None:
         self.temp_conditions.clear()
@@ -87,7 +87,7 @@ class RecursiveOperations(BaseComponentsDAL):
         while len(record_map_trees) > 0:
             self.model = self.model.get_child_model()
 
-            if self.break_point and self.model == self.break_point.value:
+            if self.break_point and self.model == self.break_point:
                 break
             record_map_trees = self.recursive_function(record_map_trees=record_map_trees)
         return root_record_map_tree

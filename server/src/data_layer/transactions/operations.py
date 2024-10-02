@@ -1,7 +1,7 @@
-from typing import Any, List, Union, Literal, Optional, Tuple, Dict
+from typing import Any, List, Union, Literal, Optional, Tuple
 from pydantic import BaseModel, field_validator, conlist, model_validator
 from enum import Enum
-from data_layer.models.helper_functions.components.model_mapping import ModelType
+from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
 from data_layer.schemas.components.models.models import CreateBlockSchema, CreateCardSchema, CreatePageSchema, CreateSpaceSchema, CreateSiteSchema
 
 
@@ -12,7 +12,7 @@ class OperationVariants(Enum):
     ListRemove = "list_remove"
     GetIndividual = "get_individual"
     GetRecursive = "get_recursive"
-    SoftDelete = "soft_delete"
+    SetDeletedRecursive = "set_deleted_recursive"
     HardDelete = "hard_delete"
 
     @classmethod
@@ -29,8 +29,8 @@ class OperationVariants(Enum):
             return cls.GetIndividual
         elif operation_type.upper() == "GET_RECURSIVE":
             return cls.GetRecursive
-        elif operation_type.upper() == "SOFT_DELETE":
-            return cls.SoftDelete
+        elif operation_type.upper() == "SET_DELETED_RECURSIVE":
+            return cls.SetDeletedRecursive
         elif operation_type.upper() == "HARD_DELETE":
             return cls.HardDelete
         else:
@@ -59,7 +59,7 @@ class SetOperation(BaseUpdateOperation):
 
 
 class ListInsertOperation(BaseUpdateOperation):
-    where: Union[Literal["prepend", "append"], dict]
+    where: Union[Literal["prepend", "append"]]
     type: Literal[OperationVariants.ListInsert]
 
 
@@ -108,6 +108,7 @@ class ChildCreateOperation(BaseOperationGeneric):
 class CreateOperation(BaseOperationGeneric):
     child: ChildCreateOperation
     parent: ListInsertOperation
+    type: Literal[OperationVariants.Create]
 
     @field_validator('parent')
     def validate_parent_key(cls, v):
@@ -120,7 +121,7 @@ class GetIndividualOperation(BaseOperationGeneric):
     table: str
     uuid: str
     user_id: int
-    conditions: List[Tuple[str, Any]]
+    conditions: conlist(Tuple[str, Any], min_length=1)
     type: Literal[OperationVariants.GetIndividual]
 
 
@@ -128,17 +129,17 @@ class GetRecursiveOperation(BaseOperationGeneric):
     table: str
     uuid: str
     user_id: int
-    conditions: List[Tuple[str, Any]]
-    type: Literal[OperationVariants.GetRecursive]
+    conditions: conlist(Tuple[str, Any], min_length=1)
     break_point: Optional[ModelType] = None
+    type: Literal[OperationVariants.GetRecursive]
 
 
-class SoftDeleteOperation(BaseOperationGeneric):
+class SetDeletedRecursiveOperation(BaseOperationGeneric):
     table: str
     uuid: str
     user_id: int
-    conditions: List[Tuple[str, Any]]
-    type: Literal[OperationVariants.SoftDelete]
+    value: bool
+    type: Literal[OperationVariants.SetDeletedRecursive]
 
 
 class HardDeleteOperation(BaseOperationGeneric):
@@ -148,16 +149,19 @@ class HardDeleteOperation(BaseOperationGeneric):
 
 
 ComponentPostOperations = Union[CreateOperation, SetOperation, ListInsertOperation, ListRemoveOperation,
-                                SoftDeleteOperation, HardDeleteOperation]
+                                SetDeletedRecursiveOperation, HardDeleteOperation]
 
 
 Operations = Union[CreateOperation, SetOperation, ListInsertOperation, ListRemoveOperation, GetIndividualOperation,
-                   GetRecursiveOperation, SoftDeleteOperation, HardDeleteOperation]
+                   GetRecursiveOperation, SetDeletedRecursiveOperation, HardDeleteOperation]
 
 
 def parse_operation(data: dict) -> Operations:
     operation_type = data.get('type')
     data["type"] = OperationVariants.instantiate_enum(operation_type=operation_type)
+
+    if data["type"] == OperationVariants.Create:
+        data["parent"]["type"] = OperationVariants.instantiate_enum(operation_type=data["parent"]["type"])
 
     if operation_type == OperationVariants.Set.value:
         return SetOperation(**data)
@@ -171,8 +175,8 @@ def parse_operation(data: dict) -> Operations:
         return GetIndividualOperation(**data)
     elif operation_type == OperationVariants.GetRecursive.value:
         return GetRecursiveOperation(**data)
-    elif operation_type == OperationVariants.SoftDelete.value:
-        return SoftDeleteOperation(**data)
+    elif operation_type == OperationVariants.SetDeletedRecursive.value:
+        return SetDeletedRecursiveOperation(**data)
     elif operation_type == OperationVariants.HardDelete.value:
         return HardDeleteOperation(**data)
     else:

@@ -106,14 +106,14 @@ class TestRecordMap(unittest.TestCase):
 
         mock_model_schema_mapping.instantiate_enum.return_value = self.mock_parent_schema_class
         mock_model_operation_type.instantiate_enum.return_value = "test_model_operation_type"
-        self.mock_parent_schema_class.value.return_schema.return_value = mock_schema_class
+        self.mock_parent_schema_class.value.value.return_schema.return_value = mock_schema_class
 
         record_map = RecordMap.from_model_instance(self.mock_model, mock_instance, "test_operation_type")
 
         self.assertEqual(record_map.model, self.mock_model)
         self.assertEqual(record_map.schema, "validated_schema")
         mock_model_operation_type.instantiate_enum.assert_called_once_with(operation_type="test_operation_type")
-        self.mock_parent_schema_class.value.return_schema.assert_called_once_with(
+        self.mock_parent_schema_class.value.value.return_schema.assert_called_once_with(
             operation_type="test_model_operation_type")
         mock_schema_class.model_validate.assert_called_once_with(mock_instance)
 

@@ -5,7 +5,7 @@ from typing import List, Optional, Union, Tuple, Any
 from data_layer.record_map.record_map import RecordMap
 from data_layer.models.helper_functions.components.mixins.transaction_mixin import TransactionMixin
 from data_layer.models.helper_functions.components.mixins.query_mixin import QueryMixin
-from data_layer.models.helper_functions.components.model_mapping import ModelType
+from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
 from data_layer.database import dal
 
 

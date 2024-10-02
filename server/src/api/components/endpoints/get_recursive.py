@@ -7,7 +7,7 @@ from data_layer.transactions.operations import parse_operation
 from api.global_schemas.token_headers_schema import TokenHeadersSchema
 from api.errors.error_handling import handle_server_errors
 from auth.users.jwt_manager import JwTManager
-from data_layer.models.helper_functions.components.recursive_operations import RecursiveOperations
+from data_layer.models.helper_functions.components.recursive_operations.recursive_operations import RecursiveOperations
 
 
 class GetRecursive(MethodView):

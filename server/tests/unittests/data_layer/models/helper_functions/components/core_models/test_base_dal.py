@@ -1,9 +1,9 @@
 import unittest
 from unittest.mock import Mock, patch
 from sqlalchemy.orm import Session
-from data_layer.models.helper_functions.components.base_dal import BaseComponentsDAL
+from data_layer.models.helper_functions.components.core_models.base_dal import BaseComponentsDAL
 from data_layer.record_map.record_map import RecordMap
-from data_layer.models.helper_functions.components.model_mapping import ModelType
+from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
 
 
 class TestBaseComponentsDAL(unittest.TestCase):

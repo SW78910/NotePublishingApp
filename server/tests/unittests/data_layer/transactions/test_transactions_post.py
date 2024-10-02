@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch, Mock, call
 from data_layer.transactions.operations import (
     SetOperation, ListInsertOperation, ListRemoveOperation, CreateOperation,
-    SoftDeleteOperation, HardDeleteOperation, OperationVariants
+    SetDeletedRecursiveOperation, HardDeleteOperation, OperationVariants
 )
 from data_layer.record_map.record_map_tree import RecordMapTree
 from data_layer.transactions.transactions_post import TransactionsPost
@@ -10,7 +10,6 @@ from data_layer.transactions.operations import ChildCreateOperation
 from data_layer.schemas.components.models.models import UpdateSiteSchema, CreateSiteSchema
 from data_layer.schemas.components.properties.site_properties import SiteProperties
 from data_layer.schemas.components.properties.rich_text import RichTextObject
-from data_layer.models.helper_functions.components.recursive_operations import RecursiveOperations
 
 
 class TestTransactionsPost(unittest.TestCase):
@@ -64,6 +63,61 @@ class TestTransactionsPost(unittest.TestCase):
         with self.assertRaises(KeyError) as context:
             transaction.traverse_nested_structures(current_data)
         self.assertEqual(str(context.exception), expected_error_message)
+
+    def test_recursively_soft_delete(self):
+        def create_mock_record_map_tree(uuid, user_id):
+            mock_tree = Mock(spec=RecordMapTree)
+            mock_tree.record_map = Mock()
+            mock_tree.record_map.schema = Mock()
+            mock_tree.record_map.schema.uuid = uuid
+            mock_tree.record_map.schema.user_id = user_id
+            mock_tree.record_map.schema.deleted = None  # Initial value
+            mock_tree.children = []
+            return mock_tree
+
+        # Create mock tree nodes
+        mock_root = create_mock_record_map_tree("root_uuid", 1)
+        mock_child1 = create_mock_record_map_tree("child1_uuid", 1)
+        mock_child2 = create_mock_record_map_tree("child2_uuid", 1)
+        mock_grandchild = create_mock_record_map_tree("grandchild_uuid", 1)
+
+        # Set up the tree structure
+        mock_root.children = [mock_child1, mock_child2]
+        mock_child1.children = [mock_grandchild]
+        mock_child2.children = []
+        mock_grandchild.children = []
+
+        # Mock the RecursiveOperations instance
+        mock_recursive_dal = Mock()
+        # Set up return values for update_from_record_map
+        mock_recursive_dal.update_from_record_map.side_effect = [True, True, True]
+
+        # Create TransactionsPost instance and call the method
+        transaction = TransactionsPost(Mock())  # Mock operation
+
+        # Call recursively_soft_delete with set_deleted=True
+        transaction.recursively_soft_delete(
+            record_map_tree=mock_root,
+            recursive_dal=mock_recursive_dal,
+            set_deleted=True
+        )
+
+        # Check that 'deleted' attribute was set to True for each child node
+        self.assertEqual(mock_child1.record_map.schema.deleted, True)
+        self.assertEqual(mock_child2.record_map.schema.deleted, True)
+        self.assertEqual(mock_grandchild.record_map.schema.deleted, True)
+
+        # Check that update_from_record_map was called for each node in expected order
+        expected_calls = [
+            call(record_map=mock_child1.record_map, commit=False, return_get=False),
+            call(record_map=mock_grandchild.record_map, commit=False, return_get=False),
+            call(record_map=mock_child2.record_map, commit=False, return_get=False)
+        ]
+        # Verify that update_from_record_map was called with expected calls, in order
+        self.assertEqual(mock_recursive_dal.update_from_record_map.call_args_list, expected_calls)
+
+        # Check the number of calls to update_from_record_map
+        self.assertEqual(mock_recursive_dal.update_from_record_map.call_count, 3)
 
     @patch("data_layer.transactions.transactions_post.RecursiveOperations")
     def test_recursively_hard_delete(self, mock_recursive_operations):
@@ -134,10 +188,8 @@ class TestTransactionsPost(unittest.TestCase):
         result = transaction.apply_operation()
 
         self.mock_db.get_desired_fields_by_user_id_and_uuid.assert_called_once_with(
-            user_id=1,
-            uuid="12345",
-            desired_fields=['user_id', 'uuid', 'properties']
-        )
+            conditions=[('user_id', 1), ('uuid', '12345')],
+            desired_fields=['user_id', 'uuid', 'properties'])
         self.assertEqual(mock_record_map.schema.properties["bio"]["rich_text"]["text"]["content"], "new_value")
         self.mock_db.update_from_record_map.assert_called_once_with(mock_record_map)
         self.assertEqual(result, self.mock_db.update_from_record_map.return_value)
@@ -202,8 +254,8 @@ class TestTransactionsPost(unittest.TestCase):
                 result = transaction.apply_operation()
 
                 self.mock_db.get_desired_fields_by_user_id_and_uuid.assert_called_with(
-                    user_id=1, uuid="12345", desired_fields=['user_id', 'uuid', 'children']
-                )
+                    conditions=[('user_id', 1), ('uuid', '12345')],
+                    desired_fields=['user_id', 'uuid', 'children'])
                 self.assertEqual(mock_record_map.schema.children, expected)
                 self.mock_db.update_from_record_map.assert_called_with(mock_record_map)
                 self.assertEqual(result, self.mock_db.update_from_record_map.return_value)
@@ -270,8 +322,8 @@ class TestTransactionsPost(unittest.TestCase):
                 else:
                     result = transaction.apply_operation()
                     self.mock_db.get_desired_fields_by_user_id_and_uuid.assert_called_with(
-                        user_id=1, uuid="12345", desired_fields=['user_id', 'uuid', 'children']
-                    )
+                        conditions=[('user_id', 1), ('uuid', '12345')],
+                        desired_fields=['user_id', 'uuid', 'children'])
                     self.assertEqual(mock_record_map.schema.children, expected)
                     self.mock_db.update_from_record_map.assert_called_with(mock_record_map)
                     self.assertEqual(result, self.mock_db.update_from_record_map.return_value)
@@ -369,52 +421,113 @@ class TestTransactionsPost(unittest.TestCase):
         self.assertEqual(result, self.mock_db.create.return_value)
 
     @patch('data_layer.transactions.transactions_post.RecursiveOperations')
-    def test_apply_soft_delete_operation(self, mock_recursive_operations):
+    def test_set_deleted_operation(self, mock_recursive_operations):
         mock_recursive_ops = Mock()
         mock_recursive_operations.return_value = mock_recursive_ops
         mock_rmt = Mock()
+        mock_rmt.traverse_to_dict_and_update_deleted.return_value = {"mock_return": "mock"}
         mock_recursive_ops.recursively_build_tree.return_value = mock_rmt
 
-        operation = SoftDeleteOperation(
-            table="test_table",
+        operation = SetDeletedRecursiveOperation(
+            table="test-table",
             uuid="12345",
             user_id=1,
-            type=OperationVariants.SoftDelete
+            value=False,
+            type=OperationVariants.SetDeletedRecursive
         )
 
         transaction = TransactionsPost(operation)
         with patch.object(transaction, 'recursively_soft_delete') as mock_recursive_soft_delete:
             result = transaction.apply_operation()
 
+        mock_recursive_operations.assert_called_once_with(model="test-table",
+                                                          operation_type="set_deleted_recursive",
+                                                          user_id=1,
+                                                          conditions=[("deleted", True)])
         mock_recursive_ops.recursively_build_tree.assert_called_once_with(uuid="12345")
-        self.assertTrue(mock_rmt.record_map.schema.deleted)
-        mock_recursive_ops.update_from_record_map.assert_called_once_with(record_map=mock_rmt.record_map, commit=False)
-        mock_recursive_soft_delete.assert_called_once_with(record_map_tree=mock_rmt, recursive_dal=mock_recursive_ops)
+        self.assertFalse(mock_rmt.record_map.schema.deleted)
+        mock_recursive_ops.update_from_record_map.assert_called_once_with(record_map=mock_rmt.record_map, commit=False,
+                                                                          return_get=False)
+        mock_recursive_soft_delete.assert_called_once_with(record_map_tree=mock_rmt, recursive_dal=mock_recursive_ops,
+                                                           set_deleted=False)
         mock_recursive_ops.commit_or_rollback.assert_called_once()
-        self.assertEqual(result, mock_recursive_ops.update_from_record_map.return_value)
+        self.assertEqual({"mock_return": "mock"}, result)
 
     @patch('data_layer.transactions.transactions_post.RecursiveOperations')
-    def test_apply_hard_delete_operation(self, mock_recursive_operations):
-        mock_recursive_ops = Mock()
-        mock_recursive_operations.return_value = mock_recursive_ops
-        mock_rmt = Mock()
-        mock_recursive_ops.recursively_build_tree.return_value = mock_rmt
+    def test_hard_delete_operation(self, mock_recursive_operations):
+        # Set up mocks for RecursiveOperations instances
+        mock_recursive_ops1 = Mock()
+        mock_recursive_ops2 = Mock()
 
+        # Set up side_effect to return different mocks for each instantiation
+        mock_recursive_operations.side_effect = [mock_recursive_ops1, mock_recursive_ops2]
+
+        # Set up mock RecordMapTree for each RecursiveOperations instance
+        mock_rmt1 = Mock()
+        mock_rmt1.record_map.schema.uuid = 'uuid1'
+        mock_rmt1.record_map.schema.user_id = 1
+
+        mock_rmt2 = Mock()
+        mock_rmt2.record_map.schema.uuid = 'uuid2'
+        mock_rmt2.record_map.schema.user_id = 2
+
+        # Mock the recursively_build_tree method to return the corresponding mock_rmt
+        mock_recursive_ops1.recursively_build_tree.return_value = mock_rmt1
+        mock_recursive_ops2.recursively_build_tree.return_value = mock_rmt2
+
+        # Set up the deletion_targets as a list of tuples (uuid, user_id)
+        deletion_targets = [('uuid1', 1), ('uuid2', 2)]
+
+        # Create HardDeleteOperation instance
         operation = HardDeleteOperation(
-            table="test_table",
-            deletion_targets=[("uuid1", 1), ("uuid2", 2)],
+            table='test-table',
+            deletion_targets=deletion_targets,
             type=OperationVariants.HardDelete
         )
 
+        # Create the TransactionsPost instance
         transaction = TransactionsPost(operation)
-        with patch.object(transaction, 'recursively_hard_delete') as mock_recursive_hard_delete:
+
+        # Mock recursively_hard_delete method on the transaction
+        with patch.object(transaction, 'recursively_hard_delete') as mock_recursively_hard_delete:
+            # Call apply_operation
             result = transaction.apply_operation()
 
-        self.assertEqual(mock_recursive_operations.call_count, 2)
-        self.assertEqual(mock_recursive_ops.recursively_build_tree.call_count, 2)
-        self.assertEqual(mock_recursive_ops.delete.call_count, 2)
-        self.assertEqual(mock_recursive_hard_delete.call_count, 2)
-        self.assertEqual(mock_recursive_ops.commit_or_rollback.call_count, 2)
+        # Verify that RecursiveOperations was called with correct arguments for each target
+        expected_calls = [
+            call(model='test-table', operation_type='hard_delete', user_id=1),
+            call(model='test-table', operation_type='hard_delete', user_id=2)
+        ]
+        self.assertEqual(mock_recursive_operations.call_args_list, expected_calls)
+
+        # Verify that recursively_build_tree was called with correct uuids
+        mock_recursive_ops1.recursively_build_tree.assert_called_once_with(uuid='uuid1')
+        mock_recursive_ops2.recursively_build_tree.assert_called_once_with(uuid='uuid2')
+
+        # Verify that delete was called with correct arguments
+        mock_recursive_ops1.delete.assert_called_once_with(
+            uuid='uuid1',
+            user_id=1,
+            commit=False
+        )
+        mock_recursive_ops2.delete.assert_called_once_with(
+            uuid='uuid2',
+            user_id=2,
+            commit=False
+        )
+
+        # Verify that recursively_hard_delete was called with correct arguments
+        expected_recursive_delete_calls = [
+            call(record_map_tree=mock_rmt1, recursive_dal=mock_recursive_ops1),
+            call(record_map_tree=mock_rmt2, recursive_dal=mock_recursive_ops2)
+        ]
+        self.assertEqual(mock_recursively_hard_delete.call_args_list, expected_recursive_delete_calls)
+
+        # Verify that commit_or_rollback was called on each RecursiveOperations instance
+        mock_recursive_ops1.commit_or_rollback.assert_called_once()
+        mock_recursive_ops2.commit_or_rollback.assert_called_once()
+
+        # Verify that result is True
         self.assertTrue(result)
 
 

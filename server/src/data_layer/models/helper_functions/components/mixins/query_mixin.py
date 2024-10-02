@@ -1,7 +1,7 @@
 from sqlalchemy.orm import load_only
-from typing import TypeVar, List, Any, Optional, Tuple, Dict
+from typing import TypeVar, List, Any, Optional, Tuple
 from data_layer.database import dal
-from data_layer.models.helper_functions.components.model_mapping import ModelType
+from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
 
 T = TypeVar('T', bound=dal.BASE)
 
@@ -14,11 +14,12 @@ class QueryMixin:
         for key, value in conditions:
             condition_fields.append(key)
 
-        if model_type.value == "SITE":
+        if model_type.to_str() == "site":
             if "deleted" in condition_fields:
                 raise ValueError("Error - deleted present in conditions in site model - site has no deleted field.")
-        if "deleted" not in condition_fields:
+        elif "deleted" not in condition_fields and model_type.to_str() is not "site":
             raise ValueError("Error - deleted not present in conditions - deleted must be present.")
+
         if "uuid" not in condition_fields:
             raise ValueError("Error - uuid not present in conditions - uuid must be present.")
         if "user_id" not in condition_fields:

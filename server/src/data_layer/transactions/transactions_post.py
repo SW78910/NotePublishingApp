@@ -1,11 +1,11 @@
 from data_layer.transactions.operations import ComponentPostOperations, SetOperation, ListInsertOperation, \
-    ListRemoveOperation, SoftDeleteOperation, HardDeleteOperation, CreateOperation
+    ListRemoveOperation, SetDeletedRecursiveOperation, HardDeleteOperation, CreateOperation
 from data_layer.record_map.record_map import RecordMap
-from data_layer.models.helper_functions.components.base_dal import BaseComponentsDAL
-from data_layer.models.helper_functions.components.recursive_operations import RecursiveOperations
-from typing import Any, Union
+from data_layer.models.helper_functions.components.core_models.base_dal import BaseComponentsDAL
+from data_layer.models.helper_functions.components.recursive_operations.recursive_operations import RecursiveOperations
+from typing import Any, Union, Dict
 from data_layer.record_map.record_map_tree import RecordMapTree
-from data_layer.models.helper_functions.components.model_mapping import ModelType
+from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
 
 
 class TransactionsPost:
@@ -17,7 +17,7 @@ class TransactionsPost:
     def __init__(self, operation: ComponentPostOperations):
         self.operation = operation
 
-    def apply_operation(self) -> Union[RecordMap, bool]:
+    def apply_operation(self) -> Union[RecordMap, bool, Dict]:
         if isinstance(self.operation, SetOperation):
             return self.apply_set_operation(operation=self.operation)
         elif isinstance(self.operation, ListInsertOperation):
@@ -26,8 +26,8 @@ class TransactionsPost:
             return self.apply_list_remove_operation(operation=self.operation)
         elif isinstance(self.operation, CreateOperation):
             return self.apply_create_operation(operation=self.operation)
-        elif isinstance(self.operation, SoftDeleteOperation):
-            return self.apply_soft_delete_operation(operation=self.operation)
+        elif isinstance(self.operation, SetDeletedRecursiveOperation):
+            return self.apply_set_deleted_operation(operation=self.operation)
         elif isinstance(self.operation, HardDeleteOperation):
             return self.apply_hard_delete_operation(operation=self.operation)
         else:
@@ -44,13 +44,14 @@ class TransactionsPost:
             current_data = current_data[key]
         return current_data
 
-    def recursively_soft_delete(self, record_map_tree: RecordMapTree, recursive_dal: RecursiveOperations):
+    def recursively_soft_delete(self, record_map_tree: RecordMapTree, recursive_dal: RecursiveOperations,
+                                set_deleted: bool) -> None:
         for child in record_map_tree.children:
-            child.record_map.schema.deleted = True
+            child.record_map.schema.deleted = set_deleted
             if recursive_dal.update_from_record_map(record_map=child.record_map, commit=False, return_get=False):
-                self.recursively_soft_delete(record_map_tree=child, recursive_dal=recursive_dal)
+                self.recursively_soft_delete(record_map_tree=child, recursive_dal=recursive_dal, set_deleted=set_deleted)
 
-    def recursively_hard_delete(self, record_map_tree: RecordMapTree, recursive_dal: RecursiveOperations):
+    def recursively_hard_delete(self, record_map_tree: RecordMapTree, recursive_dal: RecursiveOperations) -> None:
         for child in record_map_tree.children:
             if recursive_dal.delete(uuid=child.record_map.schema.uuid, user_id=child.record_map.schema.user_id, commit=False):
                 self.recursively_hard_delete(record_map_tree=child, recursive_dal=recursive_dal)
@@ -180,27 +181,32 @@ class TransactionsPost:
 
         return new_child_record_map
 
-    def apply_soft_delete_operation(self, operation: SoftDeleteOperation):
+    def apply_set_deleted_operation(self, operation: SetDeletedRecursiveOperation) -> Dict:
+        set_deleted = operation.value
+        conditions = []
+        if set_deleted is True:
+            conditions = [("deleted", False)]
+        elif set_deleted is False:
+            conditions = [("deleted", True)]
+
         recursive_operations = RecursiveOperations(model=operation.table,
                                                    operation_type=operation.type.value,
                                                    user_id=operation.user_id,
-                                                   conditions=operation.conditions,
-                                                   break_point=operation.break_point)
+                                                   conditions=conditions)
         rmt = recursive_operations.recursively_build_tree(uuid=operation.uuid)
-        rmt.record_map.schema.deleted = True
-        updated_root_rmap = recursive_operations.update_from_record_map(record_map=rmt.record_map, commit=False)
+        rmt.record_map.schema.deleted = set_deleted
+        recursive_operations.update_from_record_map(record_map=rmt.record_map, commit=False, return_get=False)
 
-        self.recursively_soft_delete(record_map_tree=rmt, recursive_dal=recursive_operations)
+        self.recursively_soft_delete(record_map_tree=rmt, recursive_dal=recursive_operations, set_deleted=set_deleted)
         recursive_operations.commit_or_rollback()
 
-        return updated_root_rmap
+        return rmt.traverse_to_dict_and_update_deleted(deleted_update=set_deleted)
 
     def apply_hard_delete_operation(self, operation: HardDeleteOperation) -> bool:
         for target in operation.deletion_targets:
             recursive_operations = RecursiveOperations(model=operation.table,
                                                        operation_type=operation.type.value,
-                                                       user_id=target[1],
-                                                       break_point=operation.break_point)
+                                                       user_id=target[1])
             rmt = recursive_operations.recursively_build_tree(uuid=target[0])
             recursive_operations.delete(uuid=rmt.record_map.schema.uuid, user_id=rmt.record_map.schema.user_id, commit=False)
 

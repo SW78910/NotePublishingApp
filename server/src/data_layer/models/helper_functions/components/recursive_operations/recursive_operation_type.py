@@ -3,17 +3,14 @@ from enum import Enum
 
 
 class RecursiveOperationType(Enum):
-    SetRecursive = "set"
     GetRecursive = "get_recursive"
-    SoftDelete = "soft_delete"
+    SetDeletedRecursive = "set_deleted_recursive"
     HardDelete = "hard_delete"
 
     @classmethod
     def instantiate_enum(cls, operation_type: str) -> 'RecursiveOperationType':
-        if operation_type.upper() == "SET":
-            return cls.SetRecursive
-        if operation_type.upper() == "SOFT_DELETE":
-            return cls.SoftDelete
+        if operation_type.upper() == "SET_DELETED_RECURSIVE":
+            return cls.SetDeletedRecursive
         elif operation_type.upper() == "HARD_DELETE":
             return cls.HardDelete
         elif operation_type.upper() == "GET_RECURSIVE":

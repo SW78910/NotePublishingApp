@@ -1,5 +1,5 @@
 import unittest
-from data_layer.models.helper_functions.components.model_mapping import ModelType
+from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
 
 
 class TestModelType(unittest.TestCase):

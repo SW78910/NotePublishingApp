@@ -1,5 +1,5 @@
 from typing import Dict, Any, Optional
-from data_layer.models.helper_functions.components.model_mapping import ModelType
+from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
 from data_layer.schemas.components.models.model_schema_mapping import ModelSchemaMapping, ModelOperationType, Schemas, \
     CreateSchemas, UpdateSchemas, GetSchemas
 from data_layer.database import dal
@@ -44,7 +44,7 @@ class RecordMap:
     def from_model_instance(cls, model: ModelType, instance: dal.BASE, operation_type: str) -> 'RecordMap':
         record_map = cls(model=model)
         model_operation_type = ModelOperationType.instantiate_enum(operation_type=operation_type)
-        schema_class = record_map.parent_schema_class.value.return_schema(operation_type=model_operation_type)
+        schema_class = record_map.parent_schema_class.value.value.return_schema(operation_type=model_operation_type)
         record_map.schema = schema_class.model_validate(instance)
         return record_map
 
