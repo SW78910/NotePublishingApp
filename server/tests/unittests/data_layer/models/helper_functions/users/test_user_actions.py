@@ -1,11 +1,5 @@
 import unittest
-from collections import namedtuple
-from unittest.mock import patch, MagicMock
-from sqlalchemy.exc import SQLAlchemyError
-from data_layer.schemas.users.user_schemas import UserCreate, UserRead, UserUpdate
 from data_layer.models.model_definition.user import User
-from data_layer.models.helper_functions.users.utils import UserTransactionMixin
-from data_layer.models.helper_functions.users.user_actions import UserActions
 from data_layer.models.helper_functions.users.user_actions import UserActions
 from unittest.mock import patch, MagicMock
 from data_layer.schemas.users.user_schemas import UserCreate, UserRead, UserUpdate
@@ -31,23 +25,30 @@ class TestUserActions(unittest.TestCase):
         self.assertEqual(self.mock_session, self.user_actions.session)
 
     @patch.object(UserTransactionMixin, 'commit_or_rollback')
-    def test_create(self, mock_commit):
+    @patch.object(UserActions, 'get')
+    def test_create(self, mock_get, mock_commit):
         # Create a new user object
         new_user = UserCreate(
             uuid="123e4567-e89b-12d3-a456-426614174000",
             email="user@example.com",
+            name="sam",
             password="password123",
             confirmed=True,
             deleted=False
         )
+
+        # Set up the mock_get to return a UserRead instance
+        mock_get.return_value = "get_return"
 
         # Call the create method
         result = self.user_actions.create(new_user)
 
         # Assert that the user is added to the session and committed
         self.mock_session.add.assert_called_once()
+        self.mock_session.refresh.assert_called_once()
         mock_commit.assert_called_once()
-        self.assertEqual(result, new_user)
+        mock_get.assert_called_once_with(email=new_user.email)
+        self.assertEqual("get_return", result)
 
     @patch('data_layer.models.helper_functions.users.user_actions.UserRead')
     def test_get_by_user_id(self, user_read_mock):

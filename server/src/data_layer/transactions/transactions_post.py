@@ -63,10 +63,12 @@ class TransactionsPost:
         """
         desired_fields = ["user_id", "uuid", operation.key[0]]
         db = BaseComponentsDAL(model=operation.table)
-        original = db.get_desired_fields_by_user_id_and_uuid(user_id=operation.user_id,
-                                                             uuid=operation.uuid, desired_fields=desired_fields)
+        conditions = [("user_id", operation.user_id), ("uuid", operation.uuid)]
+        original = db.get_desired_fields_by_user_id_and_uuid(conditions=conditions, desired_fields=desired_fields)
+
         # If key is present, update the existing record.
         original_data = original.schema.model_dump(exclude={'uuid', 'uuid'}, exclude_none=True)
+
         # Keep a reference to the root of the original data and traverse through it
         current_data = original_data
         current_data = self.traverse_nested_structures(current_data=current_data)
@@ -92,11 +94,9 @@ class TransactionsPost:
         It also handles cases where the list is nested within a combination of dictionaries and lists.
         """
         db = BaseComponentsDAL(model=operation.table)
-
-        # Get the existing record.
         desired_fields = ["user_id", "uuid", operation.key[0]]
-        original = db.get_desired_fields_by_user_id_and_uuid(user_id=operation.user_id,
-                                                             uuid=operation.uuid, desired_fields=desired_fields)
+        conditions = [("user_id", operation.user_id), ("uuid", operation.uuid)]
+        original = db.get_desired_fields_by_user_id_and_uuid(conditions=conditions, desired_fields=desired_fields)
         original_data = original.schema.model_dump(exclude={'uuid', 'uuid'}, exclude_none=True)
 
         # Keep a reference to the root of the original data
@@ -135,11 +135,9 @@ class TransactionsPost:
         It also handles cases where the list is nested within a combination of dictionaries and lists.
         """
         db = BaseComponentsDAL(model=operation.table)
-
-        # Get the existing record.
         desired_fields = ["user_id", "uuid", operation.key[0]]
-        original = db.get_desired_fields_by_user_id_and_uuid(user_id=operation.user_id,
-                                                             uuid=operation.uuid, desired_fields=desired_fields)
+        conditions = [("user_id", operation.user_id), ("uuid", operation.uuid)]
+        original = db.get_desired_fields_by_user_id_and_uuid(conditions=conditions, desired_fields=desired_fields)
         original_data = original.schema.model_dump(exclude={'uuid', 'uuid'}, exclude_none=True)
 
         # Keep a reference to the root of the original data
@@ -185,7 +183,9 @@ class TransactionsPost:
     def apply_soft_delete_operation(self, operation: SoftDeleteOperation):
         recursive_operations = RecursiveOperations(model=operation.table,
                                                    operation_type=operation.type.value,
-                                                   user_id=operation.user_id)
+                                                   user_id=operation.user_id,
+                                                   conditions=operation.conditions,
+                                                   break_point=operation.break_point)
         rmt = recursive_operations.recursively_build_tree(uuid=operation.uuid)
         rmt.record_map.schema.deleted = True
         updated_root_rmap = recursive_operations.update_from_record_map(record_map=rmt.record_map, commit=False)
@@ -199,7 +199,8 @@ class TransactionsPost:
         for target in operation.deletion_targets:
             recursive_operations = RecursiveOperations(model=operation.table,
                                                        operation_type=operation.type.value,
-                                                       user_id=target[1])
+                                                       user_id=target[1],
+                                                       break_point=operation.break_point)
             rmt = recursive_operations.recursively_build_tree(uuid=target[0])
             recursive_operations.delete(uuid=rmt.record_map.schema.uuid, user_id=rmt.record_map.schema.user_id, commit=False)
 

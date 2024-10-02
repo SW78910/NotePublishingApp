@@ -1,12 +1,11 @@
 """This is the base dal from which all my other models inherit."""
 from sqlalchemy.orm import Session, load_only
 from sqlalchemy import update, and_, func
-from typing import List, Optional, Union
+from typing import List, Optional, Union, Tuple, Any
 from data_layer.record_map.record_map import RecordMap
 from data_layer.models.helper_functions.components.mixins.transaction_mixin import TransactionMixin
 from data_layer.models.helper_functions.components.mixins.query_mixin import QueryMixin
 from data_layer.models.helper_functions.components.model_mapping import ModelType
-from data_layer.models.helper_functions.components.utils import set_core_conditions
 from data_layer.database import dal
 
 
@@ -24,7 +23,8 @@ class BaseComponentsDAL(TransactionMixin, QueryMixin):
     def create(self, record_map: RecordMap, commit: bool = True) -> RecordMap:
         record_map.check_schema_presence(schema_type="create")
         if type(self.model) is ModelType.SITE:
-            if self.get_by_user_id_and_uuid(user_id=record_map.schema.user_id, uuid=record_map.schema.uuid):
+            if self.get_by_conditions(conditions=[("user_id", record_map.schema.user_id),
+                                                  ("uuid", record_map.schema.uuid)]):
                 raise ValueError("Can't create site - can only have one site per user.")
 
         instance = self.model.value(**record_map.schema.model_dump())
@@ -33,48 +33,55 @@ class BaseComponentsDAL(TransactionMixin, QueryMixin):
             self.commit_or_rollback()
         return RecordMap.from_model_instance(self.model, instance, operation_type="create")
 
-    def get_by_user_id_and_uuid(self, user_id: int, uuid: str, check_deleted: bool = False) -> RecordMap:
-        conditions = set_core_conditions(user_id=user_id, uuid=uuid, check_deleted=check_deleted)
+    def get_by_conditions(self, conditions: List[Tuple[str, Any]]) -> RecordMap:
+        conditions = self.check_core_get_conditions(conditions=conditions, model_type=self.model)
 
         instance = self.filter_one_by_conditions(conditions=conditions)
         if instance:
             return RecordMap.from_model_instance(model=self.model, instance=instance, operation_type="get")
-        self.missing_checks(user_id=user_id, uuid=uuid)
+        conditions = dict(conditions)
+        self.missing_checks(user_id=conditions.get("user_id"), uuid=conditions.get("uuid"))
 
-    def get_desired_fields_by_user_id_and_uuid(self, user_id: int, uuid: str, desired_fields: List[str],
-                                               check_deleted: bool = False, recursive: bool = False) -> RecordMap:
+    def get_desired_fields_by_user_id_and_uuid(self, conditions: List[Tuple[str, Any]],
+                                               desired_fields: List[str], recursive: bool = False) -> RecordMap:
         self.desired_fields_error_handling(desired_fields=desired_fields, recursive=recursive)
-        conditions = set_core_conditions(user_id=user_id, uuid=uuid, check_deleted=check_deleted)
+        conditions = self.check_core_get_conditions(conditions=conditions, model_type=self.model)
 
         instance = self.filter_one_by_conditions(conditions=conditions, desired_fields=desired_fields)
         if instance:
             return RecordMap.from_model_instance(model=self.model, instance=instance, operation_type="update")
-        self.missing_checks(user_id=user_id, uuid=uuid)
+        conditions = dict(conditions)
+        self.missing_checks(user_id=conditions.get("user_id"), uuid=conditions.get("uuid"))
 
-    def get_children(self, user_id: int, parent_uuids: List[str], check_deleted: bool,
+    def get_children(self, user_id: int, parent_uuids: List[str], conditions: Optional[List[Tuple[str, Any]]],
                      desired_fields: Optional[List[str]] = None) -> List[RecordMap]:
         child_model = self.model.get_child_model()
-        query = self.session.query(child_model)
+        query = self.session.query(child_model.value)
 
         if desired_fields:
             query = query.options(load_only(*desired_fields))
 
         query = query.filter(
             child_model.value.user_id == user_id,
-            child_model.value.deleted == check_deleted,
             child_model.value.uuid.in_(
                 self.session.query(
                     func.unnest(self.model.value.children)
                 ).filter(self.model.value.uuid.in_(parent_uuids))
             )
         )
+
+        if conditions:
+            for field, value in conditions:
+                if hasattr(child_model.value, field):
+                    query = query.filter(getattr(child_model.value, field) == value)
+                else:
+                    raise ValueError(f"Wrong conditions field - {child_model.value} doesn't have the {field} attribute.")
         children = query.all()
 
         return_record_maps = [
             RecordMap.from_model_instance(model=self.model, instance=child, operation_type="get")
             for child in children
         ]
-
         return return_record_maps
 
     def update_from_record_map(self, record_map: RecordMap, commit: bool = True, return_get: bool = True) -> Union[bool, RecordMap]:
@@ -89,14 +96,15 @@ class BaseComponentsDAL(TransactionMixin, QueryMixin):
         )
 
         if result.rowcount == 0:
-            self.check_deleted_missing(record_map.data['uuid'])
+            self.check_deleted_missing(record_map.schema.uuid)
         elif result.rowcount > 1:
             raise ValueError(f"Multiple records updated: {result.rowcount}")
 
         if commit:
             self.commit_or_rollback()
         if return_get:
-            return self.get_by_user_id_and_uuid(user_id=record_map.schema.user_id, uuid=record_map.schema.uuid)
+            return self.get_by_conditions(conditions=[("user_id", record_map.schema.user_id),
+                                                      ("uuid", record_map.schema.uuid)])
         return True
 
     def delete(self, uuid: str, user_id: int, commit: bool = True) -> bool:

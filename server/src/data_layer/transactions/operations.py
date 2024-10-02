@@ -120,16 +120,16 @@ class GetIndividualOperation(BaseOperationGeneric):
     table: str
     uuid: str
     user_id: int
+    conditions: List[Tuple[str, Any]]
     type: Literal[OperationVariants.GetIndividual]
-    check_deleted: bool = False
 
 
 class GetRecursiveOperation(BaseOperationGeneric):
     table: str
     uuid: str
     user_id: int
+    conditions: List[Tuple[str, Any]]
     type: Literal[OperationVariants.GetRecursive]
-    check_deleted: bool = False
     break_point: Optional[ModelType] = None
 
 
@@ -137,6 +137,7 @@ class SoftDeleteOperation(BaseOperationGeneric):
     table: str
     uuid: str
     user_id: int
+    conditions: List[Tuple[str, Any]]
     type: Literal[OperationVariants.SoftDelete]
 
 

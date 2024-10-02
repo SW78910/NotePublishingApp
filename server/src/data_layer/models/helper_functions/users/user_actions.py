@@ -12,8 +12,9 @@ class UserActions(UserTransactionMixin):
         def create(self, new_user: UserCreate) -> UserRead:
             model_instance = User(**new_user.model_dump())
             self.session.add(model_instance)
+            self.session.refresh(model_instance)
             self.commit_or_rollback()
-            return UserRead.model_validate(model_instance)
+            return self.get(email=new_user.email)
 
         def get(self, include_password: bool = False, user_id: int = None, uuid: str = None, email: str = None) -> UserRead:
             if user_id is None and uuid is None and email is None:

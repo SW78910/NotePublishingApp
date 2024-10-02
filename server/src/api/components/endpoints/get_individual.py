@@ -36,8 +36,10 @@ class GetIndividual(MethodView):
             return {}, 404
 
         db = BaseComponentsDAL(model=operation.child.table)
-        record_map = db.get_by_user_id_and_uuid(user_id=operation.user_id, uuid=operation.uuid,
-                                                check_deleted=operation.check_deleted)
+        operation.conditions.append(("user_id", operation.user_id))
+        operation.conditions.append(("uuid", operation.uuid))
+
+        record_map = db.get_by_conditions(conditions=operation.conditions)
         return_body = record_map.schema.model_dump()
 
         return return_body, 200

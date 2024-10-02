@@ -35,7 +35,8 @@ class GetRecursive(MethodView):
             return {}, 404
 
         db = RecursiveOperations(model=operation.table, operation_type="get_recursive",
-                                 user_id=operation.user_id, break_point=operation.break_point)
+                                 user_id=operation.user_id, conditions=operation.conditions,
+                                 break_point=operation.break_point)
 
         record_map_tree = db.recursively_build_tree(uuid=operation.uuid)
         return_body = record_map_tree.traverse_to_dict()
