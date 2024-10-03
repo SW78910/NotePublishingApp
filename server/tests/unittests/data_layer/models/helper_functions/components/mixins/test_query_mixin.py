@@ -4,7 +4,7 @@ from data_layer.models.helper_functions.components.mixins.query_mixin import Que
 
 
 class TestQueryMixin(unittest.TestCase):
-    
+
     def setUp(self):
         self.query_mixin = QueryMixin()
         self.query_mixin.session = MagicMock()

@@ -54,7 +54,7 @@ class RecursiveOperations(BaseComponentsDAL):
         else:
             root_record_map = self.get_desired_fields_by_user_id_and_uuid(conditions=self.temp_conditions, recursive=True,
                                                                           desired_fields=self.desired_fields)
-
+        self.set_conditions_pre_get_children()
         rmt_children = self.get_children(user_id=self.user_id, parent_uuids=root_record_map.schema.children,
                                          conditions=self.temp_conditions, desired_fields=self.desired_fields)
 

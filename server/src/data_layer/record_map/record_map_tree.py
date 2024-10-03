@@ -28,7 +28,7 @@ class RecordMapTree:
         self.record_map.check_schema_presence(schema_type="get")
 
         node_type = self.record_map.model.to_str_plural()
-        node_dict = {node_type: [dict(self.record_map.schema)]}
+        node_dict = {node_type: [self.record_map.schema.model_dump()]}
 
         children_key = self.record_map.model.get_child_model().to_str_plural()
 
@@ -55,7 +55,7 @@ class RecordMapTree:
         children_key = self.record_map.model.get_child_model().to_str_plural()
 
         if self.children:
-            node_dict[node_type][0][children_key] = [child.traverse_to_dict() for child in self.children]
+            node_dict[node_type][0][children_key] = [child.traverse_to_dict_and_update_deleted(deleted_update=deleted_update) for child in self.children]
 
         return node_dict
 

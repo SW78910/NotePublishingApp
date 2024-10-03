@@ -22,7 +22,7 @@ class BaseComponentsDAL(TransactionMixin, QueryMixin):
 
     def create(self, record_map: RecordMap, commit: bool = True) -> RecordMap:
         record_map.check_schema_presence(schema_type="create")
-        if type(self.model) is ModelType.SITE:
+        if self.model is ModelType.SITE:
             if self.get_by_conditions(conditions=[("user_id", record_map.schema.user_id),
                                                   ("uuid", record_map.schema.uuid)]):
                 raise ValueError("Can't create site - can only have one site per user.")
@@ -53,7 +53,7 @@ class BaseComponentsDAL(TransactionMixin, QueryMixin):
         conditions = dict(conditions)
         self.missing_checks(user_id=conditions.get("user_id"), uuid=conditions.get("uuid"))
 
-    def get_children(self, user_id: int, parent_uuids: List[str], conditions: Optional[List[Tuple[str, Any]]],
+    def get_children(self, user_id: int, parent_uuids: List[str], conditions: List[Tuple[str, Any]],
                      desired_fields: Optional[List[str]] = None) -> List[RecordMap]:
         child_model = self.model.get_child_model()
         query = self.session.query(child_model.value)
@@ -96,7 +96,8 @@ class BaseComponentsDAL(TransactionMixin, QueryMixin):
         )
 
         if result.rowcount == 0:
-            self.check_deleted_missing(record_map.schema.uuid)
+            self.missing_checks(user_id=record_map.schema.user_id, uuid=record_map.schema.uuid)
+            return False
         elif result.rowcount > 1:
             raise ValueError(f"Multiple records updated: {result.rowcount}")
 
@@ -108,7 +109,7 @@ class BaseComponentsDAL(TransactionMixin, QueryMixin):
         return True
 
     def delete(self, uuid: str, user_id: int, commit: bool = True) -> bool:
-        if type(self.model) is ModelType.SITE:
+        if self.model is ModelType.SITE:
             raise ValueError("Can't delete site - site is tied to the user.")
 
         instance = self.session.query(self.model.value).filter_by(uuid=uuid, user_id=user_id).first()

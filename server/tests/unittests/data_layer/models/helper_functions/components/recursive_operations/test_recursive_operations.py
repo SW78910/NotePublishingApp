@@ -84,8 +84,9 @@ class TestRecursiveOperations(unittest.TestCase):
     @patch.object(RecursiveOperations, 'get_children')
     @patch.object(RecursiveOperations, 'get_desired_fields_by_user_id_and_uuid')
     @patch.object(RecursiveOperations, 'set_conditions_get_call')
+    @patch.object(RecursiveOperations, 'set_conditions_pre_get_children')
     @patch("data_layer.models.helper_functions.components.recursive_operations.recursive_operations.RecordMapTree")
-    def test_get_root_node_set_operation(self, mock_rmt, mock_set_conditions, mock_get_desired_fields,
+    def test_get_root_node_set_operation(self, mock_rmt, mock_set_conditions_pre_get_children, mock_set_conditions, mock_get_desired_fields,
                                          mock_get_children):
         # Set up
         self.recursive_ops.operation_type = RecursiveOperationType.SetDeletedRecursive
@@ -105,6 +106,7 @@ class TestRecursiveOperations(unittest.TestCase):
 
         # Assertions
         mock_set_conditions.assert_called_once_with(uuid="test_uuid")
+        mock_set_conditions_pre_get_children.assert_called_once()
         mock_get_desired_fields.assert_called_once_with(
             conditions=self.recursive_ops.temp_conditions,
             recursive=True,
@@ -123,8 +125,9 @@ class TestRecursiveOperations(unittest.TestCase):
     @patch.object(RecursiveOperations, 'get_children')
     @patch.object(RecursiveOperations, 'get_by_conditions')
     @patch.object(RecursiveOperations, 'set_conditions_get_call')
+    @patch.object(RecursiveOperations, 'set_conditions_pre_get_children')
     @patch("data_layer.models.helper_functions.components.recursive_operations.recursive_operations.RecordMapTree")
-    def test_get_root_node_get_operation(self, mock_rmt, mock_set_conditions, mock_get_by_conditions,
+    def test_get_root_node_get_operation(self, mock_rmt, mock_set_conditions_pre_get_children, mock_set_conditions, mock_get_by_conditions,
                                          mock_get_children):
         # Set up
         self.recursive_ops.operation_type = RecursiveOperationType.GetRecursive
@@ -144,6 +147,7 @@ class TestRecursiveOperations(unittest.TestCase):
 
         # Assertions
         mock_set_conditions.assert_called_once_with(uuid="test_uuid")
+        mock_set_conditions_pre_get_children.assert_called_once()
         mock_get_by_conditions.assert_called_once_with(
             conditions=self.recursive_ops.temp_conditions
         )
