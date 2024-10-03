@@ -11,3 +11,9 @@ services:
         - 'POSTGRES_USER=username'
         - 'POSTGRES_DB=core_db'
         - 'POSTGRES_PASSWORD=password'
+
+    redis:
+      image: redis
+      restart: always
+      ports:
+        - 6379:6379

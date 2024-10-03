@@ -11,13 +11,14 @@ class TestUserModel(SetupModels):
         self.assertEqual(User.__tablename__, 'user')
 
         # Test attribute existence
-        expected_attributes = ['id', 'uuid', 'email', 'password', 'confirmed', 'deleted', 'site']
+        expected_attributes = ['id', 'uuid', 'name', 'email', 'password', 'confirmed', 'deleted', 'site', 'spaces', 'pages', 'cards', 'blocks']
         for attr in expected_attributes:
             self.assertTrue(hasattr(User, attr), f"User should have an attribute '{attr}'")
 
         # Test column types
         self.assertIsInstance(User.id.type, Integer)
         self.assertIsInstance(User.uuid.type, String)
+        self.assertIsInstance(User.name.type, String)
         self.assertIsInstance(User.email.type, String)
         self.assertIsInstance(User.password.type, String)
         self.assertIsInstance(User.confirmed.type, Boolean)
@@ -27,17 +28,37 @@ class TestUserModel(SetupModels):
         self.assertTrue(User.uuid.unique)
         self.assertTrue(User.email.unique)
 
-        # Test default value
+        # Test default value for 'deleted'
         self.assertFalse(User.deleted.default.arg)
 
         # Test primary key
         self.assertTrue(User.id.primary_key)
 
-        # Test relationship
+        # Test relationships
         self.assertTrue(hasattr(User, 'site'))
-        relationship_property = User.site.property
-        self.assertEqual(relationship_property.back_populates, 'user')
-        self.assertFalse(relationship_property.uselist)
+        site_relationship = User.site.property
+        self.assertEqual(site_relationship.back_populates, 'user')
+        self.assertFalse(site_relationship.uselist)
+
+        self.assertTrue(hasattr(User, 'spaces'))
+        spaces_relationship = User.spaces.property
+        self.assertEqual(spaces_relationship.back_populates, 'user')
+        self.assertTrue(spaces_relationship.uselist)
+
+        self.assertTrue(hasattr(User, 'pages'))
+        pages_relationship = User.pages.property
+        self.assertEqual(pages_relationship.back_populates, 'user')
+        self.assertTrue(pages_relationship.uselist)
+
+        self.assertTrue(hasattr(User, 'cards'))
+        cards_relationship = User.cards.property
+        self.assertEqual(cards_relationship.back_populates, 'user')
+        self.assertTrue(cards_relationship.uselist)
+
+        self.assertTrue(hasattr(User, 'blocks'))
+        blocks_relationship = User.blocks.property
+        self.assertEqual(blocks_relationship.back_populates, 'user')
+        self.assertTrue(blocks_relationship.uselist)
 
 
 if __name__ == '__main__':

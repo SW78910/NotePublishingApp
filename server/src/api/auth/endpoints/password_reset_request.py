@@ -10,6 +10,7 @@ from data_layer.models.helper_functions.users.user_actions import UserActions
 from data_layer.schemas.users.user_schemas import UserUpdate
 from api.errors.error_handling import handle_server_errors
 from auth.emails.password_reset import PasswordResetEmail
+from auth.emails.utils import is_email_rate_limited, is_in_production
 
 
 class PasswordResetRequestPost(MethodView):
@@ -42,10 +43,10 @@ class PasswordResetRequestPost(MethodView):
         })
         updated_user = user_actions.update(user_update=user_update)
 
-        # if is_in_production() is False:
-        #     return {}, 200
-        # if is_email_rate_limited(email=args.recipient_email) is True:
-        #     return {}, 200
+        if is_in_production() is False:
+            return {}, 200
+        if is_email_rate_limited(email=schema.email) is True:
+            return {}, 200
 
         email = PasswordResetEmail(
             unique_id=updated_user.unique_id,

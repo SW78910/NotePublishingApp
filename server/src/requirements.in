@@ -25,4 +25,5 @@ pyjwt
 python-dotenv
 mailchimp-transactional
 alembic
+redis
 

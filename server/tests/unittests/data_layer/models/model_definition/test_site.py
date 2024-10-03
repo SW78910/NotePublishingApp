@@ -1,6 +1,6 @@
 import unittest
-from sqlalchemy import Integer, String, ARRAY, Boolean
-from data_layer.models.model_definition.space import Site
+from sqlalchemy import Integer, String, ARRAY, Boolean, JSON
+from data_layer.models.model_definition.site import Site
 from server.tests.unittests.setup_models import SetupModels
 
 
@@ -14,7 +14,7 @@ class TestSiteModel(SetupModels):
         self.assertTrue(hasattr(Site, 'children'))
         self.assertTrue(hasattr(Site, 'private_url'))
         self.assertTrue(hasattr(Site, 'public_url'))
-        self.assertTrue(hasattr(Site, 'deleted'))
+        self.assertTrue(hasattr(Site, 'properties'))
 
         self.assertIsInstance(Site.id.type, Integer)
         self.assertIsInstance(Site.uuid.type, String)
@@ -22,16 +22,13 @@ class TestSiteModel(SetupModels):
         self.assertIsInstance(Site.children.type, ARRAY)
         self.assertIsInstance(Site.private_url.type, String)
         self.assertIsInstance(Site.public_url.type, String)
-        self.assertIsInstance(Site.deleted.type, Boolean)
+        self.assertIsInstance(Site.properties.type, JSON)
 
         # Test unique constraints
         self.assertTrue(Site.uuid.unique)
         self.assertTrue(Site.user_id.unique)
         self.assertTrue(Site.private_url.unique)
         self.assertTrue(Site.public_url.unique)
-
-        # Test default value
-        self.assertFalse(Site.deleted.default.arg)
 
         # Test primary key
         self.assertTrue(Site.id.primary_key)
@@ -47,6 +44,16 @@ class TestSiteModel(SetupModels):
         relationship_args = Site.user.property
         self.assertEqual(relationship_args.back_populates, 'site')
         self.assertTrue(relationship_args.single_parent)
+
+        # Collect indexes and check their existence
+        indexes = {index.name: index for index in Site.__table__.indexes}
+
+        self.assertIn('ix_site_uuid', indexes)
+        self.assertIn('ix_site_user_id', indexes)
+
+        # Check the index columns directly
+        self.assertEqual(indexes['ix_site_uuid'].columns.keys(), ['uuid'])
+        self.assertEqual(indexes['ix_site_user_id'].columns.keys(), ['user_id'])
 
 
 if __name__ == '__main__':

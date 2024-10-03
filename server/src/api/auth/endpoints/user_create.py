@@ -8,6 +8,7 @@ from data_layer.models.helper_functions.users.user_actions import UserActions
 from data_layer.schemas.users.user_schemas import UserCreate
 from api.errors.error_handling import handle_server_errors
 from auth.emails.confirmation import ConfirmationEmail
+from auth.emails.utils import is_email_rate_limited, is_in_production
 
 
 class UserCreatePost(MethodView):
@@ -37,10 +38,10 @@ class UserCreatePost(MethodView):
         user_actions = UserActions(session=dal.session())
         new_user = user_actions.create(new_user=new_user)
 
-        # if is_in_production() is False:
-        #     return {}, 200
-        # if is_email_rate_limited(email=args.recipient_email) is True:
-        #     return {}, 200
+        if is_in_production() is False:
+            return {}, 200
+        if is_email_rate_limited(email=schema.email) is True:
+            return {}, 200
 
         email = ConfirmationEmail(
             unique_id=new_user.unique_id,
