@@ -52,7 +52,7 @@ class JwTManager:
 
         :return: (str) encoded token
         """
-        self.body['exp'] = self.expiry_time
+        self.body['expiry_time'] = self.expiry_time.timestamp()
         return jwt.encode(
             self.body, config.SECRET_KEY, algorithm=self.ALGORITHMS[0]
         )

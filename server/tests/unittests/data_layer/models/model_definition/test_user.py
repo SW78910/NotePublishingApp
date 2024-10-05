@@ -29,6 +29,7 @@ class TestUserModel(SetupModels):
         self.assertTrue(User.email.unique)
 
         # Test default value for 'deleted'
+        self.assertFalse(User.confirmed.default.arg)
         self.assertFalse(User.deleted.default.arg)
 
         # Test primary key

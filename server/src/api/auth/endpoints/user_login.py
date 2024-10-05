@@ -48,4 +48,4 @@ class UserLogin(MethodView):
 
         jwt = JwTManager(user_id=user.id).encode()
 
-        return {"token": jwt}, 200
+        return {"jwt": jwt}, 200

@@ -12,7 +12,7 @@ class User(dal.BASE):
     name = mapped_column(String)
     email = mapped_column(String, unique=True)
     password = mapped_column(String)
-    confirmed = mapped_column(Boolean)
+    confirmed = mapped_column(Boolean, default=False)
     deleted = mapped_column(Boolean, default=False)
 
     site = relationship("Site", back_populates="user", uselist=False)

@@ -17,7 +17,7 @@ class TestJwTManager(unittest.TestCase):
         token = self.jwt_manager.encode()
         self.assertEqual(token, 'encoded_token')
         mock_jwt_encode.assert_called_once_with(
-            {**self.test_data, 'exp': self.jwt_manager.expiry_time},
+            {**self.test_data, 'expiry_time': self.jwt_manager.expiry_time},
             'test_secret_key',
             algorithm='HS256'
         )

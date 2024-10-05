@@ -10,7 +10,8 @@ from api.errors.error_handling import handle_server_errors
 from api.auth.schemas.update_name_schema import UpdateNameSchema
 from data_layer.schemas.users.user_schemas import UserUpdate
 
-class RefreshTokenPost(MethodView):
+
+class UserUpdateName(MethodView):
     """
     This class is responsible for deleting users.
     """

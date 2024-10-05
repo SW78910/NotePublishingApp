@@ -30,7 +30,7 @@ class UserActions(UserTransactionMixin):
 
             context = {"include_password": include_password}
 
-            user_schema = UserRead.model_validate(user.__dict__, context=context)
+            user_schema = UserRead.model_validate(user, context=context)
 
             return user_schema
 

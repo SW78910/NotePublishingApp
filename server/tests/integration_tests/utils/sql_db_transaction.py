@@ -1,8 +1,8 @@
 import os
 
 import sqlalchemy
-from server.tests.database.core_database import TestCoreDbEngine
-from server.tests.routing import ApiCallsSql
+from server.tests.integration_tests.test_db.test_db_engine import test_dal
+from server.tests.integration_tests.routing import ApiCallsSql
 
 
 def run_sql_file(engine, file_path):
@@ -48,5 +48,5 @@ def prime_database(route: ApiCallsSql, sql_file: str) -> None:
     :return: None
     """
     path = os.path.join(route.value, sql_file)
-    wipe_database(engine=TestCoreDbEngine.engine)
-    run_sql_file(engine=TestCoreDbEngine.engine, file_path=path)
+    wipe_database(engine=test_dal.engine)
+    run_sql_file(engine=test_dal.engine, file_path=path)
