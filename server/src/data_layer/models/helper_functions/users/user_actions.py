@@ -10,9 +10,12 @@ class UserActions(UserTransactionMixin):
             self.session = session
 
         def create(self, new_user: UserCreate) -> UserRead:
+            existing_user = self.session.query(User).filter_by(email=new_user.email).first()
+            if existing_user:
+                raise ValueError("User with this email already exists.")
+
             model_instance = User(**new_user.model_dump())
             self.session.add(model_instance)
-            self.session.refresh(model_instance)
             self.commit_or_rollback()
             return self.get(email=new_user.email)
 
@@ -21,20 +24,25 @@ class UserActions(UserTransactionMixin):
                 raise ValueError("Please provide either id, uuid or email to get a user.")
 
             user = None
-            if user_id:
-                user = self.session.query(User).filter(User.id == id).one()
-            elif uuid:
-                user = self.session.query(User).filter(User.uuid == uuid).one()
-            elif email:
-                user = self.session.query(User).filter(User.email == email).one()
+            try:
+                if user_id:
+                    user = self.session.query(User).filter(User.id == user_id).one()
+                    self.session.refresh(user)
+                elif uuid:
+                    user = self.session.query(User).filter(User.uuid == uuid).one()
+                    self.session.refresh(user)
+                elif email:
+                    user = self.session.query(User).filter(User.email == email).one()
+                    self.session.refresh(user)
+            except Exception as e:
+                raise ValueError(f"User not found - {e}")
 
             context = {"include_password": include_password}
-
             user_schema = UserRead.model_validate(user, context=context)
 
             return user_schema
 
-        def update(self, user_update: UserUpdate) -> UserRead:
+        def update(self, user_update: UserUpdate) -> bool:
             user_id = user_update.user_id
             update_data = user_update.model_dump(exclude={'user_id'}, exclude_none=True)
             result = self.session.execute(
@@ -49,7 +57,7 @@ class UserActions(UserTransactionMixin):
 
             self.commit_or_rollback()
 
-            return self.get(user_id=user_id)
+            return True
 
         def delete(self, user_id: int) -> bool:
             instance = self.session.query(User).filter_by(user_id=user_id).first()

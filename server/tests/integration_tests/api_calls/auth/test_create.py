@@ -1,95 +1,117 @@
 import json
+from typing import Optional
 from unittest import TestCase, main
-
+from datetime import datetime, timedelta, timezone
 import requests
 
-from routing import ApiCallsSql
-from urls import AuthUrl
-from utils.sql_db_transaction import prime_database
+from server.tests.integration_tests.jwt_engine import decode_jwt, SecretKey
+from server.tests.integration_tests.routing import ApiCallsSql
+from server.tests.integration_tests.urls import URLs
+from server.tests.integration_tests.utils.sql_db_transaction import prime_database
+from server.tests.integration_tests.test_db.test_db_engine import test_dal
+from sqlalchemy.sql import text
+import bcrypt
+import uuid
+import config
+from redis import Redis
 
 
-class TestCreateReadTeamAccess(TestCase):
+class TestCreate(TestCase):
 
     def setUp(self) -> None:
-        prime_database(route=ApiCallsSql.USERS, sql_file="create.sql")
+        prime_database(route=ApiCallsSql.AUTH, sql_file="core_setup.sql")
+        self.password = "test"
+        self.redis_client = Redis(host="0.0.0.0", port=6379, db=0)  # Hard coded redis db connection config
+        self.redis_client.flushdb()
 
     def tearDown(self) -> None:
-        pass
+        self.redis_client.flushdb()
 
     @staticmethod
-    def api_call(payload: dict):
+    def api_call(payload: dict) -> requests.Response:
         return requests.post(
-            url=AuthUrl().user + '/create',
+            url=URLs().auth + '/create/post',
             headers={'Content-Type': 'application/json'},
-            data=json.dumps(payload, indent=4)  # Converts the payload to a JSON string
+            data=json.dumps(payload, indent=4)
         )
 
-    def compare_response(self, email: str, body: dict, admin: bool):
-        self.assertEqual(5, body["id"])
-        self.assertEqual("first", body["first_name"])
-        self.assertEqual("last", body["last_name"])
-        self.assertEqual(email, body["email"])
-        self.assertEqual(False, body["confirmed"])
-        self.assertEqual(False, body["super_admin"])
-        self.assertEqual(admin, body["admin"])
-        self.assertEqual(False, body["blocked"])
-        self.assertEqual(False, body["deleted"])
+    @staticmethod
+    def extract_tokens(body: dict) -> tuple:
+        extracted_jwt = decode_jwt(token=body["jwt"], secret_key=SecretKey.SECRET.value)
+        return extracted_jwt
 
-    def test_same_email(self):
-        response = self.api_call(payload={
+    def check_db(self, user_id: int):
+        sql_query = text('SELECT * FROM "user" WHERE id = :user_id;')
+        params = {
+            "user_id": user_id
+        }
+
+        with test_dal.engine.connect() as connection:
+            result = connection.execute(sql_query, params)
+            outcome = result.fetchone()
+
+            column_names = [
+                "id", "uuid", "name", "email", "password", "confirmed", "deleted"
+            ]
+
+            if outcome is not None:
+                outcome = dict(zip(column_names, outcome))
+                return outcome
+            else:
+                self.assertEqual(True, False, "entry not found in db")
+
+    def test_create_success(self):
+        payload = {
+            "name": "user4",
+            "email": "user4@example.com",
+            "password": "test_password"
+        }
+        response = self.api_call(payload=payload)
+        body = response.json()
+
+        if config.PRODUCTION == "FALSE":
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(body, {"Info": "Not rate limited"})
+
+        new_user = self.check_db(user_id=4)
+        self.assertEqual(new_user["confirmed"], False)
+        self.assertEqual(new_user["deleted"], False)
+        self.assertEqual(new_user["id"], 4)
+
+        is_password_correct = bcrypt.checkpw(payload["password"].encode('utf-8'), new_user["password"].encode('utf-8'))
+        self.assertTrue(is_password_correct, "The password does not match the hashed value in the database")
+        self.assertTrue(uuid.UUID(new_user["uuid"]).version == 4, "UUID is not of version 4")
+
+    def test_email_rate_limit(self):
+        payload = {
+            "name": "user5",
+            "email": "user5@example.com",
+            "password": "secure_password"
+        }
+
+        # Make calls up to the limit
+        for i in range(int(config.EMAIL_RATE_LIMIT)):
+            prime_database(route=ApiCallsSql.AUTH, sql_file="core_setup.sql")
+            response = self.api_call(payload)
+            self.assertEqual(response.status_code, 200, f"Expected 200 Created, got {response.status_code} - {response.text}")
+
+        # Additional call should hit the rate limit
+        prime_database(route=ApiCallsSql.AUTH, sql_file="core_setup.sql")
+        response = self.api_call(payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {})
+
+    def test_create_user_already_present(self):
+        payload = {
+            "name": "user3",
             "email": "user3@example.com",
-            "password": "test"
-        })
-        self.assertEqual(409, response.status_code)
-        self.assertEqual("email already exists", response.json())
-
-    def test_org_email(self):
-        response = self.api_call(payload={
-            "email": "user3@yellowbirdconsulting.co.uk",
-            "password": "test"
-        })
+            "password": "test_password"
+        }
+        response = self.api_call(payload=payload)
         body = response.json()
-        self.assertEqual(201, response.status_code)
-        self.assertEqual(5, body["id"])
-        self.assertEqual("", body["first_name"])
-        self.assertEqual("", body["last_name"])
-        self.assertEqual("user3@yellowbirdconsulting.co.uk", body["email"])
-        self.assertEqual(False, body["confirmed"])
-        self.assertEqual(True, body["super_admin"])
-        self.assertEqual(True, body["admin"])
-        self.assertEqual(False, body["blocked"])
-        self.assertEqual(False, body["deleted"])
 
-    def test_create_standard_user(self):
-        email = "user10@example.com"
-        response = self.api_call(payload={
-            "email": email,
-            "password": "test",
-            "first_name": "first",
-            "last_name": "last"
-        })
-        body = response.json()
-        self.assertEqual(201, response.status_code)
-        self.compare_response(email=email, body=body, admin=False)
-
-    def test_just_admin(self):
-        email = "user10@yellowbird.com"
-        response = self.api_call(payload={
-            "email": email,
-            "password": "test",
-            "first_name": "first",
-            "last_name": "last"
-        })
-        body = response.json()
-        self.assertEqual(201, response.status_code)
-        self.compare_response(email=email, body=body, admin=True)
-
-    def test_app_check(self):
-        requests.get(
-            url=AuthUrl().base + "/app/get",
-            headers={'Content-Type': 'application/json'},
-            # data=json.dumps(payload, indent=4)  # Converts the payload to a JSON string
-        )
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(body, {"Error": "User with this email already exists."})
 
 
 if __name__ == '__main__':

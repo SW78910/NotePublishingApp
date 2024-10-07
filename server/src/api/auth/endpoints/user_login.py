@@ -31,7 +31,10 @@ class UserLogin(MethodView):
             return {}, 404
 
         user_actions = UserActions(session=dal.session())
-        user = user_actions.get(include_password=True, email=schema.email)
+        try:
+            user = user_actions.get(email=schema.email)
+        except Exception as e:
+            return {"Error": f"{e}"}, 401
 
         if not user.confirmed:
             return {"Error": "User must be confirmed to login"}, 401
@@ -43,7 +46,8 @@ class UserLogin(MethodView):
             })
             user_actions.update(user_update=user_update)
 
-        if not user.verify_password(password=schema.password):
+        updated_user = user_actions.get(user_id=user.id, include_password=True)
+        if not updated_user.verify_password(password=schema.password):
             return {"Error": "Password Invalid"}, 401
 
         jwt = JwTManager(user_id=user.id).encode()

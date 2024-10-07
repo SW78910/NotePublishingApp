@@ -20,9 +20,8 @@ class GetIndividualUser(MethodView):
         Returns:
             ((Dict, int)) empty payload with a http status
         """
-        data = request.json
         try:
-            token_schema = TokenHeadersSchema(**data)
+            token_schema = TokenHeadersSchema(token=request.headers["token"])
         except ValidationError:
             return {}, 404
 
@@ -30,13 +29,16 @@ class GetIndividualUser(MethodView):
         user_id = jwt_data["user_id"]
 
         user_actions = UserActions(session=dal.session())
-        user = user_actions.get(user_id=user_id)
-
-        if user.confirmed is False:
-            return {"Error": "User not confirmed"}, 401
+        try:
+            user = user_actions.get(include_password=True, user_id=user_id)
+        except Exception as e:
+            return {"Error": f"{e}"}, 401
 
         if user.deleted is True:
             return {"Error": "User deleted"}, 401
+
+        if user.confirmed is False:
+            return {"Error": "User not confirmed"}, 401
 
         return {
             "name": user.name,

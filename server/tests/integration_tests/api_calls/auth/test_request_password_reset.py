@@ -1,60 +1,119 @@
 import json
+from typing import Optional
 from unittest import TestCase, main
-import re
-
+from datetime import datetime, timedelta, timezone
 import requests
 
-from api_calls.users.test_get_individual import TestGetIndividualUser
-from routing import ApiCallsSql
-from urls import AuthUrl
-from utils.sql_db_transaction import prime_database
+from server.tests.integration_tests.jwt_engine import decode_jwt, SecretKey
+from server.tests.integration_tests.routing import ApiCallsSql
+from server.tests.integration_tests.urls import URLs
+from server.tests.integration_tests.utils.sql_db_transaction import prime_database
+from server.tests.integration_tests.test_db.test_db_engine import test_dal
+from sqlalchemy.sql import text
+import bcrypt
+import uuid
+import config
+from redis import Redis
 
 
 class TestRequestPasswordReset(TestCase):
 
     def setUp(self) -> None:
-        prime_database(route=ApiCallsSql.USERS, sql_file="request_password_reset.sql")
+        prime_database(route=ApiCallsSql.AUTH, sql_file="core_setup.sql")
+        self.password = "test"
+        self.redis_client = Redis(host="0.0.0.0", port=6379, db=0)  # Hard coded redis db connection config
+        self.redis_client.flushdb()
 
     def tearDown(self) -> None:
-        pass
-
-    def check_confirm(self, uuid_input: str):
-        response = TestGetIndividualUser.api_call(payload={
-            "id": 3
-        })
-        self.assertEqual(200, response.status_code)
-        self.assertNotEqual(uuid_input, response.json()["unique_id"])
+        self.redis_client.flushdb()
 
     @staticmethod
-    def api_call(payload: dict):
+    def api_call(payload: dict) -> requests.Response:
         return requests.post(
-            url=AuthUrl().user + '/password/reset/request',
+            url=URLs().auth + '/password/reset/request/post',
             headers={'Content-Type': 'application/json'},
             data=json.dumps(payload, indent=4)
         )
 
-    def test_get_pass(self):
-        uuid_pattern = r'^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$'
+    @staticmethod
+    def extract_tokens(body: dict) -> tuple:
+        extracted_jwt = decode_jwt(token=body["jwt"], secret_key=SecretKey.SECRET.value)
+        return extracted_jwt
 
-        response = self.api_call(payload={"id": 3})
-        self.assertRegex(response.json(), uuid_pattern)
-        self.assertEqual(200, response.status_code)
-        self.check_confirm(uuid_input="unique_id_3")
+    def check_db(self, user_id: int):
+        sql_query = text('SELECT * FROM "user" WHERE id = :user_id;')
+        params = {
+            "user_id": user_id
+        }
 
-    def test_not_confirmed(self):
-        response = self.api_call(payload={"id": 1})
-        self.assertEqual("User not confirmed", response.json())
-        self.assertEqual(401, response.status_code)
+        with test_dal.engine.connect() as connection:
+            result = connection.execute(sql_query, params)
+            outcome = result.fetchone()
 
-    def test_repeated(self):
-        uuid_pattern = r'^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$'
+            column_names = [
+                "id", "uuid", "name", "email", "password", "confirmed", "deleted"
+            ]
 
-        _ = self.api_call(payload={"id": 3})
-        response = self.api_call(payload={"id": 3})
-        # the user needs to be able to request again incase they have deleted the email
-        self.assertRegex(response.json(), uuid_pattern)
-        self.assertEqual(200, response.status_code)
-        self.check_confirm(uuid_input="unique_id_3")
+            if outcome is not None:
+                outcome = dict(zip(column_names, outcome))
+                return outcome
+            else:
+                self.assertEqual(True, False, "entry not found in db")
+
+    def test_request_password_reset_success(self):
+        payload = {
+            "email": "user1@example.com"
+        }
+        response = self.api_call(payload=payload)
+        user = self.check_db(user_id=1)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"Info": "Not rate limited"})
+        self.assertNotEqual(user["uuid"], "unique_id_1")
+
+    def test_email_rate_limit(self):
+        payload = {
+            "email": "user1@example.com"
+        }
+
+        # Make calls up to the limit
+        for i in range(int(config.EMAIL_RATE_LIMIT)):
+            prime_database(route=ApiCallsSql.AUTH, sql_file="core_setup.sql")
+            response = self.api_call(payload)
+            self.assertEqual(response.status_code, 200, f"Expected 200 Created, got {response.status_code} - {response.text}")
+
+        # Additional call should hit the rate limit
+        prime_database(route=ApiCallsSql.AUTH, sql_file="core_setup.sql")
+        response = self.api_call(payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {})
+
+    def test_user_not_found(self):
+        payload = {
+            "email": "user5@example.com"
+        }
+        response = self.api_call(payload=payload)
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json(), {'Error': 'User not found - No row was found when one was required'})
+
+    def test_user_not_confirmed(self):
+        payload = {
+            "email": "user2@example.com"
+        }
+        response = self.api_call(payload=payload)
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json(), {"Error": "User must be confirmed before requesting password reset"})
+
+    def test_user_deleted(self):
+        payload = {
+            "email": "user3@example.com"
+        }
+        response = self.api_call(payload=payload)
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json(), {"Error": "User deleted"})
 
 
 if __name__ == '__main__':

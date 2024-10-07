@@ -35,21 +35,29 @@ class UserCreatePost(MethodView):
             "email": schema.email,
             "password": schema.password
         })
-        user_actions = UserActions(session=dal.session())
-        new_user = user_actions.create(new_user=new_user)
 
-        if is_in_production() is False:
-            return {}, 200
+        user_actions = UserActions(session=dal.session())
+
+        try:
+            new_user = user_actions.create(new_user=new_user)
+        except ValueError as e:
+            return {"Error": f"{e}"}, 500
+
         if is_email_rate_limited(email=schema.email) is True:
             return {}, 200
+        if is_in_production() is False:
+            return {"Info": "Not rate limited"}, 200
 
         email = ConfirmationEmail(
-            unique_id=new_user.unique_id,
+            unique_id=new_user.uuid,
             recipient_email=new_user.email,
             name=new_user.name
         )
         email.send()
 
-        return {}, 201
+        return {
+            "name": new_user.name,
+            "email": new_user.email
+        }, 201
 
 

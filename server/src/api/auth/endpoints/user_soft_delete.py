@@ -31,8 +31,12 @@ class UserSoftDeletePost(MethodView):
 
         jwt_data = JwTManager().decode(encoded_token=token_schema.token)
         user_id = jwt_data["user_id"]
+
         user_actions = UserActions(session=dal.session())
-        user = user_actions.get(user_id=user_id)
+        try:
+            user = user_actions.get(user_id=user_id)
+        except Exception as e:
+            return {"Error": f"{e}"}, 401
 
         if user.confirmed is False:
             return {"Error": "User must be confirmed before resetting password"}, 401

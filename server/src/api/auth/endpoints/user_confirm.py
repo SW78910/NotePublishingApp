@@ -26,15 +26,18 @@ class UserConfirmPost(MethodView):
             return {}, 404
 
         user_actions = UserActions(session=dal.session())
-        user = user_actions.get(uuid=schema.unique_id)
-
-        if user.confirmed is True:
-            return {"Error": "User already confirmed"}, 401
+        try:
+            user = user_actions.get(uuid=schema.unique_id)
+        except Exception as e:
+            return {"Error": f"{e}"}, 401
 
         if user.deleted is True:
             return {"Error": "User deleted"}, 401
 
-        new_uuid = uuid.uuid4()
+        if user.confirmed is True:
+            return {"Error": "User already confirmed"}, 401
+
+        new_uuid = str(uuid.uuid4())
 
         update_user = UserUpdate.model_validate({
             "user_id": user.id,

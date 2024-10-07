@@ -28,8 +28,12 @@ class PasswordResetRequestPost(MethodView):
             return {}, 404
 
         user_actions = UserActions(session=dal.session())
-        user = user_actions.get(email=schema.email)
-        new_uuid = uuid.uuid4()
+        try:
+            user = user_actions.get(email=schema.email)
+        except Exception as e:
+            return {"Error": f"{e}"}, 401
+
+        new_uuid = str(uuid.uuid4())
 
         if user.confirmed is False:
             return {"Error": "User must be confirmed before requesting password reset"}, 401
@@ -41,15 +45,16 @@ class PasswordResetRequestPost(MethodView):
             "user_id": user.id,
             "uuid": new_uuid
         })
-        updated_user = user_actions.update(user_update=user_update)
+        user_actions.update(user_update=user_update)
+        updated_user = user_actions.get(user_id=user.id)
 
-        if is_in_production() is False:
-            return {}, 200
         if is_email_rate_limited(email=schema.email) is True:
             return {}, 200
+        if is_in_production() is False:
+            return {"Info": "Not rate limited"}, 200
 
         email = PasswordResetEmail(
-            unique_id=updated_user.unique_id,
+            unique_id=updated_user.uuid,
             recipient_email=updated_user.email,
             name=updated_user.name
         )

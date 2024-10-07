@@ -1,98 +1,79 @@
 import json
-from datetime import datetime
+from typing import Optional
 from unittest import TestCase, main
-
+from datetime import datetime, timedelta, timezone
 import requests
 
-from api_calls.auth.test_login import TestLogin
-from api_calls.auth.test_session import TestGetSession
-from jwt_engine import decode_jwt, SecretKey
-from routing import ApiCallsSql
-from urls import AuthUrl
-from utils.sql_db_transaction import prime_database
+from server.tests.integration_tests.jwt_engine import decode_jwt, SecretKey, generate_test_token
+from server.tests.integration_tests.routing import ApiCallsSql
+from server.tests.integration_tests.urls import URLs
+from server.tests.integration_tests.utils.sql_db_transaction import prime_database
+from server.tests.integration_tests.test_db.test_db_engine import test_dal
+from sqlalchemy.sql import text
+import bcrypt
+import uuid
+import config
+from redis import Redis
 
 
-class TestRefresh(TestCase):
-
+class TestSoftDelete(TestCase):
     def setUp(self) -> None:
-        prime_database(route=ApiCallsSql.AUTH, sql_file="refresh.sql")
+        prime_database(route=ApiCallsSql.AUTH, sql_file="core_setup.sql")
         self.password = "test"
 
     def tearDown(self) -> None:
         pass
 
     @staticmethod
-    def api_call(payload: dict) -> requests.Response:
-        return requests.get(
-            url=AuthUrl().auth + '/refresh',
-            headers={'Content-Type': 'application/json'},
-            data=json.dumps(payload, indent=4)
+    def generate_jwt(user_id) -> str:
+        return generate_test_token(user_id=user_id)
+
+    @staticmethod
+    def api_call(jwt: str) -> requests.Response:
+        headers = {
+            'Content-Type': 'application/json',
+            'token': jwt
+        }
+        return requests.post(
+            url=URLs().auth + '/token-refresh/post',
+            headers=headers
         )
 
     @staticmethod
-    def extract_tokens(body: dict) -> tuple:
-        extracted_jwt = decode_jwt(token=body["jwt"], secret_key=SecretKey.SECRET.value)
-        extracted_refresh_token = decode_jwt(token=body["refresh_token"], secret_key=SecretKey.REFRESH_SECRET.value)
-        return extracted_jwt, extracted_refresh_token
+    def extract_tokens(jwt: str) -> dict:
+        extracted_jwt = decode_jwt(token=jwt, secret_key=SecretKey.SECRET.value)
+        return extracted_jwt
 
-    def test_refresh_success(self):
-        # login
-        login_response = TestLogin.api_call(
-            email="user1@example.com",
-            password="test",
-            payload={
-                "role_id": 1
-            }
-        )
-        self.assertEqual(200, login_response.status_code)
+    def check_db(self, user_id: dict):
+        sql_query = text('SELECT * FROM "user" WHERE id = :user_id;')
+        params = {
+            "user_id": user_id
+        }
 
-        login_body = login_response.json()
-        login_date_created = datetime.fromisoformat(login_body["user_session"]["date_created"])
-        login_token_expires = datetime.fromisoformat(login_body["user_session"]["token_expires"])
-        login_refresh_token_expires = datetime.fromisoformat(login_body["user_session"]["refresh_token_expires"])
+        with test_dal.engine.connect() as connection:
+            result = connection.execute(sql_query, params)
+            outcome = result.fetchone()
 
-        # refresh the session with the refresh token from the login
-        refresh_response = self.api_call(
-            payload={
-                "refresh_token": login_response.json()["refresh_token"]
-            }
-        )
-        # chain another refresh with the refresh token from the previous refresh
-        # if there is an error with the refresh token, the refresh will fail
-        refresh_response = self.api_call(
-            payload={
-                "refresh_token": refresh_response.json()["refresh_token"]
-            }
-        )
+            column_names = [
+                "id", "uuid", "name", "email", "password", "confirmed", "deleted"
+            ]
 
-        self.assertEqual(200, refresh_response.status_code)
+            if outcome is not None:
+                outcome = dict(zip(column_names, outcome))
+                return outcome
+            else:
+                self.assertEqual(True, False, "entry not found in db")
 
-        body = refresh_response.json()
-        refresh_date_created = datetime.fromisoformat(body["user_session"]["date_created"])
-        refresh_token_expires = datetime.fromisoformat(body["user_session"]["token_expires"])
-        refresh_refresh_token_expires = datetime.fromisoformat(body["user_session"]["refresh_token_expires"])
+    def test_refresh_token_success(self):
+        jwt = self.generate_jwt(user_id=1)
+        response = self.api_call(jwt=jwt)
+        body = response.json()
 
-        # assert that the expiration dates after the refresh are greater than the expiration dates before the refresh
-        self.assertTrue(login_token_expires < refresh_token_expires)
-        self.assertTrue(login_refresh_token_expires < refresh_refresh_token_expires)
-        self.assertTrue(login_date_created < refresh_date_created)
+        self.assertEqual(response.status_code, 201)
+        extracted_token = self.extract_tokens(jwt=body["new_token"])
 
-        # Get the user sessions from the database
-        session_response = TestGetSession.api_call(payload={"id": 1})
-        session_body = session_response.json()
-        self.assertEqual(200, session_response.status_code)
-
-        # check the jwt and refresh token from the refresh to see if it matches with the session in the database
-        login_extracted_jwt, login_extracted_refresh_token = TestLogin.extract_tokens(body=login_response.json())
-        refresh_extracted_jwt, refresh_extracted_refresh_token = self.extract_tokens(body=refresh_response.json())
-
-        self.assertNotEqual(login_extracted_jwt["unique_id"], session_body["token_id"])
-        self.assertNotEqual(login_extracted_jwt["unique_id"], refresh_extracted_jwt["unique_id"])
-        self.assertEqual(refresh_extracted_jwt["unique_id"], session_body["token_id"])
-
-        self.assertNotEqual(login_extracted_refresh_token["unique_id"], session_body["refresh_token_id"])
-        self.assertNotEqual(login_extracted_refresh_token["unique_id"], refresh_extracted_refresh_token["unique_id"])
-        self.assertEqual(refresh_extracted_refresh_token["unique_id"], session_body["refresh_token_id"])
+        self.assertEqual(extracted_token["user_id"], 1)
+        self.assertNotEqual(body["new_token"], jwt)
 
 
 if __name__ == '__main__':

@@ -39,7 +39,7 @@ def is_email_rate_limited(email: str) -> bool:
     Returns: True if rate has exceeded, False if not
     """
     redis_client = Redis(host=config.EMAIL_REDIS_URL,
-                         port=config.EMAIL_REDIS_PORT,
+                         port=int(config.EMAIL_REDIS_PORT),
                          db=0)
     if request_is_limited(r=redis_client, key=email,
                           limit=int(config.EMAIL_RATE_LIMIT), period=timedelta(minutes=60)):

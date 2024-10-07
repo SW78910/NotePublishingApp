@@ -1,7 +1,7 @@
 """
 This file contains the function to decode the JWT token.
 """
-import datetime
+from datetime import datetime, timedelta, timezone
 from enum import Enum
 
 import jwt
@@ -28,18 +28,10 @@ def decode_jwt(token: str, secret_key: str):
         return "Invalid Token"
 
 
-# def encode_refresh_token(user_id: int):
-#     """
-#     Encodes the refresh token.
-#
-#     :param user_id: the user id to be encoded
-#     :return: the encoded refresh token
-#     """
-#     expire_time = datetime.datetime.utcnow() + datetime.timedelta(hours=4)
-#
-#     payload = {
-#         'user_id': user_id,
-#         'exp': expire_time
-#     }
-#     token = jwt.encode(payload, SecretKey.SECRET.value, algorithm="HS256")
-#     return token
+def generate_test_token(**kwargs) -> str:
+    expiry_time = datetime.now(tz=timezone.utc) + timedelta(hours=4)
+    payload = {
+        **kwargs,
+        'expiry_time': expiry_time.timestamp()
+    }
+    return jwt.encode(payload, SecretKey.SECRET.value, algorithm="HS256")

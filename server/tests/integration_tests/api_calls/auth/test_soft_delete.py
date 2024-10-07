@@ -1,97 +1,92 @@
 import json
+from typing import Optional
 from unittest import TestCase, main
-
+from datetime import datetime, timedelta, timezone
 import requests
 
-from routing import ApiCallsSql
-from urls import AuthUrl
-from utils.sql_db_transaction import prime_database
-from api_calls.users.test_get_individual import TestGetIndividualUser
+from server.tests.integration_tests.jwt_engine import decode_jwt, SecretKey, generate_test_token
+from server.tests.integration_tests.routing import ApiCallsSql
+from server.tests.integration_tests.urls import URLs
+from server.tests.integration_tests.utils.sql_db_transaction import prime_database
+from server.tests.integration_tests.test_db.test_db_engine import test_dal
+from sqlalchemy.sql import text
+import bcrypt
+import uuid
+import config
+from redis import Redis
 
 
-class TestSoftDeleteUser(TestCase):
-
+class TestSoftDelete(TestCase):
     def setUp(self) -> None:
-        prime_database(route=ApiCallsSql.USERS, sql_file="soft_delete.sql")
-        self.expected_outcome = {
-            'id': 3,
-            'first_name': 'user3',
-            'last_name': 'Beam',
-            'email': 'user3@example.com',
-            'confirmed': True,
-            'super_admin': False,
-            'admin': False,
-            'blocked': False,
-            'deleted': True,
-            'unique_id': 'unique_id_3',
-            'created_at': 'unique_id_3'
-        }
+        prime_database(route=ApiCallsSql.AUTH, sql_file="core_setup.sql")
+        self.password = "test"
 
     def tearDown(self) -> None:
         pass
 
     @staticmethod
-    def api_call(payload: dict):
+    def generate_jwt(user_id) -> str:
+        return generate_test_token(user_id=user_id)
+
+    @classmethod
+    def api_call(cls, user_id: int) -> requests.Response:
+        headers = {
+            'Content-Type': 'application/json',
+            'token': cls.generate_jwt(user_id=user_id)
+        }
         return requests.post(
-            url=AuthUrl().user + '/soft/delete',
-            headers={'Content-Type': 'application/json'},
-            data=json.dumps(payload, indent=4)  # Converts the payload to a JSON string
+            url=URLs().auth + '/delete/soft/post',
+            headers=headers
         )
 
-    def test_delete_pass_email(self):
-        response = self.api_call(payload={
-            "email": "user3@example.com"
-        })
-        self.assertEqual(None, response.json())
-        self.assertEqual(200, response.status_code)
+    def check_db(self, user_id: int):
+        sql_query = text('SELECT * FROM "user" WHERE id = :user_id;')
+        params = {
+            "user_id": user_id
+        }
 
-        get_response = TestGetIndividualUser.api_call(payload={
-            "email": "user3@example.com"
-        })
-        self.assertEqual(self.expected_outcome, get_response.json())
+        with test_dal.engine.connect() as connection:
+            result = connection.execute(sql_query, params)
+            outcome = result.fetchone()
 
-    def test_delete_pass_id(self):
-        response = self.api_call(payload={
-            "id": 3
-        })
-        self.assertEqual(None, response.json())
-        self.assertEqual(200, response.status_code)
+            column_names = [
+                "id", "uuid", "name", "email", "password", "confirmed", "deleted"
+            ]
 
-        get_response = TestGetIndividualUser.api_call(payload={
-            "email": "user3@example.com"
-        })
-        self.assertEqual(self.expected_outcome, get_response.json())
+            if outcome is not None:
+                outcome = dict(zip(column_names, outcome))
+                self.assertEqual(outcome["deleted"], True)
+            else:
+                self.assertEqual(True, False, "entry not found in db")
 
-    def test_delete_unique_id(self):
-        response = self.api_call(payload={
-            "unique_id": "unique_id_3"
-        })
-        self.assertEqual(None, response.json())
-        self.assertEqual(200, response.status_code)
+    def test_soft_delete_success(self):
+        response = TestSoftDelete.api_call(user_id=1)
+        body = response.json()
 
-        get_response = TestGetIndividualUser.api_call(payload={
-            "email": "user3@example.com"
-        })
-        self.assertEqual(self.expected_outcome, get_response.json())
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(body, {})
+        self.check_db(user_id=1)
 
-    def test_delete_wrong_id(self):
-        response = self.api_call(payload={
-            "id": 300
-        })
-        self.assertEqual("user not found", response.json())
-        self.assertEqual(404, response.status_code)
+    def test_user_not_confirmed(self):
+        response = TestSoftDelete.api_call(user_id=2)
+        body = response.json()
 
-    def test_delete_wrong_unique_id(self):
-        response = self.api_call(payload={
-            "unique_id": "unique_id_300"
-        })
-        self.assertEqual("user not found", response.json())
-        self.assertEqual(404, response.status_code)
+        self.assertEqual(body, {"Error": "User must be confirmed before resetting password"})
+        self.assertEqual(response.status_code, 401)
 
-    def test_delete_request(self):
-        response = self.api_call(payload={})
-        self.assertEqual(400, response.status_code)
-        self.assertEqual("email, id or unique id must be provided", response.json())
+    def test_user_already_deleted(self):
+        response = TestSoftDelete.api_call(user_id=3)
+        body = response.json()
+
+        self.assertEqual(body, {"Error": "User already deleted"})
+        self.assertEqual(response.status_code, 401)
+
+    def test_user_not_found(self):
+        response = TestSoftDelete.api_call(user_id=5)
+        body = response.json()
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(body, {'Error': 'User not found - No row was found when one was required'})
 
 
 if __name__ == '__main__':

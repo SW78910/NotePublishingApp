@@ -26,7 +26,10 @@ class PasswordResetPost(MethodView):
             return {}, 404
 
         user_actions = UserActions(session=dal.session())
-        user = user_actions.get(uuid=schema.unique_id)
+        try:
+            user = user_actions.get(uuid=schema.unique_id)
+        except Exception as e:
+            return {"Error": f"{e}"}, 401
 
         if user.confirmed is False:
             return {"Error": "User must be confirmed before resetting password"}, 401
@@ -34,17 +37,15 @@ class PasswordResetPost(MethodView):
         if user.deleted is True:
             return {"Error": "User deleted"}, 401
 
-        hashed_password = hash_password(plain_password=schema["password"])
-        new_uuid = uuid.uuid4()
+        hashed_password = hash_password(plain_password=schema.password)
+        new_uuid = str(uuid.uuid4())
 
         user_update = UserUpdate.model_validate({
             "user_id": user.id,
             "uuid": new_uuid,
             "password": hashed_password
         })
-        update_user = user_actions.update(user_update=user_update)
-        return_body = update_user.model_dump()
+        user_actions.update(user_update=user_update)
 
-        return return_body, 201
-
+        return {}, 201
 

@@ -8,12 +8,14 @@ from server.tests.integration_tests.jwt_engine import decode_jwt, SecretKey
 from server.tests.integration_tests.routing import ApiCallsSql
 from server.tests.integration_tests.urls import URLs
 from server.tests.integration_tests.utils.sql_db_transaction import prime_database
+from server.tests.integration_tests.test_db.test_db_engine import test_dal
+from sqlalchemy.sql import text
 
 
 class TestLogin(TestCase):
 
     def setUp(self) -> None:
-        prime_database(route=ApiCallsSql.AUTH, sql_file="login.sql")
+        prime_database(route=ApiCallsSql.AUTH, sql_file="core_setup.sql")
         self.password = "test"
 
     def tearDown(self) -> None:
@@ -28,9 +30,29 @@ class TestLogin(TestCase):
         )
 
     @staticmethod
-    def extract_tokens(body: dict) -> tuple:
+    def extract_tokens(body: dict) -> dict:
         extracted_jwt = decode_jwt(token=body["jwt"], secret_key=SecretKey.SECRET.value)
         return extracted_jwt
+
+    def check_db(self, user_id: int):
+        sql_query = text('SELECT * FROM "user" WHERE id = :user_id;')
+        params = {
+            "user_id": user_id
+        }
+
+        with test_dal.engine.connect() as connection:
+            result = connection.execute(sql_query, params)
+            outcome = result.fetchone()
+
+            column_names = [
+                "id", "uuid", "name", "email", "password", "confirmed", "deleted"
+            ]
+
+            if outcome is not None:
+                outcome = dict(zip(column_names, outcome))
+                self.assertEqual(outcome["deleted"], False)
+            else:
+                self.assertEqual(True, False, "entry not found in db")
 
     def test_login_success(self):
         payload = {
@@ -42,7 +64,6 @@ class TestLogin(TestCase):
             payload=payload
         )
         body = response.json()
-        print(body)
 
         self.assertEqual(200, response.status_code)
         self.assertEqual(isinstance(body["jwt"], str), True)
@@ -50,131 +71,66 @@ class TestLogin(TestCase):
         # Check the JWT token
         extracted_jwt = self.extract_tokens(body=body)
         self.assertEqual(1, extracted_jwt["user_id"])
-        expected_expiry_time = datetime.now(tz=timezone.utc) + timedelta(hours=4)
-        self.assertEqual(expected_expiry_time.timestamp(), extracted_jwt["expiry_time"])
 
+    def test_login_wrong_password(self):
+        payload = {
+            "email": "user1@example.com",
+            "password": "wrong_password"
+        }
 
-
-    def test_login_success_with_multiple_roles(self):
         response = self.api_call(
-            email="user1@example.com",
-            password=self.password,
-            payload={}
+            payload=payload
         )
         body = response.json()
 
-        self.assertEqual(200, response.status_code)
-        self.assertEqual(isinstance(body["jwt"], str), True)
-        self.assertEqual(isinstance(body["refresh_token"], str), True)
-
-        # Check the JWT token
-        extracted_jwt, extracted_refresh_token = self.extract_tokens(body=body)
-        self.assertEqual(1, extracted_jwt["user_id"])
-        self.assertEqual(None, extracted_jwt["role"])
-
-        # Check the user session does not have a role or entity associated with it
-        user_session = body["user_session"]
-        self.assertEqual(1, user_session["user_id"])
-        self.assertEqual(1, user_session["id"])
-        self.assertEqual(False, user_session["logged_out"])
-        self.assertEqual(None, user_session["role"])
-        self.assertEqual(None, user_session["entity_id"])
-        self.assertEqual(None, user_session["entity_type"])
-
-        # assert that the possible roles are returned
-        roles = body["roles"]
-        self.assertEqual(1, len(roles["department_roles"]))
-        self.assertEqual(2, len(roles["institution_roles"]))
-
-        # Check that the token ids match in the tokens and the session in the database
-        self.assertEqual(extracted_jwt["unique_id"], user_session["token_id"])
-        self.assertEqual(extracted_refresh_token["unique_id"], user_session["refresh_token_id"])
-
-    def test_login_false_password(self):
-        response = self.api_call(
-            email="user1@example.com",
-            password="wrong",
-            payload={}
-        )
-        self.assertEqual("Invalid username or password", response.json())
         self.assertEqual(401, response.status_code)
-        response = TestGetSession.api_call(payload={"id": 1})
-        self.assertEqual(404, response.status_code)
+        self.assertEqual(body, {'Error': 'Password Invalid'})
 
-    def test_login_false_email(self):
+    def test_login_wrong_email(self):
+        payload = {
+            "email": "user7@example.com",
+            "password": self.password
+        }
+
         response = self.api_call(
-            email="wrong",
-            password=self.password,
-            payload={}
+            payload=payload
         )
-        self.assertEqual("Invalid username or password", response.json())
+        body = response.json()
+
         self.assertEqual(401, response.status_code)
-        response = TestGetSession.api_call(payload={"id": 1})
-        self.assertEqual(404, response.status_code)
+        self.assertEqual(body, {'Error': 'User not found - No row was found when one was required'})
 
     def test_login_not_confirmed_user(self):
-        response = self.api_call(
-            email="user3@example.com",
-            password=self.password,
-            payload={}
-        )
-        self.assertEqual("User not confirmed", response.json())
-        self.assertEqual(401, response.status_code)
-        response = TestGetSession.api_call(payload={"id": 3})
-        self.assertEqual(404, response.status_code)
+        payload = {
+            "email": "user2@example.com",
+            "password": self.password
+        }
 
-    def test_login_blocked_user(self):
         response = self.api_call(
-            email="user4@example.com",
-            password=self.password,
-            payload={}
+            payload=payload
         )
-        self.assertEqual("User blocked", response.json())
-        self.assertEqual(401, response.status_code)
-        response = TestGetSession.api_call(payload={"id": 4})
-        self.assertEqual(404, response.status_code)
+        body = response.json()
 
-    def test_login_no_credentials(self):
-        response = self.api_call(
-            payload={}
-        )
-        self.assertEqual("No Authorization header found", response.json())
+        self.assertEqual(body, {'Error': 'User must be confirmed to login'})
         self.assertEqual(401, response.status_code)
 
-    def test_login_role_no_roles_assigned_to_user(self):
+    def test_login_soft_deleted_user(self):
+        payload = {
+            "email": "user3@example.com",
+            "password": self.password
+        }
+
         response = self.api_call(
-            email="user5@example.com",
-            password=self.password,
-            payload={}
+            payload=payload
         )
         body = response.json()
 
         self.assertEqual(200, response.status_code)
         self.assertEqual(isinstance(body["jwt"], str), True)
-        self.assertEqual(isinstance(body["refresh_token"], str), True)
 
-        # Check the JWT token
-        extracted_jwt, extracted_refresh_token = self.extract_tokens(body=body)
-        self.assertEqual(5, extracted_jwt["user_id"])
-        self.assertEqual(None, extracted_jwt["role"])
-
-        # Check the user session does not have a role or entity associated with it
-        user_session = body["user_session"]
-        self.assertEqual(5, user_session["user_id"])
-        self.assertEqual(1, user_session["id"])
-        self.assertEqual(False, user_session["logged_out"])
-        self.assertEqual(None, user_session["role"])
-        self.assertEqual(None, user_session["entity_id"])
-        self.assertEqual(None, user_session["entity_type"])
-
-        # assert that the possible roles are returned
-        roles = body["roles"]
-        self.assertEqual(0, len(roles["department_roles"]))
-        self.assertEqual(0, len(roles["institution_roles"]))
-
-        # Check that the token ids match in the tokens and the session in the database
-        self.assertEqual(extracted_jwt["unique_id"], user_session["token_id"])
-        self.assertEqual(extracted_refresh_token["unique_id"], user_session["refresh_token_id"])
+        extracted_jwt = self.extract_tokens(body=body)
+        self.assertEqual(3, extracted_jwt["user_id"])
+        self.check_db(user_id=3)
 
 
 if __name__ == '__main__':

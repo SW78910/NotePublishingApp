@@ -44,7 +44,14 @@ class UserUpdateName(MethodView):
             "name": schema["new_name"]
         })
         user_actions = UserActions(session=dal.session())
-        updated_user = user_actions.update(user_update=user_update)
-        return_body = updated_user.model_dump()
+        user_actions.update(user_update=user_update)
 
-        return return_body, 201
+        try:
+            user = user_actions.get(user_id=user_id)
+        except Exception as e:
+            return {"Error": f"{e}"}, 401
+
+        return {
+            "email": user.email,
+            "name": user.name
+        }, 201

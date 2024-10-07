@@ -37,20 +37,20 @@ class UserRead(UserBase):
     deleted: bool
     password: Optional[str] = None
 
-    @model_validator(mode='before')
-    @classmethod
-    def moderate_password(cls, data: Dict[str, Any], info: ValidationInfo) -> Dict[str, Any]:
+    @model_validator(mode='after')
+    def moderate_password(self, info: ValidationInfo) -> 'UserRead':
         """
         This means that to instantiate the UserRead class use model_validate and pass in context.
         Use exclude_none=True whenever dumping this model into a dict.
         """
-        include_password = False
         if info.context:
             include_password = info.context.get('include_password')
+        else:
+            include_password = False
 
-        if not include_password and 'password' in data:
-            del data['password']
-        return data
+        if not include_password:
+            self.password = None
+        return self
 
     def verify_password(self, password: str) -> bool:
         if not self.password:

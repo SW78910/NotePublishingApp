@@ -22,7 +22,7 @@ def get_auth_views() -> List[Tuple[Type[MethodView], str, str]]:
 
     return [
         (PasswordResetPost, "/v1/auth/password/reset/post", "PasswordResetPost"),
-        (PasswordResetRequestPost, "/v1/auth/password/reset/post", "PasswordResetRequestPost"),
+        (PasswordResetRequestPost, "/v1/auth/password/reset/request/post", "PasswordResetRequestPost"),
         (RefreshTokenPost, "/v1/auth/token-refresh/post", "RefreshTokenPost"),
         (UserConfirmPost, "/v1/auth/confirm/post", "UserConfirmPost"),
         (UserCreatePost, "/v1/auth/create/post", "UserCreatePost"),

@@ -1,65 +1,104 @@
 import json
+from typing import Optional
 from unittest import TestCase, main
-
+from datetime import datetime, timedelta, timezone
 import requests
-from requests.auth import HTTPBasicAuth
-from sqlalchemy.sql import text
 
-from databases.auth import auth_dal
-from routing import ApiCallsSql
-from urls import AuthUrl
-from utils.sql_db_transaction import prime_database
+from server.tests.integration_tests.jwt_engine import decode_jwt, SecretKey
+from server.tests.integration_tests.routing import ApiCallsSql
+from server.tests.integration_tests.urls import URLs
+from server.tests.integration_tests.utils.sql_db_transaction import prime_database
+from server.tests.integration_tests.test_db.test_db_engine import test_dal
+from sqlalchemy.sql import text
+import bcrypt
+import uuid
 
 
 class TestPasswordReset(TestCase):
 
     def setUp(self) -> None:
-        prime_database(route=ApiCallsSql.USERS, sql_file="password_reset.sql")
+        prime_database(route=ApiCallsSql.AUTH, sql_file="core_setup.sql")
+        self.password = "test"
 
     def tearDown(self) -> None:
         pass
 
-    def check_password(self, input_password: str, input_unique_id: str, id: int):
-        sql_query = text("SELECT * FROM users WHERE id = :user_id;")
+    @staticmethod
+    def api_call(payload: dict) -> requests.Response:
+        return requests.post(
+            url=URLs().auth + '/password/reset/post',
+            headers={'Content-Type': 'application/json'},
+            data=json.dumps(payload, indent=4)
+        )
 
+    def check_db(self, user_id: int):
+        sql_query = text('SELECT * FROM "user" WHERE id = :user_id;')
         params = {
-            "user_id": id
+            "user_id": user_id
         }
 
-        with auth_dal.engine.connect() as connection:
+        with test_dal.engine.connect() as connection:
             result = connection.execute(sql_query, params)
-            user = result.fetchone()
-            if user:
-                user_unique_id = user[5]
-                user_password = user[4]
-                self.assertNotEqual(input_password, user_password)
-                self.assertNotEqual(input_unique_id, user_unique_id)
+            outcome = result.fetchone()
+
+            column_names = [
+                "id", "uuid", "name", "email", "password", "confirmed", "deleted"
+            ]
+
+            if outcome is not None:
+                outcome = dict(zip(column_names, outcome))
+                return outcome
             else:
-                self.assertEqual(True, False, "user was not returned from the DB")
+                self.assertEqual(True, False, "entry not found in db")
 
-    @staticmethod
-    def api_call(payload: dict, email: str, password: str):
-        return requests.post(
-            url=AuthUrl().user + '/password/reset',
-            headers={'Content-Type': 'application/json'},
-            data=json.dumps(payload, indent=4),
-            auth=HTTPBasicAuth(email, password)
-        )
+    def test_password_reset_post(self):
+        payload = {
+            "unique_id": "unique_id_1",
+            "password": "new_password"
+        }
 
-    def test_get_pass(self):
-        response = self.api_call(payload={"unique_id": "unique_id_3"}, email="placeholder", password="password")
-        self.assertEqual(200, response.status_code)
-        self.assertEqual(1, response.json())
-        self.check_password(
-            input_password="password3",
-            input_unique_id="unique_id_3",
-            id=3
-        )
+        response = self.api_call(payload=payload)
+        user = self.check_db(user_id=1)
 
-    def test_not_confirmed(self):
-        response = self.api_call(payload={"unique_id": "unique_id_2"}, email="placeholder", password="password")
-        self.assertEqual(401, response.status_code)
-        self.assertEqual("User not confirmed", response.json())
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json(), {})
+
+        is_password_correct = bcrypt.checkpw(payload["password"].encode('utf-8'), user["password"].encode('utf-8'))
+        self.assertTrue(is_password_correct, "The password does not match the hashed value in the database")
+        self.assertTrue(uuid.UUID(user["uuid"]).version == 4, "UUID is not of version 4")
+
+    def test_password_reset_not_confirmed(self):
+        payload = {
+            "unique_id": "unique_id_2",
+            "password": "new_password"
+        }
+
+        response = self.api_call(payload=payload)
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json(), {"Error": "User must be confirmed before resetting password"})
+
+    def test_password_reset_user_deleted(self):
+        payload = {
+            "unique_id": "unique_id_3",
+            "password": "new_password"
+        }
+
+        response = self.api_call(payload=payload)
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json(), {"Error": "User deleted"})
+
+    def test_password_reset_no_user(self):
+        payload = {
+            "unique_id": "unique_id_5",
+            "password": "new_password"
+        }
+
+        response = self.api_call(payload=payload)
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json(), {'Error': 'User not found - No row was found when one was required'})
 
 
 if __name__ == '__main__':
