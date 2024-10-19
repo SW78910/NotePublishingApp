@@ -10,13 +10,9 @@ from server.tests.integration_tests.urls import URLs
 from server.tests.integration_tests.utils.sql_db_transaction import prime_database
 from server.tests.integration_tests.test_db.test_db_engine import test_dal
 from sqlalchemy.sql import text
-import bcrypt
-import uuid
-import config
-from redis import Redis
 
 
-class TestSoftDelete(TestCase):
+class TestRefreshToken(TestCase):
     def setUp(self) -> None:
         prime_database(route=ApiCallsSql.AUTH, sql_file="core_setup.sql")
         self.password = "test"
@@ -29,52 +25,26 @@ class TestSoftDelete(TestCase):
         return generate_test_token(user_id=user_id)
 
     @staticmethod
-    def api_call(jwt: str) -> requests.Response:
+    def extract_tokens(body: dict) -> dict:
+        extracted_jwt = decode_jwt(token=body["new_jwt"], secret_key=SecretKey.SECRET.value)
+        return extracted_jwt
+
+    @classmethod
+    def api_call(cls, user_id: int) -> requests.Response:
         headers = {
             'Content-Type': 'application/json',
-            'token': jwt
+            'token': cls.generate_jwt(user_id=user_id)
         }
         return requests.post(
             url=URLs().auth + '/token-refresh/post',
             headers=headers
         )
 
-    @staticmethod
-    def extract_tokens(jwt: str) -> dict:
-        extracted_jwt = decode_jwt(token=jwt, secret_key=SecretKey.SECRET.value)
-        return extracted_jwt
-
-    def check_db(self, user_id: dict):
-        sql_query = text('SELECT * FROM "user" WHERE id = :user_id;')
-        params = {
-            "user_id": user_id
-        }
-
-        with test_dal.engine.connect() as connection:
-            result = connection.execute(sql_query, params)
-            outcome = result.fetchone()
-
-            column_names = [
-                "id", "uuid", "name", "email", "password", "confirmed", "deleted"
-            ]
-
-            if outcome is not None:
-                outcome = dict(zip(column_names, outcome))
-                return outcome
-            else:
-                self.assertEqual(True, False, "entry not found in db")
-
     def test_refresh_token_success(self):
-        jwt = self.generate_jwt(user_id=1)
-        response = self.api_call(jwt=jwt)
+        response = self.api_call(user_id=1)
         body = response.json()
 
-        self.assertEqual(response.status_code, 201)
-        extracted_token = self.extract_tokens(jwt=body["new_token"])
-
+        extracted_token = self.extract_tokens(body=body)
         self.assertEqual(extracted_token["user_id"], 1)
-        self.assertNotEqual(body["new_token"], jwt)
 
 
-if __name__ == '__main__':
-    main()

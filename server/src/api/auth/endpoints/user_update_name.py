@@ -32,7 +32,7 @@ class UserUpdateName(MethodView):
 
         data = request.json
         try:
-            schema = UpdateNameSchema().load(data)
+            schema = UpdateNameSchema(**data)
         except ValidationError:
             return {}, 404
 
@@ -41,10 +41,14 @@ class UserUpdateName(MethodView):
 
         user_update = UserUpdate.model_validate({
             "user_id": user_id,
-            "name": schema["new_name"]
+            "name": schema.new_name
         })
         user_actions = UserActions(session=dal.session())
-        user_actions.update(user_update=user_update)
+
+        try:
+            user_actions.update(user_update=user_update)
+        except Exception as e:
+            return {"Error updating user": f"{e}"}, 500
 
         try:
             user = user_actions.get(user_id=user_id)

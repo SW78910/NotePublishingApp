@@ -78,7 +78,7 @@ class UserUpdate(UserBase):
 
     @model_validator(mode='after')
     def check_fields_present(self) -> 'UserUpdate':
-        if all(value is None for value in (self.uuid, self.password, self.confirmed, self.deleted)):
+        if all(value is None for value in (self.uuid, self.password, self.confirmed, self.deleted, self.name)):
             raise ValueError("All values except user_id are None in UserUpdate schema.")
         return self
 

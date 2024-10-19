@@ -30,4 +30,4 @@ class RefreshTokenPost(MethodView):
         user_id = jwt_data["user_id"]
         new_jwt = JwTManager(user_id=user_id).encode()
 
-        return {"new_token": new_jwt}, 201
+        return {"new_jwt": new_jwt}, 201

@@ -52,7 +52,7 @@ class TestUserUpdateName(TestCase):
 
             if outcome is not None:
                 outcome = dict(zip(column_names, outcome))
-                self.assertEqual(outcome["name"], "Sam")
+                self.assertEqual(outcome["name"], "sam")
             else:
                 self.assertEqual(True, False, "entry not found in db")
 
@@ -73,13 +73,12 @@ class TestUserUpdateName(TestCase):
         }
         response = self.api_call(payload=payload, user_id=5)
 
-        print(response.text)
-        print(response.status_code)
+        expected_error = {
+          "Error updating user": "Update Error: No rows updated."
+        }
+        self.assertEqual(response.json(), expected_error)
+        self.assertEqual(response.status_code, 500)
 
-        # self.assertEqual(response.status_code, 201)
-        # self.assertEqual(response.json()["email"], "user1@example.com")
-        # self.assertEqual(response.json()["name"], "sam")
-        # self.check_db(user_id=1)
 
 
 

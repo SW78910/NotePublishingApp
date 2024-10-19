@@ -70,18 +70,3 @@ class UserActions(UserTransactionMixin):
                 raise ValueError(f"No user found with user_id: {user_id}")
             return True
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
