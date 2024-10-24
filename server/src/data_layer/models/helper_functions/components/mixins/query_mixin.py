@@ -17,8 +17,6 @@ class QueryMixin:
         if model_type.to_str() == "site":
             if "deleted" in condition_fields:
                 raise ValueError("Error - deleted present in conditions in site model - site has no deleted field.")
-        elif "deleted" not in condition_fields and model_type.to_str() is not "site":
-            raise ValueError("Error - deleted not present in conditions - deleted must be present.")
 
         if "uuid" not in condition_fields:
             raise ValueError("Error - uuid not present in conditions - uuid must be present.")
@@ -53,6 +51,19 @@ class QueryMixin:
             query = query.options(load_only(*desired_fields))
 
         return query.one()
+
+    def filter_all_by_conditions(self, conditions: List[Tuple[str, Any]]) -> List[T]:
+        """
+            Filters the model based on arbitrary keyword arguments (field-value pairs).
+            """
+        query = self.session.query(self.model.value)
+        for field, value in conditions:
+            if hasattr(self.model.value, field):
+                query = query.filter(getattr(self.model.value, field) == value)
+            else:
+                raise ValueError(f"Wrong conditions field - {self.model.value} doesn't have the {field} attribute.")
+
+        return query.all()
 
     def missing_checks(self, user_id: int, uuid: str):
         instance = self.session.query(self.model.value).filter_by(uuid=uuid).first()

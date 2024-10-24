@@ -3,6 +3,7 @@ from pydantic import BaseModel, model_validator
 from data_layer.schemas.components.properties.block import BlockProperties
 from data_layer.schemas.components.properties.space_page_card import TitleProperty
 from data_layer.schemas.components.properties.site_properties import SiteProperties
+from datetime import datetime
 import uuid
 
 
@@ -18,6 +19,7 @@ class CreateBlockSchema(BaseModelSchema):
     properties: BlockProperties
     children: List[str]
     deleted: bool = False
+    deleted_at: Optional[datetime] = None
 
 
 class UpdateBlockSchema(BaseModelSchema):
@@ -26,6 +28,7 @@ class UpdateBlockSchema(BaseModelSchema):
     properties: Optional[BlockProperties] = None
     children: Optional[List[str]] = None
     deleted: Optional[bool] = None
+    deleted_at: Optional[datetime] = None
 
     @model_validator(mode='after')
     def check_fields_present(self) -> 'UpdateBlockSchema':
@@ -40,6 +43,7 @@ class GetBlockSchema(BaseModelSchema):
     properties: BlockProperties
     children: List[str]
     deleted: bool
+    deleted_at: Optional[datetime] = None
 
 
 class CreateCardSchema(BaseModelSchema):
@@ -53,6 +57,7 @@ class CreateCardSchema(BaseModelSchema):
     y_position: int
     sub_url: str
     deleted: bool = False
+    deleted_at: Optional[datetime] = None
 
 
 class UpdateCardSchema(BaseModelSchema):
@@ -66,6 +71,7 @@ class UpdateCardSchema(BaseModelSchema):
     y_position: Optional[int] = None
     sub_url: Optional[str] = None
     deleted: Optional[bool] = None
+    deleted_at: Optional[datetime] = None
 
     @model_validator(mode='after')
     def check_fields_present(self) -> 'UpdateCardSchema':
@@ -85,6 +91,7 @@ class GetCardSchema(BaseModelSchema):
     y_position: int
     sub_url: str
     deleted: bool
+    deleted_at: Optional[datetime] = None
 
 
 class CreatePageSchema(BaseModelSchema):
@@ -94,6 +101,7 @@ class CreatePageSchema(BaseModelSchema):
     properties: TitleProperty
     sub_url: str
     deleted: bool = False
+    deleted_at: Optional[datetime] = None
 
 
 class UpdatePageSchema(BaseModelSchema):
@@ -103,6 +111,7 @@ class UpdatePageSchema(BaseModelSchema):
     properties: Optional[TitleProperty] = None
     sub_url: Optional[str] = None
     deleted: Optional[bool] = None
+    deleted_at: Optional[datetime] = None
 
     @model_validator(mode='after')
     def check_fields_present(self) -> 'UpdatePageSchema':
@@ -118,6 +127,7 @@ class GetPageSchema(BaseModelSchema):
     properties: TitleProperty
     sub_url: str
     deleted: bool
+    deleted_at: Optional[datetime] = None
 
 
 class CreateSpaceSchema(BaseModelSchema):
@@ -127,6 +137,7 @@ class CreateSpaceSchema(BaseModelSchema):
     properties: TitleProperty
     sub_url: str
     deleted: bool = False
+    deleted_at: Optional[datetime] = None
 
 
 class UpdateSpaceSchema(BaseModelSchema):
@@ -136,6 +147,7 @@ class UpdateSpaceSchema(BaseModelSchema):
     properties: Optional[TitleProperty] = None
     sub_url: Optional[str] = None
     deleted: Optional[bool] = None
+    deleted_at: Optional[datetime] = None
 
     @model_validator(mode='after')
     def check_fields_present(self) -> 'UpdateSpaceSchema':
@@ -152,6 +164,7 @@ class GetSpaceSchema(BaseModelSchema):
     properties: TitleProperty
     sub_url: str
     deleted: bool
+    deleted_at: Optional[datetime] = None
 
 
 class CreateSiteSchema(BaseModelSchema):

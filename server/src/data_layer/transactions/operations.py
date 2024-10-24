@@ -12,6 +12,7 @@ class OperationVariants(Enum):
     ListRemove = "list_remove"
     GetIndividual = "get_individual"
     GetRecursive = "get_recursive"
+    GetDeleted = "get_deleted"
     SetDeletedRecursive = "set_deleted_recursive"
     HardDelete = "hard_delete"
 
@@ -29,6 +30,8 @@ class OperationVariants(Enum):
             return cls.GetIndividual
         elif operation_type.upper() == "GET_RECURSIVE":
             return cls.GetRecursive
+        elif operation_type.upper() == "GET_DELETED":
+            return cls.GetDeleted
         elif operation_type.upper() == "SET_DELETED_RECURSIVE":
             return cls.SetDeletedRecursive
         elif operation_type.upper() == "HARD_DELETE":
@@ -41,7 +44,7 @@ class BaseUpdateOperation(BaseModel):
     table: str
     uuid: str
     user_id: int
-    key: List[str]
+    key: conlist(str, min_length=1)
     value: Any
 
     class Config:
@@ -49,8 +52,8 @@ class BaseUpdateOperation(BaseModel):
 
     @field_validator('key')
     def key_not_deleted(cls, v):
-        if v and v[0] == "deleted":
-            raise ValueError("The first element of 'key' cannot be 'deleted'")
+        if v[0] == "deleted" or v[0] == "deleted_at":
+            raise ValueError("The first element of 'key' cannot be 'deleted' or 'deleted_at'")
         return v
 
 
@@ -121,21 +124,58 @@ class GetIndividualOperation(BaseOperationGeneric):
     table: str
     uuid: str
     user_id: int
-    conditions: conlist(Tuple[str, Any], min_length=1)
+    conditions: Optional[List[Tuple[str, Any]]] = None
     type: Literal[OperationVariants.GetIndividual]
 
 
 class GetRecursiveOperation(BaseOperationGeneric):
-    table: str
+    start_point: str
     uuid: str
     user_id: int
-    conditions: conlist(Tuple[str, Any], min_length=1)
     break_point: Optional[ModelType] = None
     type: Literal[OperationVariants.GetRecursive]
 
+    @field_validator('break_point', mode='before')
+    def validate_break_point(cls, v):
+        if v is None:
+            return v
+        try:
+            return ModelType.instantiate_enum(table_type=v)
+        except ValueError as e:
+            raise ValueError(f"Invalid break_point value: {str(e)}") from e
+
+    @model_validator(mode="after")
+    def validate_break_point_logic(self):
+        if self.break_point is None:
+            return self
+
+        if self.break_point == ModelType.SITE or self.break_point == ModelType.BLOCK:
+            raise ValueError("break_point cannot be 'site' or 'block'")
+
+        hierarchy = [
+            ModelType.SITE.to_str(),
+            ModelType.SPACE.to_str(),
+            ModelType.PAGE.to_str(),
+            ModelType.CARD.to_str(),
+            ModelType.BLOCK.to_str()
+        ]
+
+        start_index = hierarchy.index(self.start_point)
+        break_index = hierarchy.index(self.break_point.to_str())
+
+        if break_index < start_index:
+            raise ValueError("break_point cannot be higher than start_point in hierarchy")
+
+        return self
+
+
+class GetDeletedOperation(BaseOperationGeneric):
+    user_id: int
+    type: Literal[OperationVariants.GetDeleted]
+
 
 class SetDeletedRecursiveOperation(BaseOperationGeneric):
-    table: str
+    start_point: str
     uuid: str
     user_id: int
     value: bool
@@ -143,7 +183,7 @@ class SetDeletedRecursiveOperation(BaseOperationGeneric):
 
 
 class HardDeleteOperation(BaseOperationGeneric):
-    table: str
+    start_point: str
     deletion_targets: conlist(Tuple[str, int], min_length=1)  # Each tuple contains the uuid, user_id in that order
     type: Literal[OperationVariants.HardDelete]
 
@@ -153,31 +193,33 @@ ComponentPostOperations = Union[CreateOperation, SetOperation, ListInsertOperati
 
 
 Operations = Union[CreateOperation, SetOperation, ListInsertOperation, ListRemoveOperation, GetIndividualOperation,
-                   GetRecursiveOperation, SetDeletedRecursiveOperation, HardDeleteOperation]
+                   GetRecursiveOperation, GetDeletedOperation, SetDeletedRecursiveOperation, HardDeleteOperation]
 
 
 def parse_operation(data: dict) -> Operations:
+    if data["type"] == OperationVariants.Create.value:
+        data["parent"]["type"] = OperationVariants.instantiate_enum(operation_type=data["parent"]["type"])
+
     operation_type = data.get('type')
     data["type"] = OperationVariants.instantiate_enum(operation_type=operation_type)
 
-    if data["type"] == OperationVariants.Create:
-        data["parent"]["type"] = OperationVariants.instantiate_enum(operation_type=data["parent"]["type"])
-
     if operation_type == OperationVariants.Set.value:
-        return SetOperation(**data)
+        return SetOperation.model_validate(data)
     elif operation_type == OperationVariants.ListInsert.value:
-        return ListInsertOperation(**data)
+        return ListInsertOperation.model_validate(data)
     elif operation_type == OperationVariants.ListRemove.value:
-        return ListRemoveOperation(**data)
+        return ListRemoveOperation.model_validate(data)
     elif operation_type == OperationVariants.Create.value:
-        return CreateOperation(**data)
+        return CreateOperation.model_validate(data)
     elif operation_type == OperationVariants.GetIndividual.value:
-        return GetIndividualOperation(**data)
+        return GetIndividualOperation.model_validate(data)
     elif operation_type == OperationVariants.GetRecursive.value:
-        return GetRecursiveOperation(**data)
+        return GetRecursiveOperation.model_validate(data)
+    elif operation_type == OperationVariants.GetDeleted.value:
+        return GetDeletedOperation.model_validate(data)
     elif operation_type == OperationVariants.SetDeletedRecursive.value:
-        return SetDeletedRecursiveOperation(**data)
+        return SetDeletedRecursiveOperation.model_validate(data)
     elif operation_type == OperationVariants.HardDelete.value:
-        return HardDeleteOperation(**data)
+        return HardDeleteOperation.model_validate(data)
     else:
         raise ValueError(f"Unknown operation type: {operation_type}")

@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Index, ARRAY, Boolean, ForeignKey
+from sqlalchemy import Column, Integer, String, Index, DateTime, ARRAY, Boolean, ForeignKey
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship, mapped_column
 from data_layer.database import dal
@@ -19,6 +19,7 @@ class Card(dal.BASE):
     y_position = mapped_column(Integer)
     sub_url = mapped_column(String)
     deleted = mapped_column(Boolean, default=False)
+    deleted_at = mapped_column(DateTime(timezone=True), nullable=True, default=None)
 
     user = relationship("User", back_populates="cards", single_parent=True)
 

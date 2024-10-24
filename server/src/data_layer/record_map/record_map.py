@@ -44,7 +44,7 @@ class RecordMap:
     def from_model_instance(cls, model: ModelType, instance: dal.BASE, operation_type: str) -> 'RecordMap':
         record_map = cls(model=model)
         model_operation_type = ModelOperationType.instantiate_enum(operation_type=operation_type)
-        schema_class = record_map.parent_schema_class.value.value.return_schema(operation_type=model_operation_type)
-        record_map.schema = schema_class.model_validate(instance)
+        schema_class = record_map.parent_schema_class.value.return_schema(operation_type=model_operation_type)
+        record_map.schema = schema_class.value.model_validate(instance)
         return record_map
 

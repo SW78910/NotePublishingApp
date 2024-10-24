@@ -22,40 +22,70 @@ class RecordMapTree:
     def traverse_to_dict(self) -> Dict:
         """
         Traverse the RecordMapTree starting from the root node and return a nested dictionary
-        with the structure where each node type (e.g., site, page, card) is nested under the
-        correct key (e.g., pages, cards, blocks).
+        with the structure where the root node is singular and subsequent nodes are nested under
+        plural keys.
         """
         self.record_map.check_schema_presence(schema_type="get")
 
-        node_type = self.record_map.model.to_str_plural()
-        node_dict = {node_type: [self.record_map.schema.model_dump()]}
+        # Get the singular name of the current node
+        node_type = self.record_map.model.to_str()
 
-        children_key = self.record_map.model.get_child_model().to_str_plural()
+        # Serialize the current node's data
+        node_data = self.record_map.schema.model_dump(mode="json")
+
+        # Get the child model (e.g., from site to space, from space to page)
+        child_model = self.record_map.model.get_child_model()
 
         if self.children:
-            node_dict[node_type][0][children_key] = [child.traverse_to_dict() for child in self.children]
+            # Use plural key for child nodes
+            children_key = child_model.to_str_plural()
+            # Recursively traverse children
+            children_list = []
+            for child in self.children:
+                child_dict = child.traverse_to_dict()
+                # Extract child data from the returned dict
+                child_data = child_dict[child.record_map.model.to_str()]
+                children_list.append(child_data)
+            # Assign children to the current node's data under the plural key
+            node_data[children_key] = children_list
 
-        return node_dict
+        # Return the node data wrapped under the singular node key
+        return {node_type: node_data}
 
     def traverse_to_dict_and_update_deleted(self, deleted_update: bool) -> Dict:
         """
         Traverse the RecordMapTree starting from the root node and return a nested dictionary
-        with the structure where each node type (e.g., site, page, card) is nested under the
-        correct key (e.g., pages, cards, blocks). But it also updates the value of
+        with the structure where the root node is singular and subsequent nodes are nested under
+        plural keys. It also updates the 'deleted' field of each node (except 'site') to 'deleted_update'.
         """
         self.record_map.check_schema_presence(schema_type="get")
-        record_map_as_dict = self.record_map.schema.model_dump()
 
+        # Get the singular name of the current node
+        node_type = self.record_map.model.to_str()
+
+        # Serialize the current node's data
+        node_data = self.record_map.schema.model_dump(mode="json")
+
+        # Update 'deleted' field if the model is not 'SITE'
         if self.record_map.model != ModelType.SITE:
-            record_map_as_dict["deleted"] = deleted_update
+            node_data['deleted'] = deleted_update
 
-        node_type = self.record_map.model.to_str_plural()
-        node_dict = {node_type: [record_map_as_dict]}
-
-        children_key = self.record_map.model.get_child_model().to_str_plural()
+        # Get the child model (e.g., from site to space, from space to page)
+        child_model = self.record_map.model.get_child_model()
 
         if self.children:
-            node_dict[node_type][0][children_key] = [child.traverse_to_dict_and_update_deleted(deleted_update=deleted_update) for child in self.children]
+            # Use plural key for child nodes
+            children_key = child_model.to_str_plural()
+            # Recursively traverse children
+            children_list = []
+            for child in self.children:
+                child_dict = child.traverse_to_dict_and_update_deleted(deleted_update=deleted_update)
+                # Extract child data from the returned dict
+                child_data = child_dict[child.record_map.model.to_str()]
+                children_list.append(child_data)
+            # Assign children to the current node's data under the plural key
+            node_data[children_key] = children_list
 
-        return node_dict
+        # Return the node data wrapped under the singular node key
+        return {node_type: node_data}
 

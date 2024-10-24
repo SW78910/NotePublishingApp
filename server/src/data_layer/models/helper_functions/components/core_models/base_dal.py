@@ -23,7 +23,7 @@ class BaseComponentsDAL(TransactionMixin, QueryMixin):
     def create(self, record_map: RecordMap, commit: bool = True) -> RecordMap:
         record_map.check_schema_presence(schema_type="create")
         if self.model is ModelType.SITE:
-            if self.get_by_conditions(conditions=[("user_id", record_map.schema.user_id),
+            if self.get_one_by_conditions(conditions=[("user_id", record_map.schema.user_id),
                                                   ("uuid", record_map.schema.uuid)]):
                 raise ValueError("Can't create site - can only have one site per user.")
 
@@ -33,7 +33,7 @@ class BaseComponentsDAL(TransactionMixin, QueryMixin):
             self.commit_or_rollback()
         return RecordMap.from_model_instance(self.model, instance, operation_type="create")
 
-    def get_by_conditions(self, conditions: List[Tuple[str, Any]]) -> RecordMap:
+    def get_one_by_conditions(self, conditions: List[Tuple[str, Any]]) -> RecordMap:
         conditions = self.check_core_get_conditions(conditions=conditions, model_type=self.model)
 
         instance = self.filter_one_by_conditions(conditions=conditions)
@@ -41,6 +41,15 @@ class BaseComponentsDAL(TransactionMixin, QueryMixin):
             return RecordMap.from_model_instance(model=self.model, instance=instance, operation_type="get")
         conditions = dict(conditions)
         self.missing_checks(user_id=conditions.get("user_id"), uuid=conditions.get("uuid"))
+    
+    def get_all_by_conditions(self, conditions: List[Tuple[str, Any]]) -> List[RecordMap]:
+        conditions = self.check_core_get_conditions(conditions=conditions, model_type=self.model)
+        instances = self.filter_all_by_conditions(conditions=conditions)
+        retrieved_results = []
+
+        for instance in instances:
+            retrieved_results.append(RecordMap.from_model_instance(model=self.model, instance=instance, operation_type="get"))
+        return retrieved_results
 
     def get_desired_fields_by_user_id_and_uuid(self, conditions: List[Tuple[str, Any]],
                                                desired_fields: List[str], recursive: bool = False) -> RecordMap:
@@ -53,7 +62,7 @@ class BaseComponentsDAL(TransactionMixin, QueryMixin):
         conditions = dict(conditions)
         self.missing_checks(user_id=conditions.get("user_id"), uuid=conditions.get("uuid"))
 
-    def get_children(self, user_id: int, parent_uuids: List[str], conditions: List[Tuple[str, Any]],
+    def get_children(self, user_id: int, child_uuids: List[str], conditions: List[Tuple[str, Any]],
                      desired_fields: Optional[List[str]] = None) -> List[RecordMap]:
         child_model = self.model.get_child_model()
         query = self.session.query(child_model.value)
@@ -63,11 +72,7 @@ class BaseComponentsDAL(TransactionMixin, QueryMixin):
 
         query = query.filter(
             child_model.value.user_id == user_id,
-            child_model.value.uuid.in_(
-                self.session.query(
-                    func.unnest(self.model.value.children)
-                ).filter(self.model.value.uuid.in_(parent_uuids))
-            )
+            child_model.value.uuid.in_(child_uuids)
         )
 
         if conditions:
@@ -79,7 +84,7 @@ class BaseComponentsDAL(TransactionMixin, QueryMixin):
         children = query.all()
 
         return_record_maps = [
-            RecordMap.from_model_instance(model=self.model, instance=child, operation_type="get")
+            RecordMap.from_model_instance(model=child_model, instance=child, operation_type="get")
             for child in children
         ]
         return return_record_maps
@@ -104,7 +109,7 @@ class BaseComponentsDAL(TransactionMixin, QueryMixin):
         if commit:
             self.commit_or_rollback()
         if return_get:
-            return self.get_by_conditions(conditions=[("user_id", record_map.schema.user_id),
+            return self.get_one_by_conditions(conditions=[("user_id", record_map.schema.user_id),
                                                       ("uuid", record_map.schema.uuid)])
         return True
 

@@ -62,8 +62,8 @@ class TestBaseComponentsDAL(unittest.TestCase):
         mock_from_model_instance.assert_called_once_with(self.model, mock_instance, operation_type="create")
         self.assertEqual(result, 'result')
 
-    @patch('data_layer.models.helper_functions.components.core_models.base_dal.BaseComponentsDAL.get_by_conditions')
-    def test_create_site_exists(self, mock_get_by_conditions):
+    @patch('data_layer.models.helper_functions.components.core_models.base_dal.BaseComponentsDAL.get_one_by_conditions')
+    def test_create_site_exists(self, mock_get_one_by_conditions):
         # Set model to ModelType.SITE
         self.base_dal.model = ModelType.SITE
 
@@ -73,8 +73,8 @@ class TestBaseComponentsDAL(unittest.TestCase):
         mock_record_map.schema.user_id = 1
         mock_record_map.schema.uuid = 'uuid'
 
-        # Mock get_by_conditions to return a value
-        mock_get_by_conditions.return_value = 'existing_site'
+        # Mock get_one_by_conditions to return a value
+        mock_get_one_by_conditions.return_value = 'existing_site'
 
         # Call create method and expect ValueError
         with self.assertRaises(ValueError) as context:
@@ -82,17 +82,17 @@ class TestBaseComponentsDAL(unittest.TestCase):
 
         self.assertEqual(str(context.exception), "Can't create site - can only have one site per user.")
         mock_record_map.check_schema_presence.assert_called_once_with(schema_type="create")
-        mock_get_by_conditions.assert_called_once_with(conditions=[("user_id", 1), ("uuid", 'uuid')])
+        mock_get_one_by_conditions.assert_called_once_with(conditions=[("user_id", 1), ("uuid", 'uuid')])
 
     @patch('data_layer.models.helper_functions.components.core_models.base_dal.RecordMap.from_model_instance')
-    def test_get_by_conditions_success(self, mock_from_model_instance):
+    def test_get_one_by_conditions_success(self, mock_from_model_instance):
         # Mock methods
         self.base_dal.check_core_get_conditions = Mock(return_value=[('field', 'value')])
         self.base_dal.filter_one_by_conditions = Mock(return_value='instance')
         mock_from_model_instance.return_value = 'result'
 
-        # Call get_by_conditions
-        result = self.base_dal.get_by_conditions([('field', 'value')])
+        # Call get_one_by_conditions
+        result = self.base_dal.get_one_by_conditions([('field', 'value')])
 
         # Assertions
         self.base_dal.check_core_get_conditions.assert_called_once_with(
@@ -101,14 +101,14 @@ class TestBaseComponentsDAL(unittest.TestCase):
         mock_from_model_instance.assert_called_once_with(model=self.model, instance='instance', operation_type="get")
         self.assertEqual(result, 'result')
 
-    def test_get_by_conditions_not_found(self):
+    def test_get_one_by_conditions_not_found(self):
         # Mock methods
         self.base_dal.check_core_get_conditions = Mock(return_value=[('user_id', 1), ('uuid', 'uuid')])
         self.base_dal.filter_one_by_conditions = Mock(return_value=None)
         self.base_dal.missing_checks = Mock()
 
-        # Call get_by_conditions
-        self.base_dal.get_by_conditions([('user_id', 1), ('uuid', 'uuid')])
+        # Call get_one_by_conditions
+        self.base_dal.get_one_by_conditions([('user_id', 1), ('uuid', 'uuid')])
 
         # Assertions
         self.base_dal.check_core_get_conditions.assert_called_once_with(
@@ -284,8 +284,8 @@ class TestBaseComponentsDAL(unittest.TestCase):
         # Mock commit_or_rollback
         self.base_dal.commit_or_rollback = Mock()
 
-        # Mock get_by_conditions
-        self.base_dal.get_by_conditions = Mock(return_value='result')
+        # Mock get_one_by_conditions
+        self.base_dal.get_one_by_conditions = Mock(return_value='result')
 
         # Call method
         result = self.base_dal.update_from_record_map(mock_record_map)
@@ -294,7 +294,7 @@ class TestBaseComponentsDAL(unittest.TestCase):
         mock_record_map.check_schema_presence.assert_called_once_with(schema_type="update")
         self.session.execute.assert_called_once()
         self.base_dal.commit_or_rollback.assert_called_once()
-        self.base_dal.get_by_conditions.assert_called_once_with(
+        self.base_dal.get_one_by_conditions.assert_called_once_with(
             conditions=[("user_id", 1), ("uuid", 'uuid')])
         self.assertEqual(result, 'result')
 

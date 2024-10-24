@@ -1,8 +1,8 @@
-"""Initial migration
+"""Initial Migration
 
-Revision ID: 7276c0ceb58a
+Revision ID: 7669e483d53f
 Revises: 
-Create Date: 2024-10-05 11:22:56.505109
+Create Date: 2024-10-24 11:46:12.706998
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = '7276c0ceb58a'
+revision: str = '7669e483d53f'
 down_revision: Union[str, None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -39,6 +39,7 @@ def upgrade() -> None:
     sa.Column('properties', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
     sa.Column('children', sa.ARRAY(sa.String()), nullable=True),
     sa.Column('deleted', sa.Boolean(), nullable=True),
+    sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True),
     sa.ForeignKeyConstraint(['user_id'], ['user.id'], ),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('uuid')
@@ -57,6 +58,7 @@ def upgrade() -> None:
     sa.Column('y_position', sa.Integer(), nullable=True),
     sa.Column('sub_url', sa.String(), nullable=True),
     sa.Column('deleted', sa.Boolean(), nullable=True),
+    sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True),
     sa.ForeignKeyConstraint(['user_id'], ['user.id'], ),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('uuid')
@@ -71,6 +73,7 @@ def upgrade() -> None:
     sa.Column('properties', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
     sa.Column('sub_url', sa.String(), nullable=True),
     sa.Column('deleted', sa.Boolean(), nullable=True),
+    sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True),
     sa.ForeignKeyConstraint(['user_id'], ['user.id'], ),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('uuid')
@@ -102,6 +105,7 @@ def upgrade() -> None:
     sa.Column('properties', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
     sa.Column('sub_url', sa.String(), nullable=True),
     sa.Column('deleted', sa.Boolean(), nullable=True),
+    sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True),
     sa.ForeignKeyConstraint(['user_id'], ['user.id'], ),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('uuid')

@@ -8,7 +8,7 @@ API_PATH = os.path.join(CURRENT_DIR, "api_calls")
 
 class ApiCallsSql(Enum):
     AUTH = os.path.join(API_PATH, "auth", "sql")
-    OBSERVATION_RANGES = os.path.join(API_PATH, "components", "sql")
+    COMPONENTS = os.path.join(API_PATH, "components", "sql")
 
 
 if __name__ == "__main__":

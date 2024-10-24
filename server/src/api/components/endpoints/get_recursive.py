@@ -1,7 +1,9 @@
 """This file is responsible for a endpoints requesting to reset their password."""
 from flask.views import MethodView, request
-import uuid
+from flask import Response
+import json
 from pydantic import ValidationError
+import logging
 
 from data_layer.transactions.operations import parse_operation
 from api.global_schemas.token_headers_schema import TokenHeadersSchema
@@ -31,16 +33,18 @@ class GetRecursive(MethodView):
 
         try:
             operation = parse_operation(data)
-        except ValidationError:
-            return {}, 404
+        except Exception as e:
+            logging.error("Error parsing operation: %s", str(e))
+            return {"Error": "Error parsing operation"}, 404
 
-        db = RecursiveOperations(model=operation.table, operation_type="get_recursive",
-                                 user_id=operation.user_id, conditions=operation.conditions,
-                                 break_point=operation.break_point)
-
+        db = RecursiveOperations(model=operation.start_point, operation_type="get_recursive",
+                                 user_id=operation.user_id, break_point=operation.break_point)
         record_map_tree = db.recursively_build_tree(uuid=operation.uuid)
         return_body = record_map_tree.traverse_to_dict()
 
-        return return_body, 200
+        # Serialize the dictionary to JSON
+        json_response = json.dumps(return_body, ensure_ascii=False)
 
-
+        # Return the serialized JSON with the correct content type
+        return Response(json_response, status=200, mimetype='application/json')
+        # return return_body, 200

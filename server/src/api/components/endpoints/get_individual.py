@@ -1,6 +1,7 @@
 """This file is responsible for a endpoints requesting to reset their password."""
 from flask.views import MethodView, request
 from pydantic import ValidationError
+import logging
 
 from data_layer.transactions.operations import parse_operation
 from api.global_schemas.token_headers_schema import TokenHeadersSchema
@@ -30,15 +31,18 @@ class GetIndividual(MethodView):
 
         try:
             operation = parse_operation(data)
-        except ValidationError:
-            return {}, 404
+        except Exception as e:
+            logging.error("Error parsing operation: %s", str(e))
+            return {"Error": "Error parsing operation"}, 404
 
-        db = BaseComponentsDAL(model=operation.child.table)
+        db = BaseComponentsDAL(model=operation.table)
+        if operation.conditions is None:
+            operation.conditions = []
         operation.conditions.append(("user_id", operation.user_id))
         operation.conditions.append(("uuid", operation.uuid))
 
-        record_map = db.get_by_conditions(conditions=operation.conditions)
-        return_body = record_map.schema.model_dump()
+        record_map = db.get_one_by_conditions(conditions=operation.conditions)
+        return_body = record_map.schema.model_dump(mode="json")
 
         return return_body, 200
 

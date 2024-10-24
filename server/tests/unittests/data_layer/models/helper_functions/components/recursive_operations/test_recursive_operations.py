@@ -123,11 +123,11 @@ class TestRecursiveOperations(unittest.TestCase):
         mock_rmt_obj.populate_children.assert_called_once_with(child_record_maps=mock_get_children.return_value)
 
     @patch.object(RecursiveOperations, 'get_children')
-    @patch.object(RecursiveOperations, 'get_by_conditions')
+    @patch.object(RecursiveOperations, 'get_one_by_conditions')
     @patch.object(RecursiveOperations, 'set_conditions_get_call')
     @patch.object(RecursiveOperations, 'set_conditions_pre_get_children')
     @patch("data_layer.models.helper_functions.components.recursive_operations.recursive_operations.RecordMapTree")
-    def test_get_root_node_get_operation(self, mock_rmt, mock_set_conditions_pre_get_children, mock_set_conditions, mock_get_by_conditions,
+    def test_get_root_node_get_operation(self, mock_rmt, mock_set_conditions_pre_get_children, mock_set_conditions, mock_get_one_by_conditions,
                                          mock_get_children):
         # Set up
         self.recursive_ops.operation_type = RecursiveOperationType.GetRecursive
@@ -139,7 +139,7 @@ class TestRecursiveOperations(unittest.TestCase):
         # Mock return values
         mock_rmap = MagicMock()
         mock_rmap.schema.children = ["child1", "child2"]
-        mock_get_by_conditions.return_value = mock_rmap
+        mock_get_one_by_conditions.return_value = mock_rmap
         mock_get_children.return_value = [MagicMock(), MagicMock()]
 
         # Call the method under test
@@ -148,7 +148,7 @@ class TestRecursiveOperations(unittest.TestCase):
         # Assertions
         mock_set_conditions.assert_called_once_with(uuid="test_uuid")
         mock_set_conditions_pre_get_children.assert_called_once()
-        mock_get_by_conditions.assert_called_once_with(
+        mock_get_one_by_conditions.assert_called_once_with(
             conditions=self.recursive_ops.temp_conditions
         )
         mock_get_children.assert_called_once_with(
