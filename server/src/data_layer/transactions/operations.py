@@ -3,6 +3,7 @@ from pydantic import BaseModel, field_validator, conlist, model_validator
 from enum import Enum
 from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
 from data_layer.schemas.components.models.models import CreateBlockSchema, CreateCardSchema, CreatePageSchema, CreateSpaceSchema, CreateSiteSchema
+from datetime import datetime
 
 
 class OperationVariants(Enum):
@@ -13,8 +14,9 @@ class OperationVariants(Enum):
     GetIndividual = "get_individual"
     GetRecursive = "get_recursive"
     GetDeleted = "get_deleted"
-    SetDeletedRecursive = "set_deleted_recursive"
-    HardDelete = "hard_delete"
+    UndeleteRecursive = "undelete_recursive"
+    DeleteRecursive = "delete_recursive"
+    # HardDelete = "hard_delete"
 
     @classmethod
     def instantiate_enum(cls, operation_type: str) -> 'OperationVariants':
@@ -32,10 +34,12 @@ class OperationVariants(Enum):
             return cls.GetRecursive
         elif operation_type.upper() == "GET_DELETED":
             return cls.GetDeleted
-        elif operation_type.upper() == "SET_DELETED_RECURSIVE":
-            return cls.SetDeletedRecursive
-        elif operation_type.upper() == "HARD_DELETE":
-            return cls.HardDelete
+        elif operation_type.upper() == "UNDELETE_RECURSIVE":
+            return cls.UndeleteRecursive
+        elif operation_type.upper() == "DELETE_RECURSIVE":
+            return cls.DeleteRecursive
+        # elif operation_type.upper() == "HARD_DELETE":
+        #     return cls.HardDelete
         else:
             raise ValueError(f"'{operation_type}' is not a valid operation type.")
 
@@ -174,26 +178,33 @@ class GetDeletedOperation(BaseOperationGeneric):
     type: Literal[OperationVariants.GetDeleted]
 
 
-class SetDeletedRecursiveOperation(BaseOperationGeneric):
-    start_point: str
+class UndeleteRecursiveOperation(BaseOperationGeneric):
+    start_table: str
     uuid: str
     user_id: int
-    value: bool
-    type: Literal[OperationVariants.SetDeletedRecursive]
+    type: Literal[OperationVariants.UndeleteRecursive]
 
 
-class HardDeleteOperation(BaseOperationGeneric):
-    start_point: str
-    deletion_targets: conlist(Tuple[str, int], min_length=1)  # Each tuple contains the uuid, user_id in that order
-    type: Literal[OperationVariants.HardDelete]
+class DeleteRecursiveOperation(BaseOperationGeneric):
+    start_table: str
+    uuid: str
+    user_id: int
+    deletion_time: datetime
+    type: Literal[OperationVariants.DeleteRecursive]
+
+
+# class HardDeleteOperation(BaseOperationGeneric):
+#     start_point: str
+#     deletion_targets: conlist(Tuple[str, int], min_length=1)  # Each tuple contains the uuid, user_id in that order
+#     type: Literal[OperationVariants.HardDelete]
 
 
 ComponentPostOperations = Union[CreateOperation, SetOperation, ListInsertOperation, ListRemoveOperation,
-                                SetDeletedRecursiveOperation, HardDeleteOperation]
+                                UndeleteRecursiveOperation, DeleteRecursiveOperation]
 
 
 Operations = Union[CreateOperation, SetOperation, ListInsertOperation, ListRemoveOperation, GetIndividualOperation,
-                   GetRecursiveOperation, GetDeletedOperation, SetDeletedRecursiveOperation, HardDeleteOperation]
+                   GetRecursiveOperation, GetDeletedOperation, UndeleteRecursiveOperation, DeleteRecursiveOperation]
 
 
 def parse_operation(data: dict) -> Operations:
@@ -217,9 +228,11 @@ def parse_operation(data: dict) -> Operations:
         return GetRecursiveOperation.model_validate(data)
     elif operation_type == OperationVariants.GetDeleted.value:
         return GetDeletedOperation.model_validate(data)
-    elif operation_type == OperationVariants.SetDeletedRecursive.value:
-        return SetDeletedRecursiveOperation.model_validate(data)
-    elif operation_type == OperationVariants.HardDelete.value:
-        return HardDeleteOperation.model_validate(data)
+    elif operation_type == OperationVariants.UndeleteRecursive.value:
+        return UndeleteRecursiveOperation.model_validate(data)
+    elif operation_type == OperationVariants.DeleteRecursive.value:
+        return DeleteRecursiveOperation.model_validate(data)
+    # elif operation_type == OperationVariants.HardDelete.value:
+    #     return HardDeleteOperation.model_validate(data)
     else:
         raise ValueError(f"Unknown operation type: {operation_type}")

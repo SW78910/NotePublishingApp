@@ -12,6 +12,7 @@ class Card(dal.BASE):
     uuid = mapped_column(String, unique=True)
     user_id = mapped_column(Integer, ForeignKey("user.id"))
     children = mapped_column(ARRAY(String))
+    parent_uuid = mapped_column(String, ForeignKey('page.uuid'))
     properties = mapped_column(JSONB)
     width = mapped_column(Integer)
     height = mapped_column(Integer)
@@ -20,12 +21,15 @@ class Card(dal.BASE):
     sub_url = mapped_column(String)
     deleted = mapped_column(Boolean, default=False)
     deleted_at = mapped_column(DateTime(timezone=True), nullable=True, default=None)
+    deleted_by_parent = mapped_column(Boolean, default=False)
 
     user = relationship("User", back_populates="cards", single_parent=True)
+    parent = relationship("Page", foreign_keys=[parent_uuid], back_populates="cards")
 
     __table_args__ = (
         Index('ix_card_uuid', 'uuid'),
         Index('ix_card_user_id', 'user_id'),
+        Index('ix_card_deleted', 'deleted')
     )
 
 

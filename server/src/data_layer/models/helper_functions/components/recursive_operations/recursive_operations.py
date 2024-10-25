@@ -17,14 +17,16 @@ class RecursiveOperations(BaseComponentsDAL):
             self.break_point: Optional[ModelType] = None
 
         if self.operation_type == RecursiveOperationType.GetRecursive:
-            self.desired_fields: Optional[List[str]] = None
+            self.core_desired_fields: Optional[List[str]] = None
         else:
-            self.desired_fields: Optional[List[str]] = ["uuid", "user_id", "children", "deleted"]
+            self.core_desired_fields: Optional[List[str]] = ["uuid", "user_id", "parent_uuid", "children", "deleted",
+                                                             "deleted_at", "deleted_by_parent"]
+        self.temp_desired_fields: List[str] = []
 
         self.core_conditions = [("user_id", self.user_id), ("deleted", False)]
         self.temp_conditions: List[Tuple[str, Any]] = []
 
-    def set_conditions_get_call(self, uuid: str) -> None:
+    def setup_conditions_pre_get_call(self, uuid: str) -> None:
         self.temp_conditions.clear()
         self.temp_conditions = self.core_conditions.copy()
 
@@ -32,37 +34,63 @@ class RecursiveOperations(BaseComponentsDAL):
             self.temp_conditions = [t for t in self.temp_conditions if t[0] != "deleted"]
         self.temp_conditions.append(("uuid", uuid))
 
-    def set_conditions_pre_get_children(self) -> None:
+    def setup_desired_fields_pre_get_call(self) -> None:
+        if self.operation_type != RecursiveOperationType.GetRecursive:
+            self.temp_desired_fields.clear()
+            self.temp_desired_fields = self.core_desired_fields.copy()
+            if self.model == ModelType.SITE:
+                self.temp_desired_fields.remove("parent_uuid")
+                self.temp_desired_fields.remove("deleted")
+                self.temp_desired_fields.remove("deleted_at")
+                self.temp_desired_fields.remove("deleted_by_parent")
+            if self.model == ModelType.BLOCK:
+                self.temp_desired_fields.remove("parent_uuid")
+                self.temp_desired_fields.append("parent_block_uuid")
+                self.temp_desired_fields.append("parent_card_uuid")
+
+    def setup_conditions_pre_get_children(self) -> None:
         self.temp_conditions.clear()
         self.temp_conditions = dict(self.core_conditions)
         self.temp_conditions.pop("user_id")
         self.temp_conditions = list(self.temp_conditions.items())
 
+    def setup_desired_fields_pre_get_children(self) -> None:
+        if self.operation_type != RecursiveOperationType.GetRecursive:
+            self.temp_desired_fields.clear()
+            self.temp_desired_fields = self.core_desired_fields.copy()
+            if self.model == ModelType.BLOCK or self.model == ModelType.CARD:
+                self.temp_desired_fields.remove("parent_uuid")
+                self.temp_desired_fields.append("parent_block_uuid")
+                self.temp_desired_fields.append("parent_card_uuid")
+
     def get_root_node(self, uuid: str) -> RecordMapTree:
-        self.set_conditions_get_call(uuid=uuid)
+        self.setup_conditions_pre_get_call(uuid=uuid)
+        self.setup_desired_fields_pre_get_call()
 
         if self.operation_type == RecursiveOperationType.GetRecursive:
             root_record_map = self.get_one_by_conditions(conditions=self.temp_conditions)
         else:
             root_record_map = self.get_desired_fields_by_user_id_and_uuid(conditions=self.temp_conditions, recursive=True,
-                                                                          desired_fields=self.desired_fields)
+                                                                          desired_fields=self.temp_desired_fields)
 
-        self.set_conditions_pre_get_children()
+        self.setup_conditions_pre_get_children()
+        self.setup_desired_fields_pre_get_children()
         rmt_children = self.get_children(user_id=self.user_id, child_uuids=root_record_map.schema.children,
-                                         conditions=self.temp_conditions, desired_fields=self.desired_fields)
+                                         conditions=self.temp_conditions, desired_fields=self.temp_desired_fields)
         root_record_map_tree = RecordMapTree(record_map=root_record_map)
         root_record_map_tree.populate_children(child_record_maps=rmt_children)
 
         return root_record_map_tree
 
     def recursive_function(self, record_map_trees: List[RecordMapTree]) -> Union[List[RecordMapTree], List]:
-        self.set_conditions_pre_get_children()
+        self.setup_conditions_pre_get_children()
+        self.setup_desired_fields_pre_get_children()
         child_record_map_trees = []
 
         for tree in record_map_trees:
             for child in tree.children:
                 rmt_children = self.get_children(user_id=self.user_id, child_uuids=child.record_map.schema.children,
-                                                 conditions=self.temp_conditions, desired_fields=self.desired_fields)
+                                                 conditions=self.temp_conditions, desired_fields=self.temp_desired_fields)
                 child.populate_children(child_record_maps=rmt_children)
                 child_record_map_trees.append(child)
 

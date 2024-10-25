@@ -113,18 +113,18 @@ class BaseComponentsDAL(TransactionMixin, QueryMixin):
                                                       ("uuid", record_map.schema.uuid)])
         return True
 
-    def delete(self, uuid: str, user_id: int, commit: bool = True) -> bool:
-        if self.model is ModelType.SITE:
-            raise ValueError("Can't delete site - site is tied to the user.")
-
-        instance = self.session.query(self.model.value).filter_by(uuid=uuid, user_id=user_id).first()
-        if instance:
-            if instance.deleted is False:
-                raise ValueError(f"User: {user_id} isn't deleted. Soft delete before hard deleting.")
-            self.session.delete(instance)
-        else:
-            raise ValueError(f"No {self.model.value.__name__} found with uuid {uuid}")
-
-        if commit:
-            self.commit_or_rollback()
-        return True
+    # def delete(self, uuid: str, user_id: int, commit: bool = True) -> bool:
+    #     if self.model is ModelType.SITE:
+    #         raise ValueError("Can't delete site - site is tied to the user.")
+    #
+    #     instance = self.session.query(self.model.value).filter_by(uuid=uuid, user_id=user_id).first()
+    #     if instance:
+    #         if instance.deleted is False:
+    #             raise ValueError(f"User: {user_id} isn't deleted. Soft delete before hard deleting.")
+    #         self.session.delete(instance)
+    #     else:
+    #         raise ValueError(f"No {self.model.value.__name__} found with uuid {uuid}")
+    #
+    #     if commit:
+    #         self.commit_or_rollback()
+    #     return True
