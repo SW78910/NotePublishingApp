@@ -3,13 +3,14 @@ from data_layer.record_map.record_map import RecordMap
 from data_layer.models.helper_functions.components.core_models.base_dal import BaseComponentsDAL
 from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
 from typing import Any, Union
+from sqlalchemy.orm import Session
 
 
 class ListInsertTransaction:
 
-    def __init__(self, operation: ListInsertOperation, commit: bool):
+    def __init__(self, operation: ListInsertOperation, session: Session):
         self.operation: ListInsertOperation = operation
-        self.commit: bool = commit
+        self.session: Session = session
 
     def traverse_nested_structures(self, current_data: dict[Any, Any]) -> Union[dict, list]:
         """
@@ -28,7 +29,7 @@ class ListInsertTransaction:
         It handles different positions for the insert (prepend, append, before, after).
         It also handles cases where the list is nested within a combination of dictionaries and lists.
         """
-        db = BaseComponentsDAL(model=self.operation.table)
+        db = BaseComponentsDAL(model=self.operation.table, session=self.session)
         desired_fields = ["user_id", "uuid", self.operation.key[0]]
         conditions = [("user_id", self.operation.user_id), ("uuid", self.operation.uuid)]
         original = db.get_desired_fields_by_user_id_and_uuid(conditions=conditions, desired_fields=desired_fields)
@@ -62,4 +63,4 @@ class ListInsertTransaction:
         setattr(original.schema, parent_key, original_data[parent_key])
 
         # Update the record in the database
-        return db.update_from_record_map(record_map=original, commit=self.commit)
+        return db.update_from_record_map(record_map=original)

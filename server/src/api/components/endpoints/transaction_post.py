@@ -2,13 +2,13 @@
 from flask.views import MethodView, request
 import uuid
 from pydantic import ValidationError
+import logging
 
-from data_layer.transactions.operations import parse_operation
-from data_layer.transactions.transactions_post import TransactionsPost
+from data_layer.transactions.operations import parse_post_operation_list, format_operation_list_results
+from data_layer.transactions.transaction_manager import TransactionManager
 from api.global_schemas.token_headers_schema import TokenHeadersSchema
 from api.errors.error_handling import handle_server_errors
 from auth.users.jwt_manager import JwTManager
-from data_layer.transactions.operations import HardDeleteOperation
 
 
 class TransactionPost(MethodView):
@@ -27,20 +27,24 @@ class TransactionPost(MethodView):
         jwt_data = JwTManager().decode(encoded_token=token_schema.token)
         user_id = jwt_data["user_id"]
 
-        data = request.json
-        data["user_id"] = user_id
+        incoming_operations = request.json()
+        for operation in incoming_operations:
+            operation["user_id"] = user_id
 
         try:
-            operation = parse_operation(data)
-        except ValidationError:
-            return {}, 404
+            operations = parse_post_operation_list(incoming_operations=incoming_operations)
+        except Exception as e:
+            logging.error("Error parsing operation: %s", str(e))
+            return {"Error": "Error parsing operation"}, 404
 
-        if operation.type == HardDeleteOperation:
-            if TransactionsPost(operation=operation).apply_operation():
-                return {}, 201
+        transaction_manager = TransactionManager(operations=operations)
+        transaction_results = transaction_manager.execute()
 
-        record_map = TransactionsPost(operation=operation).apply_operation()
-        return_body = record_map.schema.model_dump()
+        # if operation.type == HardDeleteOperation:
+        #     if TransactionsPost(operation=operation).apply_operation():
+        #         return {}, 201
+
+        return_body = format_operation_list_results(operations=transaction_results)
 
         return return_body, 201
 

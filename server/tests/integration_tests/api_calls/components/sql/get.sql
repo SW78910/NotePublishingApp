@@ -167,6 +167,7 @@ VALUES
         }
       }
     }'::jsonb, ARRAY[]::VARCHAR[], FALSE, NULL),
+
     ('block_uuid_2', 1, '{
       "type": "heading_1",
       "properties": {
@@ -176,9 +177,22 @@ VALUES
           "annotations": {"bold": true, "italics": false, "underline": false, "text_size": 32}
         }
       }
-    }'::jsonb, ARRAY[]::VARCHAR[], FALSE, NULL),
-    -- Block 3 deleted
+    }'::jsonb, ARRAY['block_uuid_3']::VARCHAR[], FALSE, NULL),  -- block_uuid_3 added as a child
+
+    -- Block 3 as a new block type 'bulleted_list'
     ('block_uuid_3', 1, '{
+      "type": "bulleted_list",
+      "properties": {
+        "rich_text": {
+          "rich_text_type": "text",
+          "text": {"content": "User 1s Bulleted Item", "link": null},
+          "annotations": {"bold": true, "italics": false, "underline": false, "text_size": 16}
+        }
+      }
+    }'::jsonb, ARRAY[]::VARCHAR[], FALSE, NULL),
+
+    -- Block 4 deleted
+    ('block_uuid_4', 1, '{
       "type": "numbered_list",
       "properties": {
         "rich_text": {
@@ -188,8 +202,9 @@ VALUES
         }
       }
     }'::jsonb, ARRAY[]::VARCHAR[], TRUE, '2024-10-04 12:00:00'),
-    -- Block 4 deleted
-    ('block_uuid_4', 1, '{
+
+    -- Block 5 deleted
+    ('block_uuid_5', 1, '{
       "type": "numbered_list",
       "properties": {
         "rich_text": {
@@ -199,3 +214,4 @@ VALUES
         }
       }
     }'::jsonb, ARRAY[]::VARCHAR[], TRUE, '2024-10-04 12:00:00');
+

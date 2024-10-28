@@ -1,9 +1,11 @@
-from typing import Any, List, Union, Literal, Optional, Tuple
+from typing import Any, List, Union, Literal, Optional, Tuple, Dict
 from pydantic import BaseModel, field_validator, conlist, model_validator
 from enum import Enum
 from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
 from data_layer.schemas.components.models.models import CreateBlockSchema, CreateCardSchema, CreatePageSchema, CreateSpaceSchema, CreateSiteSchema
 from datetime import datetime
+from data_layer.record_map.record_map import RecordMap
+import uuid
 
 
 class OperationVariants(Enum):
@@ -45,8 +47,9 @@ class OperationVariants(Enum):
 
 
 class BaseUpdateOperation(BaseModel):
+    operation_id: str  # operation_id is an uuid created in the frontend - for all post operations
     table: str
-    uuid: str
+    uuid: str  # Uuid created in the frontend - for all operations
     user_id: int
     key: conlist(str, min_length=1)
     value: Any
@@ -113,6 +116,7 @@ class ChildCreateOperation(BaseOperationGeneric):
 
 
 class CreateOperation(BaseOperationGeneric):
+    operation_id: str
     child: ChildCreateOperation
     parent: ListInsertOperation
     type: Literal[OperationVariants.Create]
@@ -179,6 +183,7 @@ class GetDeletedOperation(BaseOperationGeneric):
 
 
 class UndeleteRecursiveOperation(BaseOperationGeneric):
+    operation_id: str
     start_table: str
     uuid: str
     user_id: int
@@ -186,6 +191,7 @@ class UndeleteRecursiveOperation(BaseOperationGeneric):
 
 
 class DeleteRecursiveOperation(BaseOperationGeneric):
+    operation_id: str
     start_table: str
     uuid: str
     user_id: int
@@ -207,32 +213,61 @@ Operations = Union[CreateOperation, SetOperation, ListInsertOperation, ListRemov
                    GetRecursiveOperation, GetDeletedOperation, UndeleteRecursiveOperation, DeleteRecursiveOperation]
 
 
-def parse_operation(data: dict) -> Operations:
-    if data["type"] == OperationVariants.Create.value:
-        data["parent"]["type"] = OperationVariants.instantiate_enum(operation_type=data["parent"]["type"])
-
+def parse_get_operation(data: dict) -> Operations:
     operation_type = data.get('type')
     data["type"] = OperationVariants.instantiate_enum(operation_type=operation_type)
 
-    if operation_type == OperationVariants.Set.value:
-        return SetOperation.model_validate(data)
-    elif operation_type == OperationVariants.ListInsert.value:
-        return ListInsertOperation.model_validate(data)
-    elif operation_type == OperationVariants.ListRemove.value:
-        return ListRemoveOperation.model_validate(data)
-    elif operation_type == OperationVariants.Create.value:
-        return CreateOperation.model_validate(data)
-    elif operation_type == OperationVariants.GetIndividual.value:
+    if operation_type == OperationVariants.GetIndividual.value:
         return GetIndividualOperation.model_validate(data)
     elif operation_type == OperationVariants.GetRecursive.value:
         return GetRecursiveOperation.model_validate(data)
     elif operation_type == OperationVariants.GetDeleted.value:
         return GetDeletedOperation.model_validate(data)
-    elif operation_type == OperationVariants.UndeleteRecursive.value:
-        return UndeleteRecursiveOperation.model_validate(data)
-    elif operation_type == OperationVariants.DeleteRecursive.value:
-        return DeleteRecursiveOperation.model_validate(data)
-    # elif operation_type == OperationVariants.HardDelete.value:
-    #     return HardDeleteOperation.model_validate(data)
     else:
-        raise ValueError(f"Unknown operation type: {operation_type}")
+        raise ValueError(f"Unknown get operation type: {operation_type}")
+
+
+def parse_post_operation_list(incoming_operations: List[dict]) -> List[Operations]:
+    converted_operations = []
+    for operation in incoming_operations:
+        if operation["type"] == OperationVariants.Create.value:
+            operation["parent"]["type"] = OperationVariants.instantiate_enum(operation_type=operation["parent"]["type"])
+
+        operation_type = operation.get('type')
+        operation["type"] = OperationVariants.instantiate_enum(operation_type=operation_type)
+
+        if operation_type == OperationVariants.Set.value:
+            converted_operations.append(SetOperation.model_validate(operation))
+        elif operation_type == OperationVariants.ListInsert.value:
+            converted_operations.append(ListInsertOperation.model_validate(operation))
+        elif operation_type == OperationVariants.ListRemove.value:
+            converted_operations.append(ListRemoveOperation.model_validate(operation))
+        elif operation_type == OperationVariants.Create.value:
+            converted_operations.append(CreateOperation.model_validate(operation))
+        elif operation_type == OperationVariants.UndeleteRecursive.value:
+            converted_operations.append(UndeleteRecursiveOperation.model_validate(operation))
+        elif operation_type == OperationVariants.DeleteRecursive.value:
+            converted_operations.append(DeleteRecursiveOperation.model_validate(operation))
+        # elif operation_type == OperationVariants.HardDelete.value:
+        #     return HardDeleteOperation.model_validate(data)
+        else:
+            raise ValueError(f"Unknown post operation type: {operation_type}")
+
+    return converted_operations
+
+
+def format_operation_list_results(operations: List[Tuple[str, Union[RecordMap, Dict]]]) -> List[Dict]:
+    for i, operation in enumerate(operations):
+        if isinstance(operation[1], RecordMap):
+            operations[i] = (operation[0], operation[1].schema.model_dump(mode="json"))
+
+    return_list = []
+    for operation_uuid, data in operations:
+        json = {operation_uuid: data}
+        return_list.append(json)
+
+    return return_list
+
+
+
+

@@ -3,11 +3,13 @@ from data_layer.record_map.record_map_tree import RecordMapTree
 from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
 from data_layer.models.helper_functions.components.recursive_operations.recursive_operation_type import RecursiveOperationType
 from data_layer.models.helper_functions.components.core_models.base_dal import BaseComponentsDAL
+from sqlalchemy.orm import Session
 
 
 class RecursiveOperations(BaseComponentsDAL):
-    def __init__(self, model: str, operation_type: str, user_id: int, break_point: Optional[ModelType] = None):
-        super().__init__(model=model)
+    def __init__(self, model: str, operation_type: str, user_id: int, break_point: Optional[ModelType] = None,
+                 check_deleted: bool = False, session: Optional[Session] = None) -> None:
+        super().__init__(model=model, session=session)
         self.operation_type: RecursiveOperationType = RecursiveOperationType.instantiate_enum(operation_type=operation_type)
         self.user_id: int = user_id
 
@@ -23,7 +25,10 @@ class RecursiveOperations(BaseComponentsDAL):
                                                              "deleted_at", "deleted_by_parent"]
         self.temp_desired_fields: List[str] = []
 
-        self.core_conditions = [("user_id", self.user_id), ("deleted", False)]
+        if check_deleted is True:
+            self.core_conditions = [("user_id", self.user_id)]
+        elif check_deleted is False:
+            self.core_conditions = [("user_id", self.user_id), ("deleted", False)]
         self.temp_conditions: List[Tuple[str, Any]] = []
 
     def setup_conditions_pre_get_call(self, uuid: str) -> None:
@@ -50,9 +55,7 @@ class RecursiveOperations(BaseComponentsDAL):
 
     def setup_conditions_pre_get_children(self) -> None:
         self.temp_conditions.clear()
-        self.temp_conditions = dict(self.core_conditions)
-        self.temp_conditions.pop("user_id")
-        self.temp_conditions = list(self.temp_conditions.items())
+        self.temp_conditions = [t for t in self.temp_conditions if t[0] != "user_id"]
 
     def setup_desired_fields_pre_get_children(self) -> None:
         if self.operation_type != RecursiveOperationType.GetRecursive:

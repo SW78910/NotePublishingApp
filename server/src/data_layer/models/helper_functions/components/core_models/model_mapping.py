@@ -40,6 +40,20 @@ class ModelType(Enum):
         elif self == ModelType.BLOCK:
             return ModelType.BLOCK
 
+    def get_parent_model(self) -> 'ModelType':
+        if self == ModelType.SITE:
+            raise ValueError("Site has no parent model. This method is reserved for getting the parent"
+                             "of spaces, pages and cards - not sites and blocks.")
+        elif self == ModelType.SPACE:
+            return ModelType.SITE
+        elif self == ModelType.PAGE:
+            return ModelType.SPACE
+        elif self == ModelType.CARD:
+            return ModelType.PAGE
+        elif self == ModelType.BLOCK:
+            raise ValueError("Block has multiple possible parents. This method is reserved for getting the parent"
+                             "of spaces, pages and cards - not sites and blocks.")
+
     def to_str_plural(self) -> str:
         if self == ModelType.SITE:
             return "sites"

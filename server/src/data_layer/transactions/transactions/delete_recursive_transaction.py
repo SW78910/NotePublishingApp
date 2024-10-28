@@ -4,42 +4,48 @@ from data_layer.models.helper_functions.components.core_models.base_dal import B
 from data_layer.models.helper_functions.components.recursive_operations.recursive_operations import RecursiveOperations
 from typing import Any, Union, Dict
 from data_layer.record_map.record_map_tree import RecordMapTree
-from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
+from sqlalchemy.orm import Session
 
 
 class DeleteRecursiveTransaction:
 
-    def __int__(self, operation: DeleteRecursiveOperation, commit: bool):
+    def __init__(self, operation: DeleteRecursiveOperation, session: Session):
         self.operation: DeleteRecursiveOperation = operation
-        self.commit: bool = commit
+        self.session: Session = session
 
-    def recursively_soft_delete(self, record_map_tree: RecordMapTree, recursive_dal: RecursiveOperations,
-                                set_deleted: bool) -> None:
+    @staticmethod
+    def checks_pre_deletion(record_map: RecordMap) -> bool:
+        if record_map.schema.deleted is True and record_map.schema.deleted_by_parent is True:
+            raise ValueError(f"Record Map - {record_map} in tree is already deleted and not in a separate operation.")
+        if record_map.schema.deleted is True and record_map.schema.deleted_by_parent is False:
+            return True
+        return False
+
+    def recursively_soft_delete(self, record_map_tree: RecordMapTree, recursive_dal: RecursiveOperations) -> None:
         for child in record_map_tree.children:
-            child.record_map.schema.deleted = set_deleted
-            if recursive_dal.update_from_record_map(record_map=child.record_map, commit=False, return_get=False):
-                self.recursively_soft_delete(record_map_tree=child, recursive_dal=recursive_dal, set_deleted=set_deleted)
+            if self.checks_pre_deletion(record_map=child.record_map) is True:
+                continue
 
-    def apply_delete_recursive_operation(self) -> Dict:
+            child.record_map.schema.deleted = True
+            child.record_map.schema.deleted_at = self.operation.deletion_time
+            child.record_map.schema.deleted_by_parent = True
 
+            if recursive_dal.update_from_record_map(record_map=child.record_map, return_get=False):
+                self.recursively_soft_delete(record_map_tree=child, recursive_dal=recursive_dal)
 
+    def apply_delete_recursive_operation(self) -> bool:
+        recursive_operations = RecursiveOperations(model=self.operation.start_point,
+                                                   operation_type=self.operation.type.value,
+                                                   user_id=self.operation.user_id,
+                                                   check_deleted=True,
+                                                   session=self.session)
+        rmt = recursive_operations.recursively_build_tree(uuid=self.operation.uuid)
 
-        set_deleted = operation.value
-        conditions = []
-        if set_deleted is True:
-            conditions = [("deleted", False)]
-        elif set_deleted is False:
-            conditions = [("deleted", True)]
+        self.checks_pre_deletion(record_map=rmt.record_map)
+        rmt.record_map.schema.deleted = True
+        rmt.record_map.schema.delete_at = self.operation.deletion_time
+        recursive_operations.update_from_record_map(record_map=rmt.record_map, return_get=False)
 
-        recursive_operations = RecursiveOperations(model=operation.start_point,
-                                                   operation_type=operation.type.value,
-                                                   user_id=operation.user_id,
-                                                   conditions=conditions)
-        rmt = recursive_operations.recursively_build_tree(uuid=operation.uuid)
-        rmt.record_map.schema.deleted = set_deleted
-        recursive_operations.update_from_record_map(record_map=rmt.record_map, commit=False, return_get=False)
+        self.recursively_soft_delete(record_map_tree=rmt, recursive_dal=recursive_operations)
 
-        self.recursively_soft_delete(record_map_tree=rmt, recursive_dal=recursive_operations, set_deleted=set_deleted)
-        recursive_operations.commit_or_rollback()
-
-        return rmt.traverse_to_dict_and_update_deleted(deleted_update=set_deleted)
+        return True

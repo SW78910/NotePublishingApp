@@ -11,7 +11,7 @@ class SpacePageCardProperties(BaseModel):
 
 
 class TitleProperty(SpacePageCardProperties):
-    rich_text: RichTextObject
+    title: RichTextObject
 
     @model_validator(mode="before")
     def set_title_constraints(cls, values):

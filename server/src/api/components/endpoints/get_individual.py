@@ -3,11 +3,12 @@ from flask.views import MethodView, request
 from pydantic import ValidationError
 import logging
 
-from data_layer.transactions.operations import parse_operation
+from data_layer.transactions.operations import parse_get_operation
 from api.global_schemas.token_headers_schema import TokenHeadersSchema
 from api.errors.error_handling import handle_server_errors
 from auth.users.jwt_manager import JwTManager
 from data_layer.models.helper_functions.components.core_models.base_dal import BaseComponentsDAL
+from data_layer.transactions.operations import GetIndividualOperation
 
 
 class GetIndividual(MethodView):
@@ -30,10 +31,12 @@ class GetIndividual(MethodView):
         data["user_id"] = user_id
 
         try:
-            operation = parse_operation(data)
+            operation = parse_get_operation(data)
         except Exception as e:
             logging.error("Error parsing operation: %s", str(e))
             return {"Error": "Error parsing operation"}, 404
+        if not isinstance(operation, GetIndividualOperation):
+            return {"Error": "Incoming data not of get_deleted operation type"}, 404
 
         db = BaseComponentsDAL(model=operation.table)
         if operation.conditions is None:

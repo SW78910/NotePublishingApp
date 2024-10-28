@@ -1,15 +1,16 @@
 from data_layer.transactions.operations import SetOperation
 from data_layer.record_map.record_map import RecordMap
 from data_layer.models.helper_functions.components.core_models.base_dal import BaseComponentsDAL
+from sqlalchemy.orm import Session
 from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
 from typing import Any, Union
 
 
 class SetTransaction:
 
-    def __init__(self, operation: SetOperation, commit: bool):
+    def __init__(self, operation: SetOperation, session: Session):
         self.operation: SetOperation = operation
-        self.commit: bool = commit
+        self.session: Session = session
 
     def traverse_nested_structures(self, current_data: dict[Any, Any]) -> Union[dict, list]:
         """
@@ -28,7 +29,7 @@ class SetTransaction:
         It also handles cases where the list is nested within a combination of dictionaries and lists.
         """
         desired_fields = ["user_id", "uuid", self.operation.key[0]]
-        db = BaseComponentsDAL(model=self.operation.table)
+        db = BaseComponentsDAL(model=self.operation.table, session=self.session)
         conditions = [("user_id", self.operation.user_id), ("uuid", self.operation.uuid)]
         original = db.get_desired_fields_by_user_id_and_uuid(conditions=conditions, desired_fields=desired_fields)
 
@@ -51,4 +52,4 @@ class SetTransaction:
         setattr(original.schema, parent_key, original_data[parent_key])
 
         # Update the database
-        return db.update_from_record_map(record_map=original, commit=self.commit)
+        return db.update_from_record_map(record_map=original)
