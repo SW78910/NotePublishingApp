@@ -1,5 +1,5 @@
 """This is the base dal from which all my other models inherit."""
-from sqlalchemy.orm import Session, load_only
+from sqlalchemy.orm import Session, load_only, joinedload, aliased
 from sqlalchemy import update, and_, func
 from typing import List, Optional, Union, Tuple, Any
 from data_layer.record_map.record_map import RecordMap
@@ -85,6 +85,49 @@ class BaseComponentsDAL(QueryMixin):
             for child in children
         ]
         return return_record_maps
+
+    def get_trash(self, user_id: int) -> List[Tuple[str, RecordMap]]:
+        """
+        Retrieves deleted items where the parent is not deleted for a given model, for a given user.
+        """
+        # Checks
+        if self.model == ModelType.SITE or self.model == ModelType.BLOCK:
+            raise ValueError(f"The get_trash method isn't allowed on {self.model}.")
+
+        # Define conditions for the current model
+        conditions = {
+            'deleted': True,
+            'deleted_by_parent': False,
+            'user_id': user_id
+        }
+
+        # Start building the query
+        query = self.session.query(self.model.value).filter_by(**conditions)
+
+        # Execute the query
+        instances = query.all()
+
+        # Create return list
+        return_list = []
+        for instance in instances:
+            parent_model = self.model.get_parent_model()
+
+            if parent_model != ModelType.SITE and instance.parent.deleted:
+                continue
+
+            if parent_model == ModelType.SITE:
+                parent_title = instance.parent.properties['title']['rich_text']['text']['content']
+            else:
+                parent_title = instance.parent.properties['title']['rich_text']['text']['content']
+
+            record_map = RecordMap.from_model_instance(
+                model=self.model,
+                instance=instance,
+                operation_type="get"
+            )
+            return_list.append((parent_title, record_map))
+
+        return return_list
 
     def update_from_record_map(self, record_map: RecordMap, return_get: bool = True) -> Union[bool, RecordMap]:
         record_map.check_schema_presence(schema_type="update")

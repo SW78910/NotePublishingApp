@@ -48,5 +48,3 @@ class GetIndividual(MethodView):
         return_body = record_map.schema.model_dump(mode="json")
 
         return return_body, 200
-
-

@@ -52,80 +52,88 @@ expected_site_1 = {
   "uuid": "site_uuid_1"
 }
 
-expected_space_4 = {
+expected_space_3 = {
   "children": [
-    "page_uuid_5"
+    "page_uuid_4"
   ],
   "deleted": False,
   "deleted_at": None,
+  "deleted_by_parent": False,
+  "parent_uuid": "site_uuid_2",
   "properties": {
-    "rich_text": {
-      "annotations": {
-        "bold": False,
-        "italics": False,
-        "text_size": 24,
-        "underline": True
-      },
-      "rich_text_type": "text",
-      "text": {
-        "content": "User 2s Space",
-        "link": None
+    "title": {
+      "rich_text": {
+        "annotations": {
+          "bold": False,
+          "italics": False,
+          "text_size": 24,
+          "underline": True
+        },
+        "rich_text_type": "text",
+        "text": {
+          "content": "User 2s Space",
+          "link": None
+        }
       }
     }
   },
-  "sub_url": "space4",
   "user_id": 2,
-  "uuid": "space_uuid_4"
+  "uuid": "space_uuid_3"
 }
 
-expected_page_5 = {
+expected_page_4 = {
   "children": [],
   "deleted": False,
   "deleted_at": None,
+  "deleted_by_parent": False,
+  "parent_uuid": "space_uuid_3",
   "properties": {
-    "rich_text": {
-      "annotations": {
-        "bold": True,
-        "italics": False,
-        "text_size": 20,
-        "underline": True
-      },
-      "rich_text_type": "text",
-      "text": {
-        "content": "User 2s Page 1",
-        "link": None
+    "title": {
+      "rich_text": {
+        "annotations": {
+          "bold": True,
+          "italics": False,
+          "text_size": 20,
+          "underline": True
+        },
+        "rich_text_type": "text",
+        "text": {
+          "content": "User 2s Page 1",
+          "link": None
+        }
       }
     }
   },
-  "sub_url": "page5",
   "user_id": 2,
-  "uuid": "page_uuid_5"
+  "uuid": "page_uuid_4"
 }
 
 expected_card_3 = {
   "children": [
-    "block_uuid_3",
     "block_uuid_4"
   ],
   "deleted": True,
-  "deleted_at": "2024-10-04T12:00:00Z",
+  "deleted_at": "2024-10-01T12:00:00Z",
+  "deleted_by_parent": False,
   "height": 400,
+  "parent_uuid": "page_uuid_2",
   "properties": {
-    "rich_text": {
-      "annotations": {
-        "bold": False,
-        "italics": True,
-        "text_size": 18,
-        "underline": False
-      },
-      "rich_text_type": "text",
-      "text": {
-        "content": "User 1s Card 3",
-        "link": None
+    "title": {
+      "rich_text": {
+        "annotations": {
+          "bold": False,
+          "italics": True,
+          "text_size": 18,
+          "underline": False
+        },
+        "rich_text_type": "text",
+        "text": {
+          "content": "User 1s Deleted Card 3",
+          "link": None
+        }
       }
     }
   },
-  "sub_url": "card3",
   "user_id": 1,
   "uuid": "card_uuid_3",
   "width": 500,
@@ -137,6 +145,9 @@ expected_block_1 = {
   "children": [],
   "deleted": False,
   "deleted_at": None,
+  "deleted_by_parent": False,
+  "parent_block_uuid": None,
+  "parent_card_uuid": "card_uuid_1",
   "properties": {
     "properties": {
       "rich_text": {
@@ -158,6 +169,7 @@ expected_block_1 = {
   "user_id": 1,
   "uuid": "block_uuid_1"
 }
+
 
 
 class TestGetIndividual(TestCase):
@@ -198,25 +210,25 @@ class TestGetIndividual(TestCase):
         # Get the user id from the token
         payload = {
             "table": "space",
-            "uuid": "space_uuid_4",
+            "uuid": "space_uuid_3",
             "type": "get_individual"
         }
 
         response = self.api_call(user_id=2, payload=payload)
-        self.assertEqual(response.json(), expected_space_4)
+        self.assertEqual(response.json(), expected_space_3)
         self.assertEqual(response.status_code, 200)
 
     def test_get_individual_page_with_conditions(self):
         # Get the user id from the token
         payload = {
             "table": "page",
-            "uuid": "page_uuid_5",
+            "uuid": "page_uuid_4",
             "type": "get_individual",
-            "conditions": [("deleted", False), ("sub_url", "page5")]
+            "conditions": [("deleted", False), ("parent_uuid", "space_uuid_3")]
         }
 
         response = self.api_call(user_id=2, payload=payload)
-        self.assertEqual(response.json(), expected_page_5)
+        self.assertEqual(response.json(), expected_page_4)
         self.assertEqual(response.status_code, 200)
 
     def test_get_individual_card_with_conditions(self):
@@ -225,14 +237,14 @@ class TestGetIndividual(TestCase):
             "table": "card",
             "uuid": "card_uuid_3",
             "type": "get_individual",
-            "conditions": [("deleted", True), ("height", 400)]
+            "conditions": [("deleted", True), ("deleted_by_parent", False), ("height", 400)]
         }
 
         response = self.api_call(user_id=1, payload=payload)
         self.assertEqual(response.json(), expected_card_3)
         self.assertEqual(response.status_code, 200)
 
-    def test_get_individual_block_with_conditions(self):
+    def test_get_individual_block(self):
         # Get the user id from the token
         payload = {
             "table": "block",

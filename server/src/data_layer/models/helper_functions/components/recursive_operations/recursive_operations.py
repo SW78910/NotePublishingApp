@@ -32,41 +32,48 @@ class RecursiveOperations(BaseComponentsDAL):
         self.temp_conditions: List[Tuple[str, Any]] = []
 
     def setup_conditions_pre_get_call(self, uuid: str) -> None:
-        self.temp_conditions.clear()
-        self.temp_conditions = self.core_conditions.copy()
-
         if self.model == ModelType.SITE:
-            self.temp_conditions = [t for t in self.temp_conditions if t[0] != "deleted"]
+            self.temp_conditions = [t for t in self.core_conditions if t[0] != "deleted"]
+        else:
+            self.temp_conditions = self.core_conditions.copy()
         self.temp_conditions.append(("uuid", uuid))
 
     def setup_desired_fields_pre_get_call(self) -> None:
         if self.operation_type != RecursiveOperationType.GetRecursive:
             self.temp_desired_fields.clear()
             self.temp_desired_fields = self.core_desired_fields.copy()
+
             if self.model == ModelType.SITE:
                 self.temp_desired_fields.remove("parent_uuid")
                 self.temp_desired_fields.remove("deleted")
                 self.temp_desired_fields.remove("deleted_at")
                 self.temp_desired_fields.remove("deleted_by_parent")
+
             if self.model == ModelType.BLOCK:
                 self.temp_desired_fields.remove("parent_uuid")
                 self.temp_desired_fields.append("parent_block_uuid")
                 self.temp_desired_fields.append("parent_card_uuid")
+
         elif self.operation_type == RecursiveOperationType.GetRecursive:
             self.temp_desired_fields = None
 
     def setup_conditions_pre_get_children(self) -> None:
-        self.temp_conditions.clear()
-        self.temp_conditions = [t for t in self.temp_conditions if t[0] != "user_id"]
+        self.temp_conditions = [t for t in self.core_conditions if t[0] != "user_id"]
+
+        if len(self.temp_conditions) == 0:
+            self.temp_conditions = None
 
     def setup_desired_fields_pre_get_children(self) -> None:
         if self.operation_type != RecursiveOperationType.GetRecursive:
             self.temp_desired_fields.clear()
             self.temp_desired_fields = self.core_desired_fields.copy()
+
             if self.model == ModelType.BLOCK or self.model == ModelType.CARD:
                 self.temp_desired_fields.remove("parent_uuid")
                 self.temp_desired_fields.append("parent_block_uuid")
                 self.temp_desired_fields.append("parent_card_uuid")
+        elif self.operation_type == RecursiveOperationType.GetRecursive:
+            self.temp_desired_fields = None
 
     def get_root_node(self, uuid: str) -> RecordMapTree:
         self.setup_conditions_pre_get_call(uuid=uuid)

@@ -113,7 +113,7 @@ VALUES
       "title": {
         "rich_text": {
           "rich_text_type": "text",
-          "text": {"content": "User 2s Page 1", "link": null},
+          "text": {"content": "User 2s Page", "link": null},
           "annotations": {"bold": true, "italics": false, "underline": true, "text_size": 20}
         }
       }
@@ -161,7 +161,7 @@ VALUES
         }
       }
     }'::jsonb, 400, 300, 0, 0, TRUE, '2024-10-03 12:00:00', TRUE),
-    ('card_uuid_5', 1, 'page_uuid_4', ARRAY['block_uuid_5'], '{
+    ('card_uuid_5', 1, 'page_uuid_3', ARRAY['block_uuid_5'], '{
       "title": {
         "rich_text": {
           "rich_text_type": "text",

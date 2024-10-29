@@ -28,7 +28,7 @@ class RecordMapTree:
 
         # Define the key as <model>_uuid
         node_type = self.record_map.model.to_str()
-        node_key = f"{node_type}_{self.record_map.schema.uuid}"  # e.g., "site_uuid" or "page_uuid"
+        node_key = f"{node_type} - {self.record_map.schema.uuid}"  # e.g., "site_uuid" or "page_uuid"
 
         # Serialize the current node's data and add it to the flat dictionary
         node_data = self.record_map.schema.model_dump(mode="json")
@@ -41,35 +41,35 @@ class RecordMapTree:
 
         return flat_dict
 
-    def traverse_to_nested_dict(self) -> Dict:
-        """
-        Traverse the RecordMapTree starting from the root node and return a nested dictionary
-        with the structure where the root node is singular and subsequent nodes are nested under
-        plural keys.
-        """
-        self.record_map.check_schema_presence(schema_type="get")
-
-        # Get the singular name of the current node
-        node_type = self.record_map.model.to_str()
-
-        # Serialize the current node's data
-        node_data = self.record_map.schema.model_dump(mode="json")
-
-        # Get the child model (e.g., from site to space, from space to page)
-        child_model = self.record_map.model.get_child_model()
-
-        if self.children:
-            # Use plural key for child nodes
-            children_key = child_model.to_str_plural()
-            # Recursively traverse children
-            children_list = []
-            for child in self.children:
-                child_dict = child.traverse_to_dict()
-                # Extract child data from the returned dict
-                child_data = child_dict[child.record_map.model.to_str()]
-                children_list.append(child_data)
-            # Assign children to the current node's data under the plural key
-            node_data[children_key] = children_list
-
-        # Return the node data wrapped under the singular node key
-        return {node_type: node_data}
+    # def traverse_to_nested_dict(self) -> Dict:
+    #     """
+    #     Traverse the RecordMapTree starting from the root node and return a nested dictionary
+    #     with the structure where the root node is singular and subsequent nodes are nested under
+    #     plural keys.
+    #     """
+    #     self.record_map.check_schema_presence(schema_type="get")
+    #
+    #     # Get the singular name of the current node
+    #     node_type = self.record_map.model.to_str()
+    #
+    #     # Serialize the current node's data
+    #     node_data = self.record_map.schema.model_dump(mode="json")
+    #
+    #     # Get the child model (e.g., from site to space, from space to page)
+    #     child_model = self.record_map.model.get_child_model()
+    #
+    #     if self.children:
+    #         # Use plural key for child nodes
+    #         children_key = child_model.to_str_plural()
+    #         # Recursively traverse children
+    #         children_list = []
+    #         for child in self.children:
+    #             child_dict = child.traverse_to_dict()
+    #             # Extract child data from the returned dict
+    #             child_data = child_dict[child.record_map.model.to_str()]
+    #             children_list.append(child_data)
+    #         # Assign children to the current node's data under the plural key
+    #         node_data[children_key] = children_list
+    #
+    #     # Return the node data wrapped under the singular node key
+    #     return {node_type: node_data}
