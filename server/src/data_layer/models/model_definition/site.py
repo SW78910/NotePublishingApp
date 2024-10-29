@@ -17,6 +17,7 @@ class Site(dal.BASE):
     properties = mapped_column(JSONB)
 
     user = relationship("User", back_populates="site", single_parent=True)
+    children_rel = relationship("Space", back_populates="parent", cascade="all, delete-orphan")
 
     __table_args__ = (
         Index('ix_site_uuid', 'uuid'),

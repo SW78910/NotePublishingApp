@@ -14,13 +14,13 @@ class Space(dal.BASE):
     children = mapped_column(ARRAY(String))
     parent_uuid = mapped_column(String, ForeignKey('site.uuid'))
     properties = mapped_column(JSONB)
-    sub_url = mapped_column(String)
     deleted = mapped_column(Boolean, default=False)
     deleted_at = mapped_column(DateTime(timezone=True), nullable=True, default=None)
     deleted_by_parent = mapped_column(Boolean, default=False)
 
     user = relationship("User", back_populates="spaces", single_parent=True)
-    parent = relationship("Site", foreign_keys=[parent_uuid], back_populates="spaces")
+    parent = relationship("Site", foreign_keys=[parent_uuid], back_populates="children_rel")
+    children_rel = relationship("Page", back_populates="parent", cascade="all, delete-orphan")
 
     __table_args__ = (
         Index('ix_space_uuid', 'uuid'),

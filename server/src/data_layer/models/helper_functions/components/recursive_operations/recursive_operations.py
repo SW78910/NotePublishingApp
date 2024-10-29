@@ -52,6 +52,8 @@ class RecursiveOperations(BaseComponentsDAL):
                 self.temp_desired_fields.remove("parent_uuid")
                 self.temp_desired_fields.append("parent_block_uuid")
                 self.temp_desired_fields.append("parent_card_uuid")
+        elif self.operation_type == RecursiveOperationType.GetRecursive:
+            self.temp_desired_fields = None
 
     def setup_conditions_pre_get_children(self) -> None:
         self.temp_conditions.clear()
@@ -75,7 +77,6 @@ class RecursiveOperations(BaseComponentsDAL):
         else:
             root_record_map = self.get_desired_fields_by_user_id_and_uuid(conditions=self.temp_conditions, recursive=True,
                                                                           desired_fields=self.temp_desired_fields)
-
         self.setup_conditions_pre_get_children()
         self.setup_desired_fields_pre_get_children()
         rmt_children = self.get_children(user_id=self.user_id, child_uuids=root_record_map.schema.children,

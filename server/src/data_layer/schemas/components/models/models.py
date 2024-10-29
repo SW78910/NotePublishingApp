@@ -1,7 +1,7 @@
 from typing import List, Optional
 from pydantic import BaseModel, model_validator
 from data_layer.schemas.components.properties.block import BlockProperties
-from data_layer.schemas.components.properties.space_page_card import TitleProperty
+from data_layer.schemas.components.properties.space_page_card import SpaceProperties, PageProperties, CardProperties
 from data_layer.schemas.components.properties.site_properties import SiteProperties
 from datetime import datetime
 import uuid
@@ -92,12 +92,11 @@ class CreateCardSchema(BaseModelSchema):
     user_id: int
     parent_uuid: str
     children: List[str]
-    properties: TitleProperty
+    properties: CardProperties
     width: int
     height: int
     x_position: int
     y_position: int
-    sub_url: str
     deleted: bool = False
     deleted_at: Optional[datetime] = None
     deleted_by_parent: bool = False
@@ -119,12 +118,11 @@ class UpdateCardSchema(BaseModelSchema):
     user_id: int
     parent_uuid: Optional[str] = None
     children: Optional[List[str]] = None
-    properties: Optional[TitleProperty] = None
+    properties: Optional[CardProperties] = None
     width: Optional[int] = None
     height: Optional[int] = None
     x_position: Optional[int] = None
     y_position: Optional[int] = None
-    sub_url: Optional[str] = None
     deleted: Optional[bool] = None
     deleted_at: Optional[datetime] = None
     deleted_by_parent: Optional[bool] = None
@@ -151,12 +149,11 @@ class GetCardSchema(BaseModelSchema):
     user_id: int
     parent_uuid: str
     children: List[str]
-    properties: TitleProperty
+    properties: CardProperties
     width: int
     height: int
     x_position: int
     y_position: int
-    sub_url: str
     deleted: bool
     deleted_at: Optional[datetime]
     deleted_by_parent: bool
@@ -167,8 +164,7 @@ class CreatePageSchema(BaseModelSchema):
     user_id: int
     parent_uuid: str
     children: List[str]
-    properties: TitleProperty
-    sub_url: str
+    properties: PageProperties
     deleted: bool = False
     deleted_at: Optional[datetime] = None
     deleted_by_parent: bool = False
@@ -190,8 +186,7 @@ class UpdatePageSchema(BaseModelSchema):
     user_id: int
     parent_uuid: Optional[str] = None
     children: Optional[List[str]] = None
-    properties: Optional[TitleProperty] = None
-    sub_url: Optional[str] = None
+    properties: Optional[PageProperties] = None
     deleted: Optional[bool] = None
     deleted_at: Optional[datetime] = None
     deleted_by_parent: Optional[bool] = None
@@ -218,8 +213,7 @@ class GetPageSchema(BaseModelSchema):
     user_id: int
     parent_uuid: str
     children: List[str]
-    properties: TitleProperty
-    sub_url: str
+    properties: PageProperties
     deleted: bool
     deleted_at: Optional[datetime]
     deleted_by_parent: bool
@@ -230,8 +224,7 @@ class CreateSpaceSchema(BaseModelSchema):
     user_id: int
     parent_uuid: str
     children: List[str]
-    properties: TitleProperty
-    sub_url: str
+    properties: SpaceProperties
     deleted: bool = False
     deleted_at: Optional[datetime] = None
     deleted_by_parent: bool = False
@@ -253,8 +246,7 @@ class UpdateSpaceSchema(BaseModelSchema):
     user_id: int
     parent_uuid: Optional[str] = None
     children: Optional[List[str]] = None
-    properties: Optional[TitleProperty] = None
-    sub_url: Optional[str] = None
+    properties: Optional[SpaceProperties] = None
     deleted: Optional[bool] = None
     deleted_at: Optional[datetime] = None
     deleted_by_parent: Optional[bool] = None
@@ -281,8 +273,7 @@ class GetSpaceSchema(BaseModelSchema):
     user_id: int
     parent_uuid: str
     children: List[str]
-    properties: TitleProperty
-    sub_url: str
+    properties: SpaceProperties
     deleted: bool
     deleted_at: Optional[datetime]
     deleted_by_parent: bool

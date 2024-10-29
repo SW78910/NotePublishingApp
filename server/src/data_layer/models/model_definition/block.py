@@ -25,8 +25,9 @@ class Block(dal.BASE):
     # Relationships
     user = relationship("User", back_populates="blocks", single_parent=True)
     parent_block = relationship("Block", foreign_keys=[parent_block_uuid], remote_side="Block.uuid",
-                                back_populates="children_blocks", viewonly=True)
-    parent_card = relationship("Card", foreign_keys=[parent_card_uuid], back_populates="children_blocks", viewonly=True)
+                                back_populates="children_rel")
+    parent_card = relationship("Card", foreign_keys=[parent_card_uuid], back_populates="children_rel")
+    children_rel = relationship("Block", back_populates="parent_block", cascade="all, delete-orphan")
 
     # Constraint to ensure only one parent field is set
     __table_args__ = (

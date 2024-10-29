@@ -55,13 +55,13 @@ class GetDeleted(MethodView):
             conditions = [("uuid", item_record_map.schema.parent_uuid), ("user_id", user_id)]
             parent_record_map = db.get_one_by_conditions(conditions=conditions)
 
-            # No we remove any items with a deleted parent from the trash list - meaning when we have separate deletion
+            # Now we remove any items with a deleted parent from the trash list - meaning when we have separate deletion
             # transactions in the same hierarchy only the highest level one is shown in the trash
             if not parent_record_map.schema.deleted:
                 if parent_model == ModelType.SITE:
                     parent_title = parent_record_map.schema.properties.title.rich_text.text.content
                 else:
-                    parent_title = parent_record_map.schema.properties.title.text.content
+                    parent_title = parent_record_map.schema.properties.rich_text.text.content
                 filtered_trash_items.append({"parent_title": parent_title,
                                              "trash_item": item_record_map.schema.model_dump(mode="json")})
 
