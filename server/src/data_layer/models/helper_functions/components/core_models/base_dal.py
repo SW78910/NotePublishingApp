@@ -26,9 +26,9 @@ class BaseComponentsDAL(QueryMixin):
                                                       ("uuid", record_map.schema.uuid)]):
                 raise ValueError("Can't create site - can only have one site per user.")
 
-        instance = self.model.value(**record_map.schema.model_dump())
+        instance = self.model.value(**record_map.schema.model_dump(mode="json"))
         self.session.add(instance)
-        return RecordMap.from_model_instance(self.model, instance, operation_type="create")
+        return RecordMap.from_model_instance(self.model, instance, operation_type="get")
 
     def get_one_by_conditions(self, conditions: List[Tuple[str, Any]]) -> RecordMap:
         conditions = self.check_core_get_conditions(conditions=conditions, model_type=self.model)
@@ -131,12 +131,12 @@ class BaseComponentsDAL(QueryMixin):
 
     def update_from_record_map(self, record_map: RecordMap, return_get: bool = True) -> Union[bool, RecordMap]:
         record_map.check_schema_presence(schema_type="update")
-        update_dict = record_map.schema.model_dump(exclude={'uuid', 'uuid'}, exclude_none=True)
+        update_dict = record_map.schema.model_dump(exclude={'user_id', 'uuid'}, exclude_none=True)
 
         result = self.session.execute(
             update(self.model.value)
             .where(and_(self.model.value.uuid == record_map.schema.uuid,
-                        self.model.value.user == record_map.schema.user_id))
+                        self.model.value.user_id == record_map.schema.user_id))
             .values(**update_dict)
         )
 

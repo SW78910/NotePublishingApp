@@ -27,12 +27,10 @@ class TransactionPost(MethodView):
         jwt_data = JwTManager().decode(encoded_token=token_schema.token)
         user_id = jwt_data["user_id"]
 
-        incoming_operations = request.json()
-        for operation in incoming_operations:
-            operation["user_id"] = user_id
+        incoming_operations = request.json
 
         try:
-            operations = parse_post_operation_list(incoming_operations=incoming_operations)
+            operations = parse_post_operation_list(incoming_operations=incoming_operations, user_id=user_id)
         except Exception as e:
             logging.error("Error parsing operation: %s", str(e))
             return {"Error": "Error parsing operation"}, 404

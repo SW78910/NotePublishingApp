@@ -16,13 +16,22 @@ class RecordMap:
 
     def __init__(self, model: ModelType):
         self.model: ModelType = model
-        self.parent_schema_class: ModelSchemaMapping = ModelSchemaMapping.instantiate_enum(model_type=self.model.to_str())
+        self.schema_class: ModelSchemaMapping = ModelSchemaMapping.instantiate_enum(model_type=self.model.to_str())
         self.schema: Optional[Schemas] = None
 
-    def populate(self, data: Dict[str, Any], operation_type: str) -> None:
+    # def populate_from_dict(self, data: Dict[str, Any], operation_type: str) -> None:
+    #     model_operation_type = ModelOperationType.instantiate_enum(operation_type=operation_type)
+    #     schema_class = self.schema_class.value.return_schema(operation_type=model_operation_type)
+    #     self.schema = schema_class.model_validate(data)
+
+    def populate_from_schema(self, schema: Schemas, operation_type: str) -> None:
         model_operation_type = ModelOperationType.instantiate_enum(operation_type=operation_type)
-        schema_class = self.parent_schema_class.value.return_schema(operation_type=model_operation_type)
-        self.schema = schema_class.model_validate(data)
+        schema_class = self.schema_class.value.return_schema(operation_type=model_operation_type)
+        if schema_class.value == type(schema):
+            self.schema = schema
+        else:
+            raise ValueError(f"Rmap schema class - {schema_class.value} doesn't match incoming "
+                             f"schema class - {type(schema)}")
 
     def check_schema_presence(self, schema_type: str) -> None:
         if self.schema is None:
@@ -44,7 +53,7 @@ class RecordMap:
     def from_model_instance(cls, model: ModelType, instance: dal.BASE, operation_type: str) -> 'RecordMap':
         record_map = cls(model=model)
         model_operation_type = ModelOperationType.instantiate_enum(operation_type=operation_type)
-        schema_class = record_map.parent_schema_class.value.return_schema(operation_type=model_operation_type)
+        schema_class = record_map.schema_class.value.return_schema(operation_type=model_operation_type)
         record_map.schema = schema_class.value.model_validate(instance)
         return record_map
 

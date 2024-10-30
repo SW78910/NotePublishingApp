@@ -1,8 +1,9 @@
 from typing import Any, List, Union, Literal, Optional, Tuple, Dict
-from pydantic import BaseModel, field_validator, conlist, model_validator
+from pydantic import BaseModel, field_validator, conlist, model_validator, ValidationInfo
 from enum import Enum
 from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
-from data_layer.schemas.components.models.models import CreateBlockSchema, CreateCardSchema, CreatePageSchema, CreateSpaceSchema, CreateSiteSchema
+from data_layer.schemas.components.models.models import CreateBlockSchema, CreateCardSchema, CreatePageSchema, \
+    CreateSpaceSchema, CreateSiteSchema
 from datetime import datetime
 from data_layer.record_map.record_map import RecordMap
 import uuid
@@ -63,13 +64,28 @@ class BaseUpdateOperation(BaseModel):
             raise ValueError("The first element of 'key' cannot be 'deleted' or 'deleted_at'")
         return v
 
+    @model_validator(mode='before')
+    def set_user_id(cls, data: Dict[str, Any], info: ValidationInfo):
+        context = info.context
+        user_id = context.get("user_id")
+
+        if not user_id:
+            raise ValueError("No user id found within validation context on update operation.")
+
+        if "user_id" not in data:
+            data["user_id"] = user_id
+        else:
+            raise ValueError("User ID should be set in the update operation validation, not before.")
+
+        return data
+
 
 class SetOperation(BaseUpdateOperation):
     type: Literal[OperationVariants.Set]
 
 
 class ListInsertOperation(BaseUpdateOperation):
-    where: Union[Literal["prepend", "append"]]
+    where: Union[Literal["prepend", "append"], Dict[Literal["before", "after"], str]]
     type: Literal[OperationVariants.ListInsert]
 
 
@@ -92,9 +108,11 @@ class ChildCreateOperation(BaseOperationGeneric):
             "block": CreateBlockSchema,
             "card": CreateCardSchema,
             "page": CreatePageSchema,
-            "space": CreateSpaceSchema,
-            "site": CreateSiteSchema,
+            "space": CreateSpaceSchema
         }
+
+        if self.table == "site":
+            raise ValueError(f"Can't create site through the create operation.")
 
         schema_class = table_schema_mapping.get(self.table)
         if not schema_class:
@@ -123,9 +141,55 @@ class CreateOperation(BaseOperationGeneric):
 
     @field_validator('parent')
     def validate_parent_key(cls, v):
-        if not v.key or v.key[0] != "children":
+        if not v.key or v.key != ["children"]:
             raise ValueError("The first element of 'key' in parent ListInsertOperation must be 'children'")
         return v
+
+    @model_validator(mode='before')
+    def set_nested_operation_ids_and_user_ids(cls, data: Dict[str, Any], info: ValidationInfo):
+        # Set User IDs
+        context = info.context
+        user_id = context.get("user_id")
+
+        if not user_id:
+            raise ValueError("No user id found within validation context on create operation.")
+
+        if "user_id" not in data["child"]["child"]:
+            data["child"]["child"]["user_id"] = user_id
+        else:
+            raise ValueError("Child user id should be set in operation validation, not before.")
+
+        # Set Operation IDs
+        operation_id = data.get('operation_id')
+        parent_op = data.get('parent')
+
+        if parent_op:
+            parent_op["operation_id"] = operation_id
+        return data
+
+    @model_validator(mode='after')
+    def validate_operation_concurrency(self):
+        if self.child.child.user_id != self.parent.user_id:
+            raise ValueError(f"user_id - {self.child.child.user_id} for the child and user id - {self.parent.user_id} "
+                             f"for the parent within the CreateOperation updates doesn't match.")
+        elif self.child.child.parent_uuid != self.parent.uuid:
+            raise ValueError(f"The parent uuid of the created object - {self.child.child.parent_uuid} doesn't match "
+                             f"the uuid of the parent that we're updating the children field on - {self.parent.uuid}.")
+        elif self.child.child.uuid != self.parent.value:
+            raise ValueError(f"The value to be inserted into the parent's children field - {self.child.child.uuid} "
+                             f"doesn't equal the uuid of the child - {self.parent.value}.")
+
+        child_model = ModelType.instantiate_enum(table_type=self.child.table)
+        if child_model == ModelType.BLOCK:
+            if ModelType.instantiate_enum(table_type=self.parent.table) not in child_model.get_parent_model():
+                raise ValueError(f"Child Model - {self.child.table} isn't the correct child of "
+                                 f"Parent Model - {self.parent.table}")
+        else:
+            if child_model.get_parent_model() != ModelType.instantiate_enum(table_type=self.parent.table):
+                raise ValueError(f"Child Model - {self.child.table} isn't the correct child of "
+                                 f"Parent Model - {self.parent.table}")
+
+        return self
 
 
 class GetIndividualOperation(BaseOperationGeneric):
@@ -189,6 +253,21 @@ class UndeleteRecursiveOperation(BaseOperationGeneric):
     user_id: int
     type: Literal[OperationVariants.UndeleteRecursive]
 
+    @model_validator(mode='before')
+    def set_user_id(cls, data: Dict[str, Any], info: ValidationInfo):
+        context = info.context
+        user_id = context.get("user_id")
+
+        if not user_id:
+            raise ValueError("No user id found within validation context on undelete operation.")
+
+        if "user_id" not in data:
+            data["user_id"] = user_id
+        else:
+            raise ValueError("User ID should be set in the undelete operation validation, not before.")
+
+        return data
+
 
 class DeleteRecursiveOperation(BaseOperationGeneric):
     operation_id: str
@@ -198,16 +277,24 @@ class DeleteRecursiveOperation(BaseOperationGeneric):
     deletion_time: datetime
     type: Literal[OperationVariants.DeleteRecursive]
 
+    @model_validator(mode='before')
+    def set_user_id(cls, data: Dict[str, Any], info: ValidationInfo):
+        context = info.context
+        user_id = context.get("user_id")
 
-# class HardDeleteOperation(BaseOperationGeneric):
-#     start_point: str
-#     deletion_targets: conlist(Tuple[str, int], min_length=1)  # Each tuple contains the uuid, user_id in that order
-#     type: Literal[OperationVariants.HardDelete]
+        if not user_id:
+            raise ValueError("No user id found within validation context on delete recursive operation.")
+
+        if "user_id" not in data:
+            data["user_id"] = user_id
+        else:
+            raise ValueError("User ID should be set in the delete recursive operation validation, not before.")
+
+        return data
 
 
 ComponentPostOperations = Union[CreateOperation, SetOperation, ListInsertOperation, ListRemoveOperation,
                                 UndeleteRecursiveOperation, DeleteRecursiveOperation]
-
 
 Operations = Union[CreateOperation, SetOperation, ListInsertOperation, ListRemoveOperation, GetIndividualOperation,
                    GetRecursiveOperation, GetDeletedOperation, UndeleteRecursiveOperation, DeleteRecursiveOperation]
@@ -227,7 +314,7 @@ def parse_get_operation(data: dict) -> Operations:
         raise ValueError(f"Unknown get operation type: {operation_type}")
 
 
-def parse_post_operation_list(incoming_operations: List[dict]) -> List[Operations]:
+def parse_post_operation_list(incoming_operations: List[dict], user_id: int) -> List[Operations]:
     converted_operations = []
     for operation in incoming_operations:
         if operation["type"] == OperationVariants.Create.value:
@@ -236,18 +323,26 @@ def parse_post_operation_list(incoming_operations: List[dict]) -> List[Operation
         operation_type = operation.get('type')
         operation["type"] = OperationVariants.instantiate_enum(operation_type=operation_type)
 
+        context = {"user_id": user_id}
+
         if operation_type == OperationVariants.Set.value:
-            converted_operations.append(SetOperation.model_validate(operation))
+            operation = SetOperation.model_validate(operation, context=context)
+            converted_operations.append(operation)
         elif operation_type == OperationVariants.ListInsert.value:
-            converted_operations.append(ListInsertOperation.model_validate(operation))
+            operation = ListInsertOperation.model_validate(operation, context=context)
+            converted_operations.append(operation)
         elif operation_type == OperationVariants.ListRemove.value:
-            converted_operations.append(ListRemoveOperation.model_validate(operation))
+            operation = ListRemoveOperation.model_validate(operation, context=context)
+            converted_operations.append(operation)
         elif operation_type == OperationVariants.Create.value:
-            converted_operations.append(CreateOperation.model_validate(operation))
+            operation = CreateOperation.model_validate(operation, context=context)
+            converted_operations.append(operation)
         elif operation_type == OperationVariants.UndeleteRecursive.value:
-            converted_operations.append(UndeleteRecursiveOperation.model_validate(operation))
+            operation = UndeleteRecursiveOperation.model_validate(operation, context=context)
+            converted_operations.append(operation)
         elif operation_type == OperationVariants.DeleteRecursive.value:
-            converted_operations.append(DeleteRecursiveOperation.model_validate(operation))
+            operation = DeleteRecursiveOperation.model_validate(operation, context=context)
+            converted_operations.append(operation)
         # elif operation_type == OperationVariants.HardDelete.value:
         #     return HardDeleteOperation.model_validate(data)
         else:
@@ -267,7 +362,3 @@ def format_operation_list_results(operations: List[Tuple[str, Union[RecordMap, D
         return_list.append(json)
 
     return return_list
-
-
-
-

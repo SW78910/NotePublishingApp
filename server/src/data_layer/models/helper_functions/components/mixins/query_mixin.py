@@ -41,6 +41,7 @@ class QueryMixin:
             Filters the model based on arbitrary keyword arguments (field-value pairs).
             """
         query = self.session.query(self.model.value)
+
         for field, value in conditions:
             if hasattr(self.model.value, field):
                 query = query.filter(getattr(self.model.value, field) == value)
@@ -48,7 +49,14 @@ class QueryMixin:
                 raise ValueError(f"Wrong conditions field - {self.model.value} doesn't have the {field} attribute.")
 
         if desired_fields:
-            query = query.options(load_only(*desired_fields))
+            attrs = []
+            for field in desired_fields:
+                attr = getattr(self.model.value, field, None)
+                if attr is None:
+                    raise ValueError(f"Field '{field}' is not an attribute of '{self.model.value.__name__}'.")
+                attrs.append(attr)
+
+            query = query.with_entities(*attrs)
 
         return query.one()
 

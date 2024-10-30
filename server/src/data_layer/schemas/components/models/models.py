@@ -19,13 +19,16 @@ class CreateBlockSchema(BaseModelSchema):
     properties: BlockProperties
     parent_block_uuid: Optional[str] = None
     parent_card_uuid: Optional[str] = None
-    children: List[str]
+    children: List[str] = []
     deleted: bool = False
     deleted_at: Optional[datetime] = None
     deleted_by_parent: bool = False
 
     @model_validator(mode='after')
     def validate_fields(self) -> 'CreateBlockSchema':
+        if len(self.children) > 0:
+            raise ValueError("Length of children can't be greater than 0 when creating an object.")
+
         if self.parent_block_uuid is None and self.parent_card_uuid is None:
             raise ValueError("Both parent block uuid and card uuid are None in CreateBlockSchema.")
         elif self.parent_block_uuid and self.parent_card_uuid:
@@ -91,7 +94,7 @@ class CreateCardSchema(BaseModelSchema):
     uuid: str
     user_id: int
     parent_uuid: str
-    children: List[str]
+    children: List[str] = []
     properties: CardProperties
     width: int
     height: int
@@ -103,6 +106,8 @@ class CreateCardSchema(BaseModelSchema):
 
     @model_validator(mode='after')
     def validate_fields(self) -> 'CreateCardSchema':
+        if len(self.children) > 0:
+            raise ValueError("Length of children can't be greater than 0 when creating an object.")
         if self.deleted is True:
             raise ValueError("deleted can't be true when creating card.")
         elif self.deleted_at is not None:
@@ -163,7 +168,7 @@ class CreatePageSchema(BaseModelSchema):
     uuid: str
     user_id: int
     parent_uuid: str
-    children: List[str]
+    children: List[str] = []
     properties: PageProperties
     deleted: bool = False
     deleted_at: Optional[datetime] = None
@@ -171,6 +176,8 @@ class CreatePageSchema(BaseModelSchema):
 
     @model_validator(mode='after')
     def validate_fields(self) -> 'CreatePageSchema':
+        if len(self.children) > 0:
+            raise ValueError("Length of children can't be greater than 0 when creating an object.")
         if self.deleted is True:
             raise ValueError("deleted can't be true when creating page.")
         elif self.deleted_at is not None:
@@ -223,7 +230,7 @@ class CreateSpaceSchema(BaseModelSchema):
     uuid: str
     user_id: int
     parent_uuid: str
-    children: List[str]
+    children: List[str] = []
     properties: SpaceProperties
     deleted: bool = False
     deleted_at: Optional[datetime] = None
@@ -231,6 +238,8 @@ class CreateSpaceSchema(BaseModelSchema):
 
     @model_validator(mode='after')
     def validate_fields(self) -> 'CreateSpaceSchema':
+        if len(self.children) > 0:
+            raise ValueError("Length of children can't be greater than 0 when creating an object.")
         if self.deleted is True:
             raise ValueError("deleted can't be true when creating space.")
         elif self.deleted_at is not None:
@@ -282,10 +291,17 @@ class GetSpaceSchema(BaseModelSchema):
 class CreateSiteSchema(BaseModelSchema):
     uuid: str
     user_id: int
-    children: List[str]
+    children: List[str] = []
     private_url: str = str(uuid.uuid4())
     public_url: str = str(uuid.uuid4())
     properties: SiteProperties
+
+    @model_validator(mode='after')
+    def validate_fields(self) -> 'CreateSiteSchema':
+        if len(self.children) > 0:
+            raise ValueError("Length of children can't be greater than 0 when creating an object.")
+
+        return self
 
 
 class UpdateSiteSchema(BaseModelSchema):

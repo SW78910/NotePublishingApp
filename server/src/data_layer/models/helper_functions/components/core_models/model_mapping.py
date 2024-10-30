@@ -1,4 +1,5 @@
 from enum import Enum
+from typing import Union, List
 from data_layer.models.model_definition import Block
 from data_layer.models.model_definition import Card
 from data_layer.models.model_definition import Page
@@ -40,7 +41,7 @@ class ModelType(Enum):
         elif self == ModelType.BLOCK:
             return ModelType.BLOCK
 
-    def get_parent_model(self) -> 'ModelType':
+    def get_parent_model(self) -> Union['ModelType', List['ModelType']]:
         if self == ModelType.SITE:
             raise ValueError("Site has no parent model. This method is reserved for getting the parent"
                              "of spaces, pages and cards - not sites and blocks.")
@@ -51,8 +52,7 @@ class ModelType(Enum):
         elif self == ModelType.CARD:
             return ModelType.PAGE
         elif self == ModelType.BLOCK:
-            raise ValueError("Block has multiple possible parents. This method is reserved for getting the parent"
-                             "of spaces, pages and cards - not sites and blocks.")
+            return [ModelType.BLOCK, ModelType.CARD]
 
     def to_str_plural(self) -> str:
         if self == ModelType.SITE:

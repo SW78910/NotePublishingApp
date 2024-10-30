@@ -21,8 +21,8 @@ class CreateTransaction:
 
         db = BaseComponentsDAL(model=self.operation.child.table, session=self.session)
 
-        child_record_map = RecordMap(model=db.model.value)
-        child_record_map.populate(data=self.operation.child.child.model_dump(), operation_type="create")
+        child_record_map = RecordMap(model=db.model)
+        child_record_map.populate_from_schema(schema=self.operation.child.child, operation_type="create")
         new_child_record_map = db.create(record_map=child_record_map)
 
         list_insert_transaction = ListInsertTransaction(operation=self.operation.parent, session=self.session)
