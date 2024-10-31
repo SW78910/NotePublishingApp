@@ -8,7 +8,7 @@ VALUES
 INSERT INTO "site" (uuid, user_id, children, private_url, public_url, properties)
 VALUES
     -- Site for User 1
-    ('site_uuid_1', 1, ARRAY['space_uuid_1', 'space_uuid_2', 'space_uuid_3'], 'private_url_1', 'public_url_1', '{
+    ('site_uuid_1', 1, ARRAY['space_uuid_1', 'space_uuid_2'], 'private_url_1', 'public_url_1', '{
       "title": {
         "rich_text": {
           "rich_text_type": "text",
@@ -25,7 +25,7 @@ VALUES
       }
     }'::jsonb),
     -- Site for User 2
-    ('site_uuid_2', 2, ARRAY['space_uuid_4'], 'private_url_2', 'public_url_2', '{
+    ('site_uuid_2', 2, ARRAY['space_uuid_3'], 'private_url_2', 'public_url_2', '{
       "title": {
         "rich_text": {
           "rich_text_type": "text",

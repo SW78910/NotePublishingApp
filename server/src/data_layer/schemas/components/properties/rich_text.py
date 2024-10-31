@@ -11,6 +11,7 @@ class BaseProperties(BaseModel):
     class Config:
         extra = "forbid"
         from_attributes = True
+        use_enum_values = True
 
 
 class Text(BaseProperties):

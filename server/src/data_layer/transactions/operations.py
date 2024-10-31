@@ -19,6 +19,7 @@ class OperationVariants(Enum):
     GetDeleted = "get_deleted"
     UndeleteRecursive = "undelete_recursive"
     DeleteRecursive = "delete_recursive"
+
     # HardDelete = "hard_delete"
 
     @classmethod
@@ -169,25 +170,29 @@ class CreateOperation(BaseOperationGeneric):
 
     @model_validator(mode='after')
     def validate_operation_concurrency(self):
-        if self.child.child.user_id != self.parent.user_id:
-            raise ValueError(f"user_id - {self.child.child.user_id} for the child and user id - {self.parent.user_id} "
-                             f"for the parent within the CreateOperation updates doesn't match.")
-        elif self.child.child.parent_uuid != self.parent.uuid:
-            raise ValueError(f"The parent uuid of the created object - {self.child.child.parent_uuid} doesn't match "
-                             f"the uuid of the parent that we're updating the children field on - {self.parent.uuid}.")
-        elif self.child.child.uuid != self.parent.value:
-            raise ValueError(f"The value to be inserted into the parent's children field - {self.child.child.uuid} "
-                             f"doesn't equal the uuid of the child - {self.parent.value}.")
-
         child_model = ModelType.instantiate_enum(table_type=self.child.table)
+
         if child_model == ModelType.BLOCK:
             if ModelType.instantiate_enum(table_type=self.parent.table) not in child_model.get_parent_model():
                 raise ValueError(f"Child Model - {self.child.table} isn't the correct child of "
                                  f"Parent Model - {self.parent.table}")
+            elif self.child.child.parent_block_uuid != self.parent.uuid and self.child.child.parent_card_uuid != self.parent.uuid:
+                raise ValueError(f"The parent uuid of the block object doesn't match the uuid of the parent that "
+                                 f"we're updating the children field on - {self.parent.uuid}.")
         else:
-            if child_model.get_parent_model() != ModelType.instantiate_enum(table_type=self.parent.table):
+            if self.child.child.parent_uuid != self.parent.uuid:
+                raise ValueError(f"The parent uuid of the created object - {self.child.child.parent_uuid} doesn't "
+                                 f"match the uuid of the parent that we're updating the children field on - {self.parent.uuid}.")
+            elif child_model.get_parent_model() != ModelType.instantiate_enum(table_type=self.parent.table):
                 raise ValueError(f"Child Model - {self.child.table} isn't the correct child of "
                                  f"Parent Model - {self.parent.table}")
+
+        if self.child.child.user_id != self.parent.user_id:
+            raise ValueError(f"user_id - {self.child.child.user_id} for the child and user id - {self.parent.user_id} "
+                             f"for the parent within the CreateOperation updates doesn't match.")
+        elif self.child.child.uuid != self.parent.value:
+            raise ValueError(f"The value to be inserted into the parent's children field - {self.child.child.uuid} "
+                             f"doesn't equal the uuid of the child - {self.parent.value}.")
 
         return self
 
@@ -294,10 +299,10 @@ class DeleteRecursiveOperation(BaseOperationGeneric):
 
 
 ComponentPostOperations = Union[CreateOperation, SetOperation, ListInsertOperation, ListRemoveOperation,
-                                UndeleteRecursiveOperation, DeleteRecursiveOperation]
+UndeleteRecursiveOperation, DeleteRecursiveOperation]
 
 Operations = Union[CreateOperation, SetOperation, ListInsertOperation, ListRemoveOperation, GetIndividualOperation,
-                   GetRecursiveOperation, GetDeletedOperation, UndeleteRecursiveOperation, DeleteRecursiveOperation]
+GetRecursiveOperation, GetDeletedOperation, UndeleteRecursiveOperation, DeleteRecursiveOperation]
 
 
 def parse_get_operation(data: dict) -> Operations:

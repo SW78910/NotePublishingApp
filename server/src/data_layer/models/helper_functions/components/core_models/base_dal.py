@@ -131,7 +131,7 @@ class BaseComponentsDAL(QueryMixin):
 
     def update_from_record_map(self, record_map: RecordMap, return_get: bool = True) -> Union[bool, RecordMap]:
         record_map.check_schema_presence(schema_type="update")
-        update_dict = record_map.schema.model_dump(exclude={'user_id', 'uuid'}, exclude_none=True)
+        update_dict = record_map.schema.model_dump(exclude={'user_id', 'uuid'}, exclude_none=True, mode="json")
 
         result = self.session.execute(
             update(self.model.value)
