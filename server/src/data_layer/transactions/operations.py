@@ -19,7 +19,6 @@ class OperationVariants(Enum):
     GetDeleted = "get_deleted"
     UndeleteRecursive = "undelete_recursive"
     DeleteRecursive = "delete_recursive"
-
     # HardDelete = "hard_delete"
 
     @classmethod
@@ -61,7 +60,7 @@ class BaseUpdateOperation(BaseModel):
 
     @field_validator('key')
     def key_not_deleted(cls, v):
-        if v[0] == "deleted" or v[0] == "deleted_at":
+        if v[0] in ["deleted", "deleted_at", "deleted_by_parent"]:
             raise ValueError("The first element of 'key' cannot be 'deleted' or 'deleted_at'")
         return v
 
@@ -299,10 +298,10 @@ class DeleteRecursiveOperation(BaseOperationGeneric):
 
 
 ComponentPostOperations = Union[CreateOperation, SetOperation, ListInsertOperation, ListRemoveOperation,
-UndeleteRecursiveOperation, DeleteRecursiveOperation]
+                                UndeleteRecursiveOperation, DeleteRecursiveOperation]
 
 Operations = Union[CreateOperation, SetOperation, ListInsertOperation, ListRemoveOperation, GetIndividualOperation,
-GetRecursiveOperation, GetDeletedOperation, UndeleteRecursiveOperation, DeleteRecursiveOperation]
+                   GetRecursiveOperation, GetDeletedOperation, UndeleteRecursiveOperation, DeleteRecursiveOperation]
 
 
 def parse_get_operation(data: dict) -> Operations:

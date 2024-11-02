@@ -16,7 +16,7 @@ class DeleteRecursiveTransaction:
     @staticmethod
     def checks_pre_deletion(record_map: RecordMap) -> bool:
         if record_map.schema.deleted is True and record_map.schema.deleted_by_parent is True:
-            raise ValueError(f"Record Map - {record_map} in tree is already deleted and not in a separate operation.")
+            raise ValueError(f"Record Map with uuid - {record_map.schema.uuid} in tree is already deleted and not in a separate operation.")
         if record_map.schema.deleted is True and record_map.schema.deleted_by_parent is False:
             return True
         return False
@@ -30,11 +30,12 @@ class DeleteRecursiveTransaction:
             child.record_map.schema.deleted_at = self.operation.deletion_time
             child.record_map.schema.deleted_by_parent = True
 
+            recursive_dal.model = child.record_map.model
             if recursive_dal.update_from_record_map(record_map=child.record_map, return_get=False):
                 self.recursively_soft_delete(record_map_tree=child, recursive_dal=recursive_dal)
 
     def apply_delete_recursive_operation(self) -> bool:
-        recursive_operations = RecursiveOperations(model=self.operation.start_point,
+        recursive_operations = RecursiveOperations(model=self.operation.start_table,
                                                    operation_type=self.operation.type.value,
                                                    user_id=self.operation.user_id,
                                                    check_deleted=True,
@@ -43,7 +44,9 @@ class DeleteRecursiveTransaction:
 
         self.checks_pre_deletion(record_map=rmt.record_map)
         rmt.record_map.schema.deleted = True
-        rmt.record_map.schema.delete_at = self.operation.deletion_time
+        rmt.record_map.schema.deleted_at = self.operation.deletion_time
+
+        recursive_operations.model = rmt.record_map.model
         recursive_operations.update_from_record_map(record_map=rmt.record_map, return_get=False)
 
         self.recursively_soft_delete(record_map_tree=rmt, recursive_dal=recursive_operations)

@@ -65,7 +65,14 @@ class BaseComponentsDAL(QueryMixin):
         query = self.session.query(child_model.value)
 
         if desired_fields:
-            query = query.options(load_only(*desired_fields))
+            attrs = []
+            for field in desired_fields:
+                attr = getattr(child_model.value, field, None)
+                if attr is None:
+                    raise ValueError(f"Field '{field}' is not an attribute of '{child_model.value.__name__}'.")
+                attrs.append(attr)
+
+            query = query.with_entities(*attrs)
 
         query = query.filter(
             child_model.value.user_id == user_id,
@@ -80,10 +87,15 @@ class BaseComponentsDAL(QueryMixin):
                     raise ValueError(f"Wrong conditions field - {child_model.value} doesn't have the {field} attribute.")
         children = query.all()
 
-        return_record_maps = [
-            RecordMap.from_model_instance(model=child_model, instance=child, operation_type="get")
-            for child in children
-        ]
+        return_record_maps = []
+        for child in children:
+            if not desired_fields:
+                return_record_maps.append(RecordMap.from_model_instance(model=child_model, instance=child,
+                                                                        operation_type="get"))
+            elif desired_fields:
+                return_record_maps.append(RecordMap.from_model_instance(model=child_model, instance=child,
+                                                                        operation_type="update"))
+
         return return_record_maps
 
     def get_trash(self, user_id: int) -> List[Tuple[str, RecordMap]]:
@@ -129,9 +141,18 @@ class BaseComponentsDAL(QueryMixin):
 
         return return_list
 
-    def update_from_record_map(self, record_map: RecordMap, return_get: bool = True) -> Union[bool, RecordMap]:
+    def update_from_record_map(self, record_map: RecordMap, return_get: bool = True,
+                               set_to_none: Optional[List[str]] = None) -> Union[bool, RecordMap]:
         record_map.check_schema_presence(schema_type="update")
         update_dict = record_map.schema.model_dump(exclude={'user_id', 'uuid'}, exclude_none=True, mode="json")
+
+        valid_fields = record_map.schema.__fields__.keys()
+        if set_to_none:
+            for field in set_to_none:
+                if field in valid_fields:
+                    update_dict[field] = None
+                else:
+                    raise ValueError(f"Field '{field}' is not a valid field on the model or schema")
 
         result = self.session.execute(
             update(self.model.value)

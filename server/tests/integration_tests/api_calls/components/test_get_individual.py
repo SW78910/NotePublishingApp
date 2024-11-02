@@ -11,8 +11,7 @@ from server.tests.integration_tests.utils.sql_db_transaction import prime_databa
 expected_site_1 = {
   "children": [
     "space_uuid_1",
-    "space_uuid_2",
-    "space_uuid_3"
+    "space_uuid_2"
   ],
   "private_url": "private_url_1",
   "properties": {
@@ -98,7 +97,7 @@ expected_page_4 = {
         },
         "rich_text_type": "text",
         "text": {
-          "content": "User 2s Page 1",
+          "content": "User 2s Page",
           "link": None
         }
       }
@@ -171,11 +170,10 @@ expected_block_1 = {
 }
 
 
-
 class TestGetIndividual(TestCase):
 
     def setUp(self) -> None:
-        prime_database(route=ApiCallsSql.COMPONENTS, sql_file="get.sql")
+        prime_database(route=ApiCallsSql.COMPONENTS, sql_file="core_components.sql")
         self.password = "test"
 
     @staticmethod

@@ -14,7 +14,7 @@ from server.tests.integration_tests.test_db.test_db_engine import test_dal
 class TestCreateTransaction(TestCase):
 
     def setUp(self) -> None:
-        prime_database(route=ApiCallsSql.COMPONENTS, sql_file="get.sql")
+        prime_database(route=ApiCallsSql.COMPONENTS, sql_file="core_components.sql")
 
         self.success_space_payload = [{
             "operation_id": "operation_id",
@@ -436,7 +436,7 @@ class TestCreateTransaction(TestCase):
         response = self.api_call(user_id=1, payload=self.success_space_payload)
         self.assertEqual(response.json(), {'Error': 'Internal Server Error',
                                            'Message': 'No row was found when one was required'})
-        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.status_code, 500)
         self.check_not_in_db(uuid="space_uuid_4", model="space")
 
     def test_invalid_table(self):
@@ -642,7 +642,7 @@ class TestCreateTransaction(TestCase):
         self.assertEqual(response.json(), expected_response)
         self.assertEqual(response.status_code, 201)
 
-        column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
+        column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties",
                         "width", "height", "x_position", "y_position", "deleted", "deleted_at",
                         "deleted_by_parent"]
         db_result = self.check_db(uuid="card_uuid_6", model="card", column_names=column_names)
@@ -738,7 +738,7 @@ class TestCreateTransaction(TestCase):
         self.assertEqual(db_result["uuid"], "block_uuid_6")
         self.assertEqual(db_result["children"], [])
 
-        column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
+        column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties",
                         "width", "height", "x_position", "y_position", "deleted", "deleted_at",
                         "deleted_by_parent"]
         db_result = self.check_db(uuid="card_uuid_1", model="card", column_names=column_names)

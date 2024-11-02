@@ -81,7 +81,7 @@ get_deleted_success = [
 class TestGetDeleted(TestCase):
 
     def setUp(self) -> None:
-        prime_database(route=ApiCallsSql.COMPONENTS, sql_file="get.sql")
+        prime_database(route=ApiCallsSql.COMPONENTS, sql_file="core_components.sql")
         self.password = "test"
 
     @staticmethod

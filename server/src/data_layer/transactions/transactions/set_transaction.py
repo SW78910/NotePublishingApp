@@ -34,16 +34,16 @@ class SetTransaction:
         original = db.get_desired_fields_by_user_id_and_uuid(conditions=conditions, desired_fields=desired_fields)
 
         # If key is present, update the existing record.
-        original_data = original.schema.model_dump(exclude={'uuid', 'uuid'}, exclude_none=True)
+        original_data = original.schema.model_dump(exclude={'uuid', 'user_id'}, exclude_none=True)
 
         # Keep a reference to the root of the original data and traverse through it
         current_data = original_data
         current_data = self.traverse_nested_structures(current_data=current_data)
 
         # Set the new value at the most nested level
-        if isinstance(current_data, list):
+        if isinstance(current_data[self.operation.key[-1]], list):
             raise TypeError(
-                f"Cannot set a value on a list at key '{self.operation.key[-1]}'. Expected a dictionary.")
+                f"Cannot set a value on a list at key '{self.operation.key[-1]}'.")
         else:
             current_data[self.operation.key[-1]] = self.operation.value
 

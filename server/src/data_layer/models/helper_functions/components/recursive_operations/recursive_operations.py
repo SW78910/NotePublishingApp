@@ -39,7 +39,9 @@ class RecursiveOperations(BaseComponentsDAL):
         self.temp_conditions.append(("uuid", uuid))
 
     def setup_desired_fields_pre_get_call(self) -> None:
-        if self.operation_type != RecursiveOperationType.GetRecursive:
+        if self.operation_type == RecursiveOperationType.GetRecursive:
+            self.temp_desired_fields = None
+        else:
             self.temp_desired_fields.clear()
             self.temp_desired_fields = self.core_desired_fields.copy()
 
@@ -54,9 +56,6 @@ class RecursiveOperations(BaseComponentsDAL):
                 self.temp_desired_fields.append("parent_block_uuid")
                 self.temp_desired_fields.append("parent_card_uuid")
 
-        elif self.operation_type == RecursiveOperationType.GetRecursive:
-            self.temp_desired_fields = None
-
     def setup_conditions_pre_get_children(self) -> None:
         self.temp_conditions = [t for t in self.core_conditions if t[0] != "user_id"]
 
@@ -64,7 +63,9 @@ class RecursiveOperations(BaseComponentsDAL):
             self.temp_conditions = None
 
     def setup_desired_fields_pre_get_children(self) -> None:
-        if self.operation_type != RecursiveOperationType.GetRecursive:
+        if self.operation_type == RecursiveOperationType.GetRecursive:
+            self.temp_desired_fields = None
+        else:
             self.temp_desired_fields.clear()
             self.temp_desired_fields = self.core_desired_fields.copy()
 
@@ -72,8 +73,6 @@ class RecursiveOperations(BaseComponentsDAL):
                 self.temp_desired_fields.remove("parent_uuid")
                 self.temp_desired_fields.append("parent_block_uuid")
                 self.temp_desired_fields.append("parent_card_uuid")
-        elif self.operation_type == RecursiveOperationType.GetRecursive:
-            self.temp_desired_fields = None
 
     def get_root_node(self, uuid: str) -> RecordMapTree:
         self.setup_conditions_pre_get_call(uuid=uuid)
@@ -88,6 +87,7 @@ class RecursiveOperations(BaseComponentsDAL):
         self.setup_desired_fields_pre_get_children()
         rmt_children = self.get_children(user_id=self.user_id, child_uuids=root_record_map.schema.children,
                                          conditions=self.temp_conditions, desired_fields=self.temp_desired_fields)
+
         root_record_map_tree = RecordMapTree(record_map=root_record_map)
         root_record_map_tree.populate_children(child_record_maps=rmt_children)
 
@@ -101,7 +101,9 @@ class RecursiveOperations(BaseComponentsDAL):
         for tree in record_map_trees:
             for child in tree.children:
                 rmt_children = self.get_children(user_id=self.user_id, child_uuids=child.record_map.schema.children,
-                                                 conditions=self.temp_conditions, desired_fields=self.temp_desired_fields)
+                                                 conditions=self.temp_conditions,
+                                                 desired_fields=self.temp_desired_fields)
+
                 child.populate_children(child_record_maps=rmt_children)
                 child_record_map_trees.append(child)
 
@@ -119,6 +121,5 @@ class RecursiveOperations(BaseComponentsDAL):
             if self.break_point and self.model.get_child_model() == self.break_point:
                 break
             self.model = self.model.get_child_model()
-
             record_map_trees = self.recursive_function(record_map_trees=record_map_trees)
         return root_record_map_tree

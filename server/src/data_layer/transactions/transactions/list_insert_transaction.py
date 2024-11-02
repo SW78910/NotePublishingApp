@@ -33,7 +33,7 @@ class ListInsertTransaction:
         desired_fields = ["user_id", "uuid", self.operation.key[0]]
         conditions = [("user_id", self.operation.user_id), ("uuid", self.operation.uuid)]
         original = db.get_desired_fields_by_user_id_and_uuid(conditions=conditions, desired_fields=desired_fields)
-        original_data = original.schema.model_dump(exclude={'uuid', 'uuid'}, exclude_none=True, mode="json")
+        original_data = original.schema.model_dump(exclude={'uuid', 'user_id'}, exclude_none=True, mode="json")
 
         # Keep a reference to the root of the original data
         current_data = original_data
