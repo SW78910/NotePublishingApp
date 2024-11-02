@@ -26,6 +26,8 @@ class GetIndividualUser(MethodView):
             return {}, 404
 
         jwt_data = JwTManager().decode(encoded_token=token_schema.token)
+        if jwt_data is None:
+            return {"Error": "JWT Invalid"}, 401
         user_id = jwt_data["user_id"]
 
         user_actions = UserActions(session=dal.session())

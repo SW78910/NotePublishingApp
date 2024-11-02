@@ -3,7 +3,7 @@ from unittest import TestCase, main
 import requests
 from typing import Any
 
-from server.tests.integration_tests.jwt_engine import decode_jwt, SecretKey, generate_test_token
+from server.tests.integration_tests.jwt_engine import generate_test_token, generate_test_token_expired
 from server.tests.integration_tests.routing import ApiCallsSql
 from server.tests.integration_tests.urls import URLs
 from server.tests.integration_tests.utils.sql_db_transaction import prime_database
@@ -20,12 +20,23 @@ class TestUndeleteRecursive(TestCase):
     def generate_jwt(user_id) -> str:
         return generate_test_token(user_id=user_id)
 
+    @staticmethod
+    def generate_jwt_expired(user_id) -> str:
+        return generate_test_token_expired(user_id=user_id)
+
     @classmethod
-    def api_call(cls, user_id: int, payload: list[dict[Any, Any]]) -> requests.Response:
-        headers = {
-            'Content-Type': 'application/json',
-            'token': cls.generate_jwt(user_id=user_id)
-        }
+    def api_call(cls, user_id: int, payload: list[dict[Any, Any]], expired_jwt: bool = False) -> requests.Response:
+        headers = {}
+        if expired_jwt is False:
+            headers = {
+                'Content-Type': 'application/json',
+                'token': cls.generate_jwt(user_id=user_id)
+            }
+        elif expired_jwt is True:
+            headers = {
+                'Content-Type': 'application/json',
+                'token': cls.generate_jwt_expired(user_id=user_id)
+            }
         return requests.post(
             url=URLs().components + '/transactions/post',
             headers=headers,
@@ -182,6 +193,56 @@ class TestUndeleteRecursive(TestCase):
           "error": "Bad Request"
         })
         self.assertEqual(response.status_code, 500)
+
+        space_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
+                              "deleted_at", "deleted_by_parent"]
+        page_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
+                             "deleted_at", "deleted_by_parent"]
+        card_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties",
+                             "width", "height", "x_position", "y_position", "deleted", "deleted_at",
+                             "deleted_by_parent"]
+        block_column_names = ["id", "uuid", "user_id", "properties", "children", "parent_block_uuid",
+                              "parent_card_uuid", "deleted", "deleted_at", "deleted_by_parent"]
+
+        space = self.check_db(uuid="space_uuid_2", model="space", column_names=space_column_names)
+        page = self.check_db(uuid="page_uuid_3", model="page", column_names=page_column_names)
+        card_4 = self.check_db(uuid="card_uuid_4", model="card", column_names=card_column_names)
+        card_5 = self.check_db(uuid="card_uuid_5", model="card", column_names=card_column_names)
+        block = self.check_db(uuid="block_uuid_5", model="block", column_names=block_column_names)
+
+        self.assertEqual(space["deleted"], True)
+        self.assertNotEqual(space["deleted_at"], None)
+        self.assertEqual(space["deleted_by_parent"], False)
+
+        self.assertEqual(page["deleted"], True)
+        self.assertNotEqual(page["deleted_at"], None)
+        self.assertEqual(page["deleted_by_parent"], True)
+
+        self.assertEqual(card_4["deleted"], True)
+        self.assertNotEqual(card_4["deleted_at"], None)
+        self.assertEqual(card_4["deleted_by_parent"], True)
+
+        self.assertEqual(card_5["deleted"], True)
+        self.assertNotEqual(card_5["deleted_at"], None)
+        self.assertEqual(card_5["deleted_by_parent"], False)
+
+        self.assertEqual(block["deleted"], True)
+        self.assertNotEqual(block["deleted_at"], None)
+        self.assertEqual(block["deleted_by_parent"], True)
+
+    def test_jwt_expired(self):
+        payload = [{
+            "operation_id": "test_operation_id",
+            "start_table": "space",
+            "uuid": "space_uuid_2",
+            "type": "undelete_recursive",
+        }]
+
+        response = self.api_call(user_id=1, payload=payload, expired_jwt=True)
+        self.assertEqual(response.json(), {
+            "Error": "JWT Invalid"
+        })
+        self.assertEqual(response.status_code, 401)
 
         space_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
                               "deleted_at", "deleted_by_parent"]

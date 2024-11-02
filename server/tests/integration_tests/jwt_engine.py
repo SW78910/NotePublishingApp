@@ -35,3 +35,12 @@ def generate_test_token(**kwargs) -> str:
         'expiry_time': expiry_time.timestamp()
     }
     return jwt.encode(payload, SecretKey.SECRET.value, algorithm="HS256")
+
+
+def generate_test_token_expired(**kwargs) -> str:
+    expiry_time = datetime.now(tz=timezone.utc) - timedelta(hours=2)
+    payload = {
+        **kwargs,
+        'expiry_time': expiry_time.timestamp()
+    }
+    return jwt.encode(payload, SecretKey.SECRET.value, algorithm="HS256")

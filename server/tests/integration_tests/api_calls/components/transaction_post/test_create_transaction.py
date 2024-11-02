@@ -3,7 +3,7 @@ from unittest import TestCase, main
 import requests
 from typing import Any
 
-from server.tests.integration_tests.jwt_engine import decode_jwt, SecretKey, generate_test_token
+from server.tests.integration_tests.jwt_engine import generate_test_token, generate_test_token_expired
 from server.tests.integration_tests.routing import ApiCallsSql
 from server.tests.integration_tests.urls import URLs
 from server.tests.integration_tests.utils.sql_db_transaction import prime_database
@@ -210,12 +210,23 @@ class TestCreateTransaction(TestCase):
     def generate_jwt(user_id) -> str:
         return generate_test_token(user_id=user_id)
 
+    @staticmethod
+    def generate_jwt_expired(user_id) -> str:
+        return generate_test_token_expired(user_id=user_id)
+
     @classmethod
-    def api_call(cls, user_id: int, payload: list[dict[Any, Any]]) -> requests.Response:
-        headers = {
-            'Content-Type': 'application/json',
-            'token': cls.generate_jwt(user_id=user_id)
-        }
+    def api_call(cls, user_id: int, payload: list[dict[Any, Any]], expired_jwt: bool = False) -> requests.Response:
+        headers = {}
+        if expired_jwt is False:
+            headers = {
+                'Content-Type': 'application/json',
+                'token': cls.generate_jwt(user_id=user_id)
+            }
+        elif expired_jwt is True:
+            headers = {
+                'Content-Type': 'application/json',
+                'token': cls.generate_jwt_expired(user_id=user_id)
+            }
         return requests.post(
             url=URLs().components + '/transactions/post',
             headers=headers,
@@ -361,6 +372,14 @@ class TestCreateTransaction(TestCase):
             "Error": "Error parsing operation"
         })
         self.assertEqual(response.status_code, 404)
+        self.check_not_in_db(uuid="space_uuid_4", model="space")
+
+    def test_expired_jwt(self):
+        response = self.api_call(user_id=2, payload=self.success_space_payload, expired_jwt=True)
+        self.assertEqual(response.json(), {
+            "Error": "JWT Invalid"
+        })
+        self.assertEqual(response.status_code, 401)
         self.check_not_in_db(uuid="space_uuid_4", model="space")
 
     def test_prematurely_pass_in_child_user_id(self):

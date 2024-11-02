@@ -4,7 +4,7 @@ from unittest import TestCase, main
 from datetime import datetime, timedelta, timezone
 import requests
 
-from server.tests.integration_tests.jwt_engine import decode_jwt, SecretKey, generate_test_token
+from server.tests.integration_tests.jwt_engine import generate_test_token, generate_test_token_expired
 from server.tests.integration_tests.routing import ApiCallsSql
 from server.tests.integration_tests.urls import URLs
 from server.tests.integration_tests.utils.sql_db_transaction import prime_database
@@ -24,12 +24,23 @@ class TestUserUpdateName(TestCase):
     def generate_jwt(user_id) -> str:
         return generate_test_token(user_id=user_id)
 
+    @staticmethod
+    def generate_jwt_expired(user_id) -> str:
+        return generate_test_token_expired(user_id=user_id)
+
     @classmethod
-    def api_call(cls, payload: dict, user_id: int) -> requests.Response:
-        headers = {
-            'Content-Type': 'application/json',
-            'token': cls.generate_jwt(user_id=user_id)
-        }
+    def api_call(cls, payload: dict, user_id: int, expired_jwt: bool = False) -> requests.Response:
+        headers = {}
+        if expired_jwt is False:
+            headers = {
+                'Content-Type': 'application/json',
+                'token': cls.generate_jwt(user_id=user_id)
+            }
+        elif expired_jwt is True:
+            headers = {
+                'Content-Type': 'application/json',
+                'token': cls.generate_jwt_expired(user_id=user_id)
+            }
         return requests.post(
             url=URLs().auth + '/update/name',
             headers=headers,
@@ -66,6 +77,17 @@ class TestUserUpdateName(TestCase):
         self.assertEqual(response.json()["email"], "user1@example.com")
         self.assertEqual(response.json()["name"], "sam")
         self.check_db(user_id=1)
+
+    def test_expired_jwt(self):
+        payload = {
+            "new_name": "sam"
+        }
+        response = self.api_call(payload=payload, user_id=1, expired_jwt=True)
+
+        self.assertEqual(response.json(), {
+            "Error": "JWT Invalid"
+        })
+        self.assertEqual(response.status_code, 401)
 
     def test_update_name_missing_user(self):
         payload = {

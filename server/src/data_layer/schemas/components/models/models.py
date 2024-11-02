@@ -1,5 +1,5 @@
 from typing import List, Optional
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, model_validator, Field
 from data_layer.schemas.components.properties.block import BlockProperties
 from data_layer.schemas.components.properties.space_page_card import SpaceProperties, PageProperties, CardProperties
 from data_layer.schemas.components.properties.site_properties import SiteProperties
@@ -19,7 +19,7 @@ class CreateBlockSchema(BaseModelSchema):
     properties: BlockProperties
     parent_block_uuid: Optional[str] = None
     parent_card_uuid: Optional[str] = None
-    children: List[str] = []
+    children: List[str] = Field(default_factory=lambda: [])
     deleted: bool = False
     deleted_at: Optional[datetime] = None
     deleted_by_parent: bool = False
@@ -94,7 +94,7 @@ class CreateCardSchema(BaseModelSchema):
     uuid: str
     user_id: int
     parent_uuid: str
-    children: List[str] = []
+    children: List[str] = Field(default_factory=lambda: [])
     properties: CardProperties
     width: int
     height: int
@@ -168,7 +168,7 @@ class CreatePageSchema(BaseModelSchema):
     uuid: str
     user_id: int
     parent_uuid: str
-    children: List[str] = []
+    children: List[str] = Field(default_factory=lambda: [])
     properties: PageProperties
     deleted: bool = False
     deleted_at: Optional[datetime] = None
@@ -230,7 +230,7 @@ class CreateSpaceSchema(BaseModelSchema):
     uuid: str
     user_id: int
     parent_uuid: str
-    children: List[str] = []
+    children: List[str] = Field(default_factory=lambda: [])
     properties: SpaceProperties
     deleted: bool = False
     deleted_at: Optional[datetime] = None
@@ -289,11 +289,11 @@ class GetSpaceSchema(BaseModelSchema):
 
 
 class CreateSiteSchema(BaseModelSchema):
-    uuid: str
+    uuid: str = Field(default_factory=lambda: str(uuid.uuid4()))
     user_id: int
-    children: List[str] = []
-    private_url: str = str(uuid.uuid4())
-    public_url: str = str(uuid.uuid4())
+    children: List[str] = Field(default_factory=lambda: [])
+    private_url: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    public_url: str = Field(default_factory=lambda: str(uuid.uuid4()))
     properties: SiteProperties
 
     @model_validator(mode='after')

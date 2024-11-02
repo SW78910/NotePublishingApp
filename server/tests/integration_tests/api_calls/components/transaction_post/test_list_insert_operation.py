@@ -3,7 +3,7 @@ from unittest import TestCase, main
 import requests
 from typing import Any
 
-from server.tests.integration_tests.jwt_engine import decode_jwt, SecretKey, generate_test_token
+from server.tests.integration_tests.jwt_engine import generate_test_token, generate_test_token_expired
 from server.tests.integration_tests.routing import ApiCallsSql
 from server.tests.integration_tests.urls import URLs
 from server.tests.integration_tests.utils.sql_db_transaction import prime_database
@@ -16,17 +16,27 @@ class TestListInsertOperation(TestCase):
     def setUp(self) -> None:
         prime_database(route=ApiCallsSql.COMPONENTS, sql_file="core_components.sql")
 
-
     @staticmethod
     def generate_jwt(user_id) -> str:
         return generate_test_token(user_id=user_id)
 
+    @staticmethod
+    def generate_jwt_expired(user_id) -> str:
+        return generate_test_token_expired(user_id=user_id)
+
     @classmethod
-    def api_call(cls, user_id: int, payload: list[dict[Any, Any]]) -> requests.Response:
-        headers = {
-            'Content-Type': 'application/json',
-            'token': cls.generate_jwt(user_id=user_id)
-        }
+    def api_call(cls, user_id: int, payload: list[dict[Any, Any]], expired_jwt: bool = False) -> requests.Response:
+        headers = {}
+        if expired_jwt is False:
+            headers = {
+                'Content-Type': 'application/json',
+                'token': cls.generate_jwt(user_id=user_id)
+            }
+        elif expired_jwt is True:
+            headers = {
+                'Content-Type': 'application/json',
+                'token': cls.generate_jwt_expired(user_id=user_id)
+            }
         return requests.post(
             url=URLs().components + '/transactions/post',
             headers=headers,
@@ -368,6 +378,23 @@ class TestListInsertOperation(TestCase):
             "Error": "Error parsing operation"
         })
         self.assertEqual(response.status_code, 404)
+
+    def test_expired_jwt(self):
+        payload = [{
+            "operation_id": "test_operation_id",
+            "table": "card",
+            "uuid": "card_uuid_1",
+            "key": ["children"],
+            "value": "block_4_uuid",
+            "where": "append",
+            "type": "list_insert"
+        }]
+
+        response = self.api_call(user_id=1, payload=payload, expired_jwt=True)
+        self.assertEqual(response.json(), {
+            "Error": "JWT Invalid"
+        })
+        self.assertEqual(response.status_code, 401)
 
     def test_cant_preset_user_id(self):
         payload = [{

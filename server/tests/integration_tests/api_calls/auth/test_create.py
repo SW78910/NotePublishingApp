@@ -9,6 +9,8 @@ from server.tests.integration_tests.routing import ApiCallsSql
 from server.tests.integration_tests.urls import URLs
 from server.tests.integration_tests.utils.sql_db_transaction import prime_database
 from server.tests.integration_tests.test_db.test_db_engine import test_dal
+from data_layer.schemas.components.properties.rich_text import RichTextTypeEnum
+from data_layer.schemas.components.properties.site_properties import SiteProperties
 from sqlalchemy.sql import text
 import bcrypt
 import uuid
@@ -40,7 +42,7 @@ class TestCreate(TestCase):
         extracted_jwt = decode_jwt(token=body["jwt"], secret_key=SecretKey.SECRET.value)
         return extracted_jwt
 
-    def check_db(self, user_id: int):
+    def check_user_db(self, user_id: int):
         sql_query = text('SELECT * FROM "user" WHERE id = :user_id;')
         params = {
             "user_id": user_id
@@ -53,6 +55,24 @@ class TestCreate(TestCase):
             column_names = [
                 "id", "uuid", "name", "email", "password", "confirmed", "deleted"
             ]
+
+            if outcome is not None:
+                outcome = dict(zip(column_names, outcome))
+                return outcome
+            else:
+                self.assertEqual(True, False, "entry not found in db")
+
+    def check_site_db(self, site_id: int):
+        sql_query = text('SELECT * FROM site WHERE id = :id;')
+        params = {
+            "id": site_id
+        }
+
+        with test_dal.engine.connect() as connection:
+            result = connection.execute(sql_query, params)
+            outcome = result.fetchone()
+
+            column_names = ["id", "uuid", "user_id", "children", "private_url", "public_url", "properties"]
 
             if outcome is not None:
                 outcome = dict(zip(column_names, outcome))
@@ -73,7 +93,7 @@ class TestCreate(TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertEqual(body, {"Info": "Not rate limited"})
 
-        new_user = self.check_db(user_id=4)
+        new_user = self.check_user_db(user_id=4)
         self.assertEqual(new_user["confirmed"], False)
         self.assertEqual(new_user["deleted"], False)
         self.assertEqual(new_user["id"], 4)
@@ -81,6 +101,52 @@ class TestCreate(TestCase):
         is_password_correct = bcrypt.checkpw(payload["password"].encode('utf-8'), new_user["password"].encode('utf-8'))
         self.assertTrue(is_password_correct, "The password does not match the hashed value in the database")
         self.assertTrue(uuid.UUID(new_user["uuid"]).version == 4, "UUID is not of version 4")
+
+        new_site = self.check_site_db(site_id=1)
+
+        new_user_site_properties_dict = {
+            "title": {
+                "rich_text": {
+                    "rich_text_type": RichTextTypeEnum.TEXT_TYPE,
+                    "text": {
+                        "content": "User4's Site",
+                        "link": None
+                    },
+                    "annotations": {
+                        "bold": False,
+                        "italics": False,
+                        "underline": False,
+                        "text_size": 32
+                    }
+                }
+            },
+            "bio": {
+                "rich_text": {
+                    "rich_text_type": RichTextTypeEnum.TEXT_TYPE,
+                    "text": {
+                        "content": "",
+                        "link": None
+                    },
+                    "annotations": {
+                        "bold": False,
+                        "italics": False,
+                        "underline": False,
+                        "text_size": 12
+                    }
+                }
+            }
+        }
+        site_properties = SiteProperties.model_validate(new_user_site_properties_dict).model_dump(mode="json")
+
+        self.assertEqual(new_site["id"], 1)
+        self.assertEqual(new_site["user_id"], 4)
+        self.assertEqual(new_site["children"], [])
+        self.assertEqual(new_site["properties"], site_properties)
+
+        fields = [new_site["uuid"], new_site["private_url"], new_site["public_url"]]
+        for field in fields:
+            parsed_uuid = uuid.UUID(field, version=4)
+            self.assertEqual(parsed_uuid.version, 4)
 
     def test_email_rate_limit(self):
         payload = {

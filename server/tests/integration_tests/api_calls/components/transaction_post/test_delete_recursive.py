@@ -3,7 +3,7 @@ from unittest import TestCase, main
 import requests
 from typing import Any
 
-from server.tests.integration_tests.jwt_engine import decode_jwt, SecretKey, generate_test_token
+from server.tests.integration_tests.jwt_engine import generate_test_token, generate_test_token_expired
 from server.tests.integration_tests.routing import ApiCallsSql
 from server.tests.integration_tests.urls import URLs
 from server.tests.integration_tests.utils.sql_db_transaction import prime_database
@@ -20,12 +20,24 @@ class TestUndeleteRecursive(TestCase):
     def generate_jwt(user_id) -> str:
         return generate_test_token(user_id=user_id)
 
+    @staticmethod
+    def generate_jwt_expired(user_id) -> str:
+        return generate_test_token_expired(user_id=user_id)
+
     @classmethod
-    def api_call(cls, user_id: int, payload: list[dict[Any, Any]]) -> requests.Response:
-        headers = {
-            'Content-Type': 'application/json',
-            'token': cls.generate_jwt(user_id=user_id)
-        }
+    def api_call(cls, user_id: int, payload: list[dict[Any, Any]], expired_jwt: bool = False) -> requests.Response:
+        headers = {}
+        if expired_jwt is False:
+            headers = {
+                'Content-Type': 'application/json',
+                'token': cls.generate_jwt(user_id=user_id)
+            }
+        elif expired_jwt is True:
+            headers = {
+                'Content-Type': 'application/json',
+                'token': cls.generate_jwt_expired(user_id=user_id)
+            }
+
         return requests.post(
             url=URLs().components + '/transactions/post',
             headers=headers,
@@ -165,6 +177,46 @@ class TestUndeleteRecursive(TestCase):
 
         card_3 = self.check_db(uuid="card_uuid_3", model="card", column_names=card_column_names)
         block_4 = self.check_db(uuid="block_uuid_4", model="block", column_names=block_column_names)
+
+        self.assertEqual(card_3["deleted"], True)
+        self.assertEqual(card_3["deleted_at"].isoformat(), "2024-10-01T12:00:00+00:00")
+        self.assertEqual(card_3["deleted_by_parent"], False)
+
+        self.assertEqual(block_4["deleted"], True)
+        self.assertEqual(block_4["deleted_at"].isoformat(), "2024-10-01T12:00:00+00:00")
+        self.assertEqual(block_4["deleted_by_parent"], True)
+
+    def test_expired_jwt(self):
+        payload = [{
+            "operation_id": "test_operation_id",
+            "start_table": "page",
+            "uuid": "page_uuid_1",
+            "deletion_time": "2024-12-01 12:00:00",
+            "type": "delete_recursive"
+        }]
+
+        response = self.api_call(user_id=1, payload=payload, expired_jwt=True)
+
+        self.assertEqual(response.json(), {
+          "Error": "JWT Invalid"
+        })
+        self.assertEqual(response.status_code, 401)
+
+        page_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
+                             "deleted_at", "deleted_by_parent"]
+        card_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties",
+                             "width", "height", "x_position", "y_position", "deleted", "deleted_at",
+                             "deleted_by_parent"]
+        block_column_names = ["id", "uuid", "user_id", "properties", "children", "parent_block_uuid",
+                              "parent_card_uuid", "deleted", "deleted_at", "deleted_by_parent"]
+
+        page_2 = self.check_db(uuid="page_uuid_2", model="page", column_names=page_column_names)
+        card_3 = self.check_db(uuid="card_uuid_3", model="card", column_names=card_column_names)
+        block_4 = self.check_db(uuid="block_uuid_4", model="block", column_names=block_column_names)
+
+        self.assertEqual(page_2["deleted"], False)
+        self.assertEqual(page_2["deleted_at"], None)
+        self.assertEqual(page_2["deleted_by_parent"], False)
 
         self.assertEqual(card_3["deleted"], True)
         self.assertEqual(card_3["deleted_at"].isoformat(), "2024-10-01T12:00:00+00:00")

@@ -9,14 +9,15 @@ class UserActions(UserTransactionMixin):
         def __init__(self, session: Session):
             self.session = session
 
-        def create(self, new_user: UserCreate) -> UserRead:
+        def create(self, new_user: UserCreate, commit: bool = True) -> UserRead:
             existing_user = self.session.query(User).filter_by(email=new_user.email).first()
             if existing_user:
                 raise ValueError("User with this email already exists.")
 
             model_instance = User(**new_user.model_dump())
             self.session.add(model_instance)
-            self.commit_or_rollback()
+            if commit:
+                self.commit_or_rollback()
             return self.get(email=new_user.email)
 
         def get(self, include_password: bool = False, user_id: int = None, uuid: str = None, email: str = None) -> UserRead:
