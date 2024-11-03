@@ -5,7 +5,7 @@ from data_layer.database import dal
 
 class User(dal.BASE):
     """
-    Defines the user model.
+    Defines the user model. Note that if a user is deleted, all their components are also deleted.
     """
 
     __tablename__ = 'user'
@@ -18,8 +18,8 @@ class User(dal.BASE):
     confirmed = mapped_column(Boolean, default=False)
     deleted = mapped_column(Boolean, default=False)
 
-    site = relationship("Site", back_populates="user", uselist=False)
-    spaces = relationship("Space", back_populates="user")
-    pages = relationship("Page", back_populates="user")
-    cards = relationship("Card", back_populates="user")
-    blocks = relationship("Block", back_populates="user")
+    site = relationship("Site", back_populates="user", uselist=False, cascade="all, delete-orphan")
+    spaces = relationship("Space", back_populates="user", cascade="all, delete-orphan")
+    pages = relationship("Page", back_populates="user", cascade="all, delete-orphan")
+    cards = relationship("Card", back_populates="user", cascade="all, delete-orphan")
+    blocks = relationship("Block", back_populates="user", cascade="all, delete-orphan")

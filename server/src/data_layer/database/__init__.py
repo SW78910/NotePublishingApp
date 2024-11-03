@@ -1,4 +1,4 @@
-"""File creates the database engine"""
+"""This file creates the database engine"""
 from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import scoped_session, sessionmaker
@@ -9,10 +9,6 @@ from flask import g
 class DbEngine:
     """
     This class manages the connection to the database.
-
-    Attributes:
-        engine (sqlalchemy.create_engine.return_value): connection to DB
-        session (sqlalchemy.orm.sessionmaker.return_value): manages game_sessions with database
     """
     BASE = declarative_base()
 

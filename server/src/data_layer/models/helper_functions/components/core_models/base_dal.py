@@ -13,6 +13,9 @@ class BaseComponentsDAL(QueryMixin):
     This is the base dal from which all models inherit. It allows you to read and write to the database through the
     RecordMap object. Please note - the create and update functions take in an already populated record map. The
     QueryMixin allows us to use methods from the query mixin throughout the class.
+
+    Crucially, all get methods, and the get call in update throw an error if an instance isn't found in the db. It's
+    only the get site call in create, get_children and get_trash which allow for optional instance return.
     """
 
     def __init__(self, model: str, session: Optional[Session] = None):
@@ -87,6 +90,9 @@ class BaseComponentsDAL(QueryMixin):
         parent model, not the child model we're trying to query. With this in mind, we pass in a list of uuids which
         represent the children we're trying to query, the conditions for the query, and the desired fields for the
         instances we retrieve.
+
+        If desired fields are present, we return an update schema representing the instances partial fields. If the
+        desired fields aren't present, we just return get schemas.
         """
         child_model = self.model.get_child_model()
         query = self.session.query(child_model.value)

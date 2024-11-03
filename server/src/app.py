@@ -1,3 +1,4 @@
+"""This file initiates the application."""
 from flask import Flask
 from flask_cors import CORS
 from flask_restful import Api
@@ -16,6 +17,9 @@ dal.init_app()
 
 @app.route("/")
 def home():
+    """
+    Sets up the home route.
+    """
     return "This is the core server"
 
 
@@ -26,7 +30,9 @@ for view in get_all_views():
 
 @app.teardown_appcontext
 def teardown_request(*args, **kwargs):
-    """Expire and remove the session after each request"""
+    """
+    Expire and remove the session after each request. Means we don't have to close sessions throughout the application.
+    """
     dal.session.expire_all()
     dal.session.remove()
     dal.session.close()

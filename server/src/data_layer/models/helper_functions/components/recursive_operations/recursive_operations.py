@@ -12,6 +12,10 @@ class RecursiveOperations(BaseComponentsDAL):
     Responsible for recursive operations - looping down the components and fetching a hierarchical tree of objects
     (e.g. Site, Spaces, Pages, Cards, Blocks). This class inherits from the base dal, so we can use the two
     interchangeably.
+
+    Crucially, we can recursively create a tree from only non deleted items, or deleted or non deleted items. We can't
+    create a tree of only deleted items however, as we wouldn't be able to loop and get to the deleted items in the
+    lower models.
     """
     def __init__(self, model: str, operation_type: str, user_id: int, break_point: Optional[ModelType] = None,
                  check_deleted: bool = False, session: Optional[Session] = None) -> None:
@@ -44,7 +48,8 @@ class RecursiveOperations(BaseComponentsDAL):
 
     def setup_conditions_pre_get_call(self, uuid: str) -> None:
         """
-        This method sets the correct conditions before the get call when getting the root node.
+        This method sets the correct conditions before the get call when getting the root node. This ensures the root
+        node uuid is in the conditions, and removes deleted if the model is site.
         """
         if self.model == ModelType.SITE:
             self.temp_conditions = [t for t in self.core_conditions if t[0] != "deleted"]
@@ -54,7 +59,12 @@ class RecursiveOperations(BaseComponentsDAL):
 
     def setup_desired_fields_pre_get_call(self) -> None:
         """
-        This method sets the desired fields before the get call when getting the root node.
+        This method sets the desired fields before the get call when getting the root node. If this is a get recursive
+        type, we automatically set desired fields to None as get calls are meant to return full instances.
+
+        If this isn't a get call, we also ensure the intricacies of site and block models are respected in terms of the
+        desired fields.
+
         """
         if self.operation_type == RecursiveOperationType.GetRecursive:
             self.temp_desired_fields = None
@@ -75,7 +85,9 @@ class RecursiveOperations(BaseComponentsDAL):
 
     def setup_conditions_pre_get_children(self) -> None:
         """
-        This method sets the conditions before our get_children call.
+        This method sets the conditions before our get_children call. We remove user_id as this is passed into
+        get_children in the method arguments. If the length of temporary conditions is 0, we set it to None so
+        get_children skips that whole logic.
         """
         self.temp_conditions = [t for t in self.core_conditions if t[0] != "user_id"]
 
@@ -84,7 +96,9 @@ class RecursiveOperations(BaseComponentsDAL):
 
     def setup_desired_fields_pre_get_children(self) -> None:
         """
-        This method sets the desired fields before our get_children call.
+        This method sets the desired fields before our get_children call. We skip this if this is a get_recursive call.
+        If not, we account for the intricacies of card and block, as the children of both these models are blocks,
+        which have a unique model.
         """
         if self.operation_type == RecursiveOperationType.GetRecursive:
             self.temp_desired_fields = None

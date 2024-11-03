@@ -1,3 +1,4 @@
+"""This file manages config throughout the application."""
 import os
 from dotenv import load_dotenv
 

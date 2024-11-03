@@ -57,7 +57,10 @@ class OperationVariants(Enum):
 
 class BaseUpdateOperation(BaseModel):
     """
-    This is our base update operation.
+    This is our base update operation. One crucial thing to note about the way my update operations are handled in the
+    TransactionManager is they assume lists are the end point of the nested structure we traverse through. This is fine
+    for now, as the only list is children. But in the future if mid-way through a deep structure like properties we
+    have lists, we may need to adjust the way these transactions work.
     """
     operation_id: str  # operation_id is an uuid created in the frontend - for all post operations
     table: str
