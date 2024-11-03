@@ -1,46 +1,42 @@
+"""This file initiates the application."""
 from flask import Flask
 from flask_cors import CORS
 from flask_restful import Api
-from flask_migrate import Migrate, upgrade
-from database import dal
-from config import Config
-from models import Block, Card, Page, Site
-# from api import get_all_views
+from data_layer.database import dal
+from api import get_all_views
 
 
 # Setup App
 app = Flask(__name__)
-app.config.from_object(Config)
 api = Api(app)
 cors = CORS(app)
 
 # Setup DB
-dal.init_app(app)
-migrate = Migrate(app, dal.BASE)
-
-# Add dal to app.extensions so it can be accessed in migrations/env.py
-app.extensions['migrate'].dal = dal
+dal.init_app()
 
 
 @app.route("/")
 def home():
-    return "This is the admin server"
+    """
+    Sets up the home route.
+    """
+    return "This is the core server"
 
-# for view in get_all_views():
-#     api_object, view_url = view
-#     api.add_resource(api_object, view_url)
+
+for view in get_all_views():
+    method_view, view_url, view_name = view
+    app.add_url_rule(view_url, view_func=method_view.as_view(view_name))
 
 
 @app.teardown_appcontext
 def teardown_request(*args, **kwargs):
-    """Expire and remove the session after each request"""
+    """
+    Expire and remove the session after each request. Means we don't have to close sessions throughout the application.
+    """
     dal.session.expire_all()
     dal.session.remove()
     dal.session.close()
 
 
 if __name__ == "__main__":
-    with app.app_context():
-        dal.create_all()
-        upgrade()
-    app.run(use_reloader=True, port=5004, threaded=True)
+    app.run(use_reloader=True, port=5004, threaded=True, debug=True)

@@ -4,4 +4,6 @@
 ./server/ENV/
 ./server/env.bak/
 ./server/venv.bak/
-
+./server/.env
+.idea
+__pycache__/
