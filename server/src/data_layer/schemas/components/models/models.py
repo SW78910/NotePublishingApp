@@ -1,3 +1,5 @@
+"""Pydantic models representing our models. Note - the validators mean use model_validate when creating all these
+schemas."""
 from typing import List, Optional
 from pydantic import BaseModel, model_validator, Field
 from data_layer.schemas.components.properties.block import BlockProperties
@@ -8,12 +10,18 @@ import uuid
 
 
 class BaseModelSchema(BaseModel):
+    """
+    Base model schema from which all schemas in this file inherit.
+    """
     class Config:
         from_attributes = True
         extra = "forbid"
 
 
 class CreateBlockSchema(BaseModelSchema):
+    """
+    Schema used for creating a block.
+    """
     uuid: str
     user_id: int
     properties: BlockProperties
@@ -26,6 +34,9 @@ class CreateBlockSchema(BaseModelSchema):
 
     @model_validator(mode='after')
     def validate_fields(self) -> 'CreateBlockSchema':
+        """
+        Validator run after the model is created.
+        """
         if len(self.children) > 0:
             raise ValueError("Length of children can't be greater than 0 when creating an object.")
 
@@ -45,6 +56,9 @@ class CreateBlockSchema(BaseModelSchema):
 
 
 class UpdateBlockSchema(BaseModelSchema):
+    """
+    Schema used for updating a block.
+    """
     uuid: str
     user_id: int
     properties: Optional[BlockProperties] = None
@@ -57,6 +71,9 @@ class UpdateBlockSchema(BaseModelSchema):
 
     @model_validator(mode='after')
     def check_fields_present(self) -> 'UpdateBlockSchema':
+        """
+        Validator that runs after the model has been created.
+        """
         if all(value is None for field, value in self.__dict__.items() if field not in {'uuid', 'user_id'}):
             raise ValueError("All fields except uuid are None in UpdateCardSchema.")
 
@@ -79,6 +96,9 @@ class UpdateBlockSchema(BaseModelSchema):
 
 
 class GetBlockSchema(BaseModelSchema):
+    """
+    Schema for getting a block.
+    """
     uuid: str
     user_id: int
     properties: BlockProperties
@@ -91,6 +111,9 @@ class GetBlockSchema(BaseModelSchema):
 
 
 class CreateCardSchema(BaseModelSchema):
+    """
+    Schema for creating a card.
+    """
     uuid: str
     user_id: int
     parent_uuid: str
@@ -106,6 +129,9 @@ class CreateCardSchema(BaseModelSchema):
 
     @model_validator(mode='after')
     def validate_fields(self) -> 'CreateCardSchema':
+        """
+        Validator that runs after the model has been created.
+        """
         if len(self.children) > 0:
             raise ValueError("Length of children can't be greater than 0 when creating an object.")
         if self.deleted is True:
@@ -119,6 +145,9 @@ class CreateCardSchema(BaseModelSchema):
 
 
 class UpdateCardSchema(BaseModelSchema):
+    """
+    This schema updates a card.
+    """
     uuid: str
     user_id: int
     parent_uuid: Optional[str] = None
@@ -134,6 +163,9 @@ class UpdateCardSchema(BaseModelSchema):
 
     @model_validator(mode='after')
     def check_fields_present(self) -> 'UpdateCardSchema':
+        """
+        Validator that runs after the model has been created.
+        """
         if all(value is None for field, value in self.__dict__.items() if field not in {'uuid', 'user_id'}):
             raise ValueError("All fields except uuid are None in UpdateCardSchema.")
 
@@ -150,6 +182,9 @@ class UpdateCardSchema(BaseModelSchema):
 
 
 class GetCardSchema(BaseModelSchema):
+    """
+    This schema gets a card.
+    """
     uuid: str
     user_id: int
     parent_uuid: str
@@ -165,6 +200,9 @@ class GetCardSchema(BaseModelSchema):
 
 
 class CreatePageSchema(BaseModelSchema):
+    """
+    This schema creates a page.
+    """
     uuid: str
     user_id: int
     parent_uuid: str
@@ -176,6 +214,9 @@ class CreatePageSchema(BaseModelSchema):
 
     @model_validator(mode='after')
     def validate_fields(self) -> 'CreatePageSchema':
+        """
+        Validator that runs after the model has been created.
+        """
         if len(self.children) > 0:
             raise ValueError("Length of children can't be greater than 0 when creating an object.")
         if self.deleted is True:
@@ -189,6 +230,9 @@ class CreatePageSchema(BaseModelSchema):
 
 
 class UpdatePageSchema(BaseModelSchema):
+    """
+    This schema updates a page.
+    """
     uuid: str
     user_id: int
     parent_uuid: Optional[str] = None
@@ -200,6 +244,9 @@ class UpdatePageSchema(BaseModelSchema):
 
     @model_validator(mode='after')
     def check_fields_present(self) -> 'UpdatePageSchema':
+        """
+        Validator that runs after the model has been created.
+        """
         if all(value is None for field, value in self.__dict__.items() if field not in {'uuid', 'user_id'}):
             raise ValueError("All fields except uuid are None in UpdateCardSchema.")
 
@@ -216,6 +263,9 @@ class UpdatePageSchema(BaseModelSchema):
 
 
 class GetPageSchema(BaseModelSchema):
+    """
+    This schema gets a page.
+    """
     uuid: str
     user_id: int
     parent_uuid: str
@@ -227,6 +277,9 @@ class GetPageSchema(BaseModelSchema):
 
 
 class CreateSpaceSchema(BaseModelSchema):
+    """
+    This schema creates a space.
+    """
     uuid: str
     user_id: int
     parent_uuid: str
@@ -238,6 +291,9 @@ class CreateSpaceSchema(BaseModelSchema):
 
     @model_validator(mode='after')
     def validate_fields(self) -> 'CreateSpaceSchema':
+        """
+        Validator that runs after the model has been created.
+        """
         if len(self.children) > 0:
             raise ValueError("Length of children can't be greater than 0 when creating an object.")
         if self.deleted is True:
@@ -251,6 +307,9 @@ class CreateSpaceSchema(BaseModelSchema):
 
 
 class UpdateSpaceSchema(BaseModelSchema):
+    """
+    This schema updates a space.
+    """
     uuid: str
     user_id: int
     parent_uuid: Optional[str] = None
@@ -262,6 +321,9 @@ class UpdateSpaceSchema(BaseModelSchema):
 
     @model_validator(mode='after')
     def check_fields_present(self) -> 'UpdateSpaceSchema':
+        """
+        Validator that runs after the model has been created.
+        """
         if all(value is None for field, value in self.__dict__.items() if field not in {'uuid', 'user_id'}):
             raise ValueError("All fields except uuid are None in UpdateCardSchema.")
 
@@ -278,6 +340,9 @@ class UpdateSpaceSchema(BaseModelSchema):
 
 
 class GetSpaceSchema(BaseModelSchema):
+    """
+    This schema gets a space.
+    """
     uuid: str
     user_id: int
     parent_uuid: str
@@ -289,6 +354,9 @@ class GetSpaceSchema(BaseModelSchema):
 
 
 class CreateSiteSchema(BaseModelSchema):
+    """
+    This schema creates a site.
+    """
     uuid: str = Field(default_factory=lambda: str(uuid.uuid4()))
     user_id: int
     children: List[str] = Field(default_factory=lambda: [])
@@ -298,6 +366,9 @@ class CreateSiteSchema(BaseModelSchema):
 
     @model_validator(mode='after')
     def validate_fields(self) -> 'CreateSiteSchema':
+        """
+        Validator that runs after the model has been created.
+        """
         if len(self.children) > 0:
             raise ValueError("Length of children can't be greater than 0 when creating an object.")
 
@@ -305,6 +376,9 @@ class CreateSiteSchema(BaseModelSchema):
 
 
 class UpdateSiteSchema(BaseModelSchema):
+    """
+    This schema updates a site.
+    """
     uuid: str
     user_id: int
     children: Optional[List[str]] = None
@@ -313,12 +387,18 @@ class UpdateSiteSchema(BaseModelSchema):
 
     @model_validator(mode='after')
     def check_fields_present(self) -> 'UpdateSiteSchema':
+        """
+        Validator that runs after the model has been created.
+        """
         if all(value is None for field, value in self.__dict__.items() if field not in {'uuid', 'user_id'}):
             raise ValueError("All fields except uuid and user_id are None in UpdateSiteSchema.")
         return self
 
 
 class GetSiteSchema(BaseModelSchema):
+    """
+    This schema gets a site.
+    """
     uuid: str
     user_id: int
     children: List[str]

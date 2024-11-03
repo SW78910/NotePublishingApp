@@ -4,9 +4,6 @@ import bcrypt
 def hash_password(plain_password: str) -> str:
     """
     Hash a plain text password for storage in the database.
-
-    :param plain_password: The plain text password to hash
-    :return: The hashed password as a string
     """
     # Convert the password to bytes
     password_bytes = plain_password.encode('utf-8')

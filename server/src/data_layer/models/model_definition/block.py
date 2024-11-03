@@ -5,6 +5,9 @@ from data_layer.database import dal
 
 
 class Block(dal.BASE):
+    """
+    Defines the block model. Can either have a 'parent_block_uuid' or 'parent_card_uuid' - but not both.
+    """
     __tablename__ = 'block'
 
     id = mapped_column(Integer, primary_key=True)

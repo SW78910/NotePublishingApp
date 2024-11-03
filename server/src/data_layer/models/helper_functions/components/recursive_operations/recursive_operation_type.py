@@ -1,8 +1,11 @@
-from typing import List, Any, Tuple, Optional
+"""This file defines different types of recursive operations."""
 from enum import Enum
 
 
 class RecursiveOperationType(Enum):
+    """
+    This enum denotes the types of recursive operations that one can make.
+    """
     GetRecursive = "get_recursive"
     UndeleteRecursive = "undelete_recursive"
     DeleteRecursive = "delete_recursive"
@@ -10,6 +13,9 @@ class RecursiveOperationType(Enum):
 
     @classmethod
     def instantiate_enum(cls, operation_type: str) -> 'RecursiveOperationType':
+        """
+        Instantiates the enum.
+        """
         if operation_type.upper() == "GET_RECURSIVE":
             return cls.GetRecursive
         elif operation_type.upper() == "UNDELETE_RECURSIVE":

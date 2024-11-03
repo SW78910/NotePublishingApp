@@ -1,4 +1,4 @@
-"""This file is responsible for a endpoints requesting to reset their password."""
+"""This file is responsible for apply a batch of transactions."""
 from flask.views import MethodView, request
 import uuid
 from pydantic import ValidationError
@@ -15,9 +15,7 @@ class TransactionPost(MethodView):
     @handle_server_errors
     def post(self):
         """
-        Sends the endpoints a password reset email.
-
-        :return: ((Dict, int)) empty payload with a http status
+        Applies a batch of transaction. The database session is shared over the batch.
         """
         try:
             token_schema = TokenHeadersSchema(token=request.headers["token"])

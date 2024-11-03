@@ -5,6 +5,9 @@ from data_layer.database import dal
 
 
 class Page(dal.BASE):
+    """
+    Defines the page model.
+    """
 
     __tablename__ = 'page'
 

@@ -1,4 +1,4 @@
-"""This file is responsible for a endpoints requesting to reset their password."""
+"""This file is responsible for a user resetting their password."""
 from flask.views import MethodView, request
 import uuid
 from pydantic import ValidationError
@@ -12,12 +12,11 @@ from auth.users.password_hashing import hash_password
 
 
 class PasswordResetPost(MethodView):
+
     @handle_server_errors
     def post(self):
         """
-        Sends the endpoints a password reset email.
-
-        :return: ((Dict, int)) empty payload with a http status
+        Resets the users password.
         """
         data = request.json
         try:
@@ -41,7 +40,7 @@ class PasswordResetPost(MethodView):
         new_uuid = str(uuid.uuid4())
 
         user_update = UserUpdate.model_validate({
-            "user_id": user.id,
+            "id": user.id,
             "uuid": new_uuid,
             "password": hashed_password
         })

@@ -21,17 +21,11 @@ from data_layer.record_map.record_map import RecordMap
 
 
 class UserCreatePost(MethodView):
-    """
-    This class is responsible for managing user creation.
-    """
 
     @handle_server_errors
     def post(self):
         """
         Creates a user.
-
-        Returns:
-            (Dict, int): a response body and status code for the request
         """
         data = request.json
         try:

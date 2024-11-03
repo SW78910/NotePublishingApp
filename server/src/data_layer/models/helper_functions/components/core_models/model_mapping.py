@@ -1,3 +1,4 @@
+"""This file defines the enum which represents our models."""
 from enum import Enum
 from typing import Union, List
 from data_layer.models.model_definition import Block
@@ -8,6 +9,9 @@ from data_layer.models.model_definition.site import Site
 
 
 class ModelType(Enum):
+    """
+    This enum represents our models.
+    """
     BLOCK = Block
     CARD = Card
     PAGE = Page
@@ -16,6 +20,9 @@ class ModelType(Enum):
 
     @classmethod
     def instantiate_enum(cls, table_type: str) -> 'ModelType':
+        """
+        The method to instantiate the 'ModelType' enum.
+        """
         if table_type.upper() == "BLOCK":
             return cls.BLOCK
         elif table_type.upper() == "CARD":
@@ -30,6 +37,9 @@ class ModelType(Enum):
             raise ValueError(f"'{table_type}' is not a valid table type.")
 
     def get_child_model(self) -> 'ModelType':
+        """
+        Returns the child model.
+        """
         if self == ModelType.SITE:
             return ModelType.SPACE
         elif self == ModelType.SPACE:
@@ -42,6 +52,9 @@ class ModelType(Enum):
             return ModelType.BLOCK
 
     def get_parent_model(self) -> Union['ModelType', List['ModelType']]:
+        """
+        Gets the parent model. Not available to site as it has no parent.
+        """
         if self == ModelType.SITE:
             raise ValueError("Site has no parent model. This method is reserved for getting the parent"
                              "of spaces, pages and cards - not sites and blocks.")
@@ -55,6 +68,9 @@ class ModelType(Enum):
             return [ModelType.BLOCK, ModelType.CARD]
 
     def to_str_plural(self) -> str:
+        """
+        Returns a plural string version of the model.
+        """
         if self == ModelType.SITE:
             return "sites"
         if self == ModelType.SPACE:
@@ -67,6 +83,9 @@ class ModelType(Enum):
             return "blocks"
 
     def to_str(self) -> str:
+        """
+        Returns the string representation of the model.
+        """
         if self == ModelType.SITE:
             return "site"
         elif self == ModelType.SPACE:

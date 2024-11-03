@@ -1,8 +1,13 @@
+"""File defining the site properties. Note - the validators mean use model_validate when creating all these
+schemas."""
 from data_layer.schemas.components.properties.rich_text import RichTextObject
 from pydantic import BaseModel, model_validator
 
 
 class BaseProperties(BaseModel):
+    """
+    Base properties from which rest of file inherits.
+    """
     pass
 
     class Config:
@@ -11,6 +16,9 @@ class BaseProperties(BaseModel):
 
 
 class TitleProperty(BaseProperties):
+    """
+    Defines a title property.
+    """
     rich_text: RichTextObject
 
     @model_validator(mode="before")
@@ -20,9 +28,15 @@ class TitleProperty(BaseProperties):
 
 
 class BioProperty(BaseProperties):
+    """
+    Defines a bio property.
+    """
     rich_text: RichTextObject
 
 
 class SiteProperties(BaseProperties):
+    """
+    Defines site properties.
+    """
     title: TitleProperty
     bio: BioProperty

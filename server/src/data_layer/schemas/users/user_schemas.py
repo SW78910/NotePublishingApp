@@ -1,3 +1,5 @@
+"""Defines the schemas relating to users. Note - the validators mean use model_validate when creating all these
+schemas."""
 from typing import Optional, List, Dict, Any
 from pydantic import BaseModel, Field, model_validator, field_validator, ValidationInfo, EmailStr
 import bcrypt
@@ -6,13 +8,19 @@ from auth.users.password_hashing import hash_password
 
 
 class UserBase(BaseModel):
+    """
+    Base model from which rest of file inherits.
+    """
     class Config:
         from_attributes = True
         extra = "forbid"
 
 
 class UserCreate(UserBase):
-    uuid: str = str(uuid.uuid4())
+    """
+    User create schema for creating users.
+    """
+    uuid: str = Field(default_factory=lambda: str(uuid.uuid4()))
     name: str
     email: EmailStr
     password: str
@@ -21,6 +29,9 @@ class UserCreate(UserBase):
 
     @field_validator("password")
     def validate_password(cls, value):
+        """
+        Validator for the schema.
+        """
         if len(value) > 72:
             raise ValueError("Password must be less than 72 characters long")
 
@@ -29,6 +40,9 @@ class UserCreate(UserBase):
 
 
 class UserRead(UserBase):
+    """
+    Schema for getting users.
+    """
     id: int
     name: str
     uuid: str
@@ -40,8 +54,7 @@ class UserRead(UserBase):
     @model_validator(mode='after')
     def moderate_password(self, info: ValidationInfo) -> 'UserRead':
         """
-        This means that to instantiate the UserRead class use model_validate and pass in context.
-        Use exclude_none=True whenever dumping this model into a dict.
+        Validator that determines whether to include the password in the schema or not.
         """
         if info.context:
             include_password = info.context.get('include_password')
@@ -53,6 +66,9 @@ class UserRead(UserBase):
         return self
 
     def verify_password(self, password: str) -> bool:
+        """
+        Verifies the password for a user.
+        """
         if not self.password:
             raise ValueError("Password must be present on UserRead schema to verify it.")
 
@@ -67,9 +83,9 @@ class UserRead(UserBase):
 
 class UserUpdate(UserBase):
     """
-    se exclude_none=True whenever dumping this model into a dict.
+    Updates a user.
     """
-    user_id: int
+    id: int
     name: Optional[str] = None
     uuid: Optional[str] = None
     password: Optional[str] = None
@@ -78,6 +94,9 @@ class UserUpdate(UserBase):
 
     @model_validator(mode='after')
     def check_fields_present(self) -> 'UserUpdate':
+        """
+        Validates the schema.
+        """
         if all(value is None for value in (self.uuid, self.password, self.confirmed, self.deleted, self.name)):
             raise ValueError("All values except user_id are None in UserUpdate schema.")
         return self

@@ -7,7 +7,7 @@ import ast
 
 def request_is_limited(r: Redis, key: str, limit: int, period: timedelta) -> bool:
     """
-    Checks to see limit has been reached for a email address.
+    Checks to see limit has been reached for an email address.
 
     Args:
         r: (Redis) the Redis client
@@ -15,7 +15,7 @@ def request_is_limited(r: Redis, key: str, limit: int, period: timedelta) -> boo
         limit: (int) the limit to be enforced
         period: (timedelta) the time for the rate limit to be enforced over
 
-    Returns:
+    Returns: True if the rate limit has been reached, False if not
     """
     if r.setnx(key, limit):
         r.expire(key, int(period.total_seconds()))

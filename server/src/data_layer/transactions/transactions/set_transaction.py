@@ -1,20 +1,27 @@
+"""This file contains the class representing the set transaction."""
 from data_layer.transactions.operations import SetOperation
 from data_layer.record_map.record_map import RecordMap
 from data_layer.models.helper_functions.components.core_models.base_dal import BaseComponentsDAL
 from sqlalchemy.orm import Session
-from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
 from typing import Any, Union
 
 
 class SetTransaction:
+    """
+    This class represents the set transaction.
+    """
 
     def __init__(self, operation: SetOperation, session: Session):
+        """
+        The constructor for the class.
+        """
         self.operation: SetOperation = operation
         self.session: Session = session
 
     def traverse_nested_structures(self, current_data: dict[Any, Any]) -> Union[dict, list]:
         """
-        Navigate through the nested structure, handling both dicts and lists
+        Please see the full explanation of how the traversal works on the list_insert_transaction file. This traverses
+        current_data, which is a reference to original_data, which represents the field we're updating.
         """
         for key in self.operation.key[:-1]:
             if key not in current_data:
@@ -25,8 +32,10 @@ class SetTransaction:
 
     def apply_set_operation(self) -> RecordMap:
         """
-        This function handles removing a value from a list within a record.
-        It also handles cases where the list is nested within a combination of dictionaries and lists.
+        Please see the full explanation of how the traversal works on the list_insert_transaction file. We traverse to
+        the field we're trying to update on the model instance, and set the new value over the old one. Crucially,
+        this transaction is to set values on a type other than list, and will throw an error if we try and set an item
+        on a list.
         """
         desired_fields = ["user_id", "uuid", self.operation.key[0]]
         db = BaseComponentsDAL(model=self.operation.table, session=self.session)

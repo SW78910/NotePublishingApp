@@ -5,6 +5,9 @@ from data_layer.database import dal
 
 
 class Space(dal.BASE):
+    """
+    Defines the space model.
+    """
 
     __tablename__ = 'space'
 

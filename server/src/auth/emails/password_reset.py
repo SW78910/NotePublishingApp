@@ -8,19 +8,11 @@ import config
 class PasswordResetEmail:
     """
     This class is responsible for configuring a password reset email and sending it.
-
-    Attributes:
-        unique_id (str): the unique ID of the user getting the email
-        name (str): the name of the user getting the email
     """
 
     def __init__(self, unique_id: str, name: str, recipient_email: str) -> None:
         """
         The constructor for the PasswordResetEmail class.
-
-        :param unique_id: (str) the unique ID of the user getting the email
-        :param name: (str) the name of the user getting the email
-        :param recipient_email: (str) the email that the email is being sent to
         """
         self.unique_id: str = unique_id
         self.name: str = name
@@ -29,16 +21,12 @@ class PasswordResetEmail:
     def _define_reset_url(self) -> str:
         """
         Defines the reset password url that the user has to visit to confirm their account.
-
-        :return: (str) the URL that will confirm the user account
         """
         return f"{config.FRONT_END_FULL_URL}/password/reset/{self.unique_id}"
 
     def send(self) -> None:
         """
         Sends the reset email password.
-
-        Returns: None
         """
         mailchimp = MailchimpTransactional.Client(config.EMAIL_API_KEY)
         template_name = "confirm-email"

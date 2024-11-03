@@ -4,6 +4,9 @@ from data_layer.database import dal
 
 
 class User(dal.BASE):
+    """
+    Defines the user model.
+    """
 
     __tablename__ = 'user'
 

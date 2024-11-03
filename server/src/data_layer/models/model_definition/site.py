@@ -5,6 +5,9 @@ from data_layer.database import dal
 
 
 class Site(dal.BASE):
+    """
+    Defines the site model.
+    """
 
     __tablename__ = 'site'
 

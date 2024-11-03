@@ -5,6 +5,9 @@ from data_layer.database import dal
 
 
 class Card(dal.BASE):
+    """
+    Defines the card model.
+    """
     __tablename__ = 'card'
 
     id = mapped_column(Integer, primary_key=True)

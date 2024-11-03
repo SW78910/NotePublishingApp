@@ -1,4 +1,4 @@
-"""This file defines the endpoint for confirming the endpoints's email address."""
+"""This file defines the endpoint for getting an individual user."""
 from flask.views import MethodView, request
 from pydantic import ValidationError
 import uuid
@@ -12,13 +12,11 @@ from auth.users.jwt_manager import JwTManager
 
 
 class GetIndividualUser(MethodView):
+
     @handle_server_errors
     def get(self):
         """
-        Confirms the endpoints if they supply a token that is the same as the unique ID
-
-        Returns:
-            ((Dict, int)) empty payload with a http status
+        Gets an individual user.
         """
         try:
             token_schema = TokenHeadersSchema(token=request.headers["token"])

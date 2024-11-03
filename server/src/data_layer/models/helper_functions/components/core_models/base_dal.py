@@ -10,20 +10,27 @@ from data_layer.database import dal
 
 class BaseComponentsDAL(QueryMixin):
     """
-    This is the base dal from which all models inherit. It allows you to read
-    and write to the database through the RecordMap object.
-    Please note - the create and update functions take in an already populated record map.
+    This is the base dal from which all models inherit. It allows you to read and write to the database through the
+    RecordMap object. Please note - the create and update functions take in an already populated record map. The
+    QueryMixin allows us to use methods from the query mixin throughout the class.
     """
 
     def __init__(self, model: str, session: Optional[Session] = None):
+        """
+        The constructor for the BaseComponentsDal class.
+        """
         self.session: Session = session or dal.session()
         self.model: ModelType = ModelType.instantiate_enum(table_type=model)
 
     def create(self, record_map: RecordMap) -> RecordMap:
+        """
+        This is the create method which creates a database item. If the model is site, it checks to ensure there isn't
+        already a site for that user as each user can have only one site.
+        """
         record_map.check_schema_presence(schema_type="create")
         if self.model is ModelType.SITE:
-            if self.get_one_by_conditions(conditions=[("user_id", record_map.schema.user_id),
-                                                      ("uuid", record_map.schema.uuid)]):
+            result = self.session.query(self.model.value).filter_by(user_id=record_map.schema.user_id).all()
+            if len(result) > 0:
                 raise ValueError("Can't create site - can only have one site per user.")
 
         instance = self.model.value(**record_map.schema.model_dump(mode="json"))
@@ -31,6 +38,11 @@ class BaseComponentsDAL(QueryMixin):
         return RecordMap.from_model_instance(self.model, instance, operation_type="get")
 
     def get_one_by_conditions(self, conditions: List[Tuple[str, Any]]) -> RecordMap:
+        """
+        This method gets a component with a list of conditions. The first item of each tuple denotes the model field,
+        and the second the value for that field for the condition to pass. This method returns only one item. Before
+        we initiate the get call, we also check the conditions using a QueryMixin method.
+        """
         conditions = self.check_core_get_conditions(conditions=conditions, model_type=self.model)
 
         instance = self.filter_one_by_conditions(conditions=conditions)
@@ -40,6 +52,10 @@ class BaseComponentsDAL(QueryMixin):
         self.missing_checks(user_id=conditions.get("user_id"), uuid=conditions.get("uuid"))
     
     def get_all_by_conditions(self, conditions: List[Tuple[str, Any]]) -> List[RecordMap]:
+        """
+        This method gets all items in the database that satisfy a list of conditions. Before
+        we initiate the get call, we also check the conditions using a QueryMixin method.
+        """
         conditions = self.check_core_get_conditions(conditions=conditions, model_type=self.model)
         instances = self.filter_all_by_conditions(conditions=conditions)
         retrieved_results = []
@@ -50,6 +66,11 @@ class BaseComponentsDAL(QueryMixin):
 
     def get_desired_fields_by_user_id_and_uuid(self, conditions: List[Tuple[str, Any]],
                                                desired_fields: List[str], recursive: bool = False) -> RecordMap:
+        """
+        This get method gets one item in the db by the user id and uuid of that item. However, it also takes in a list
+        of desired fields, meaning that it returns only some of the columns from the model instance. Before we initiate
+        the get call, we also check the conditions using a QueryMixin method.
+        """
         self.desired_fields_error_handling(desired_fields=desired_fields, recursive=recursive)
         conditions = self.check_core_get_conditions(conditions=conditions, model_type=self.model)
 
@@ -61,6 +82,12 @@ class BaseComponentsDAL(QueryMixin):
 
     def get_children(self, user_id: int, child_uuids: List[str], conditions: List[Tuple[str, Any]],
                      desired_fields: Optional[List[str]] = None) -> List[RecordMap]:
+        """
+        This method gets all the children for a component. At the point this method is called, 'self.model' is the
+        parent model, not the child model we're trying to query. With this in mind, we pass in a list of uuids which
+        represent the children we're trying to query, the conditions for the query, and the desired fields for the
+        instances we retrieve.
+        """
         child_model = self.model.get_child_model()
         query = self.session.query(child_model.value)
 
@@ -100,7 +127,8 @@ class BaseComponentsDAL(QueryMixin):
 
     def get_trash(self, user_id: int) -> List[Tuple[str, RecordMap]]:
         """
-        Retrieves deleted items where the parent is not deleted for a given model, for a given user.
+        Retrieves deleted items where the parent is not deleted for a given model, for a given user. This is essentially
+        the user's trash, and is only available if 'self.model' is site or block.
         """
         # Checks
         if self.model == ModelType.SITE or self.model == ModelType.BLOCK:
@@ -143,6 +171,11 @@ class BaseComponentsDAL(QueryMixin):
 
     def update_from_record_map(self, record_map: RecordMap, return_get: bool = True,
                                set_to_none: Optional[List[str]] = None) -> Union[bool, RecordMap]:
+        """
+        This method updates the database from a record map. We pass in an update record map, which has the values we're
+        trying to update. The return get param tells us if we want to return a bool or the get record map representing
+        the updated database instance. If we pass in set_to_none, this allows us to update fields as none.
+        """
         record_map.check_schema_presence(schema_type="update")
         update_dict = record_map.schema.model_dump(exclude={'user_id', 'uuid'}, exclude_none=True, mode="json")
 

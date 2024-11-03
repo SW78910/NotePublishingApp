@@ -1,4 +1,4 @@
-from sqlalchemy.orm import load_only
+"""Defines methods used when querying that the base dal can call."""
 from typing import TypeVar, List, Any, Optional, Tuple
 from data_layer.database import dal
 from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
@@ -8,8 +8,11 @@ T = TypeVar('T', bound=dal.BASE)
 
 class QueryMixin:
     @staticmethod
-    def check_core_get_conditions(
-            conditions: List[Tuple[str, Any]], model_type: ModelType) -> List[Tuple[str, Any]]:
+    def check_core_get_conditions(conditions: List[Tuple[str, Any]], model_type: ModelType) -> List[Tuple[str, Any]]:
+        """
+        This method takes in a list of conditions and a model and checks them. It ensures deleted isn't a condition
+        if the model is site, and ensures that 'uuid' and 'user_id' are in the conditions list.
+        """
         condition_fields = []
         for key, value in conditions:
             condition_fields.append(key)
@@ -26,6 +29,9 @@ class QueryMixin:
         return conditions
 
     def desired_fields_error_handling(self, desired_fields: List[str], recursive: bool = False) -> None:
+        """
+        This method does the necessary checks on desired_fields.
+        """
         if "children" not in desired_fields and recursive is True:
             raise ValueError(f"Missing children in desired fields for the {self.model} model.")
         elif "uuid" not in desired_fields:
@@ -38,8 +44,9 @@ class QueryMixin:
     def filter_one_by_conditions(self, conditions: List[Tuple[str, Any]],
                                  desired_fields: Optional[List[str]] = None) -> Optional[T]:
         """
-            Filters the model based on arbitrary keyword arguments (field-value pairs).
-            """
+        Filters the model based on arbitrary keyword arguments (field-value pairs). Returns just one instance.
+        Throws an error if nothing is returned.
+        """
         query = self.session.query(self.model.value)
 
         for field, value in conditions:
@@ -62,8 +69,8 @@ class QueryMixin:
 
     def filter_all_by_conditions(self, conditions: List[Tuple[str, Any]]) -> List[T]:
         """
-            Filters the model based on arbitrary keyword arguments (field-value pairs).
-            """
+        Filters the model based on arbitrary keyword arguments (field-value pairs). Returns all instances.
+        """
         query = self.session.query(self.model.value)
         for field, value in conditions:
             if hasattr(self.model.value, field):
@@ -74,7 +81,11 @@ class QueryMixin:
         return query.all()
 
     def missing_checks(self, user_id: int, uuid: str):
-        instance = self.session.query(self.model.value).filter_by(uuid=uuid).first()
+        """
+        This method is called if a component isn't found. It diagnoses the reason for the model instance being missing.
+        """
+        instance = self.session.query(self.model.value).filter_by(uuid=uuid).one_or_none()
+
         if instance:
             if instance.user_id != user_id:
                 raise ValueError(

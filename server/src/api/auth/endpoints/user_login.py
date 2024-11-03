@@ -1,4 +1,4 @@
-"""This file is responsible for deleting users."""
+"""This file is responsible for logging a user in."""
 from flask.views import MethodView, request
 from pydantic import ValidationError
 
@@ -11,18 +11,11 @@ from data_layer.schemas.users.user_schemas import UserUpdate
 
 
 class UserLogin(MethodView):
-    """
-    This class is responsible for deleting users.
-    """
 
     @handle_server_errors
     def get(self):
         """
-        Does all necessary endpoints checks then calls the http_call_post method
-        if one of those endpoints checks passes.
-
-        Returns:
-            (Dict, int) response body and status code based on if it was a success or not
+        Logs a user in.
         """
         data = request.json
         try:
@@ -41,7 +34,7 @@ class UserLogin(MethodView):
 
         if user.deleted is True:
             user_update = UserUpdate.model_validate({
-                "user_id": user.id,
+                "id": user.id,
                 "deleted": False
             })
             user_actions.update(user_update=user_update)

@@ -1,4 +1,4 @@
-"""This file defines the endpoint for confirming the endpoints's email address."""
+"""This file defines the endpoint for confirming the user's email address."""
 from flask.views import MethodView, request
 from pydantic import ValidationError
 import uuid
@@ -11,13 +11,11 @@ from api.errors.error_handling import handle_server_errors
 
 
 class UserConfirmPost(MethodView):
+
     @handle_server_errors
     def post(self):
         """
-        Confirms the endpoints if they supply a token that is the same as the unique ID
-
-        Returns:
-            ((Dict, int)) empty payload with a http status
+        Confirms the user's email address.
         """
         data = request.json
         try:
@@ -40,7 +38,7 @@ class UserConfirmPost(MethodView):
         new_uuid = str(uuid.uuid4())
 
         update_user = UserUpdate.model_validate({
-            "user_id": user.id,
+            "id": user.id,
             "uuid": new_uuid,
             "confirmed": True
         })

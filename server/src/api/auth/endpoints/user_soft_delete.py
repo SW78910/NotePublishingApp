@@ -1,4 +1,4 @@
-"""This file is responsible for deleting users."""
+"""This file is responsible for soft deleting users."""
 from flask.views import MethodView, request
 from pydantic import ValidationError
 
@@ -11,18 +11,11 @@ from auth.users.jwt_manager import JwTManager
 
 
 class UserSoftDeletePost(MethodView):
-    """
-    This class is responsible for deleting users.
-    """
 
     @handle_server_errors
     def post(self):
         """
-        Does all necessary endpoints checks then calls the http_call_post method
-        if one of those endpoints checks passes.
-
-        Returns:
-            (Dict, int) response body and status code based on if it was a success or not
+        Soft deletes a user.
         """
         try:
             token_schema = TokenHeadersSchema(token=request.headers["token"])
@@ -47,7 +40,7 @@ class UserSoftDeletePost(MethodView):
             return {"Error": "User already deleted"}, 401
 
         update_user = UserUpdate.model_validate({
-            "user_id": user.id,
+            "id": user.id,
             "deleted": True
         })
         user_actions.update(user_update=update_user)

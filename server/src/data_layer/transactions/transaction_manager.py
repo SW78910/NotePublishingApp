@@ -1,3 +1,4 @@
+"""This file defines our TransactionManager for managing transactions."""
 from data_layer.transactions.operations import ComponentPostOperations, SetOperation, ListInsertOperation, \
     ListRemoveOperation, CreateOperation, DeleteRecursiveOperation, UndeleteRecursiveOperation
 from data_layer.record_map.record_map import RecordMap
@@ -9,16 +10,22 @@ from data_layer.database import dal
 
 class TransactionManager:
     """
-    A limitation of this class is it assumes that any list will be the end point within
-    the nested structure you're accessing.
+    This file manages transactions. It takes in a list of POST operations, loops through them, shares the session
+    between them and executes each one.
     """
 
     def __init__(self, operations: [ComponentPostOperations]):
+        """
+        Constructor for the class.
+        """
         self.operations = operations
         self.session = dal.session()
 
     @staticmethod
     def apply_operation(operation: ComponentPostOperations, session: Session) -> Union[RecordMap, Dict, bool]:
+        """
+        Applies the operation.
+        """
         if isinstance(operation, SetOperation):
             transaction = SetTransaction(operation=operation, session=session)
             return transaction.apply_set_operation()
@@ -41,6 +48,9 @@ class TransactionManager:
             raise ValueError(f"Unknown operation: {operation}")
 
     def execute(self) -> List[Tuple[str, Union[RecordMap, Dict]]]:
+        """
+        Loops through the operation list and applies each operation.
+        """
         try:
             return_list = []
             for operation in self.operations:

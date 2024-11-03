@@ -1,7 +1,5 @@
-"""This file is responsible for a endpoints requesting to reset their password."""
+"""Recursively gets a component hierarchy for a user."""
 from flask.views import MethodView, request
-from flask import Response
-import json
 from pydantic import ValidationError
 import logging
 
@@ -17,9 +15,7 @@ class GetRecursive(MethodView):
     @handle_server_errors
     def get(self):
         """
-        Sends the endpoints a password reset email.
-
-        :return: ((Dict, int)) empty payload with a http status
+        Recursively gets a component hierarchy for a user, by starting at the highest level component.
         """
         try:
             token_schema = TokenHeadersSchema(token=request.headers["token"])

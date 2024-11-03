@@ -1,3 +1,4 @@
+"""This file contains the transaction for removing items from a list."""
 from data_layer.transactions.operations import ListRemoveOperation
 from data_layer.record_map.record_map import RecordMap
 from data_layer.models.helper_functions.components.core_models.base_dal import BaseComponentsDAL
@@ -7,14 +8,21 @@ from sqlalchemy.orm import Session
 
 
 class ListRemoveTransaction:
+    """
+    This file removes items from a list.
+    """
 
     def __init__(self, operation: ListRemoveOperation, session: Session):
+        """
+        The constructor for the class.
+        """
         self.operation: ListRemoveOperation = operation
         self.session: Session = session
 
     def traverse_nested_structures(self, current_data: dict[Any, Any]) -> Union[dict, list]:
         """
-        Navigate through the nested structure, handling both dicts and lists
+        Please see the full explanation of how the traversal works on the list_insert_transaction file. This traverses
+        current_data, which is a reference to original_data, which represents the field we're updating.
         """
         for key in self.operation.key[:-1]:
             if key not in current_data:
@@ -25,8 +33,8 @@ class ListRemoveTransaction:
 
     def apply_list_remove_operation(self) -> RecordMap:
         """
-        This function handles removing a value from a list within a record.
-        It also handles cases where the list is nested within a combination of dictionaries and lists.
+        Please see the full explanation of how the traversal works on the list_insert_transaction file. We traverse to
+        the list we're trying to update on the model instance, and remove the desired item from the list.
         """
         db = BaseComponentsDAL(model=self.operation.table, session=self.session)
         desired_fields = ["user_id", "uuid", self.operation.key[0]]

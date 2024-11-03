@@ -448,8 +448,8 @@ class TestGetRecursive(TestCase):
                 'token': cls.generate_jwt_expired(user_id=user_id)
             }
 
-        return requests.post(
-            url=URLs().components + '/transactions/post',
+        return requests.get(
+            url=URLs().components + '/recursive/get',
             headers=headers,
             data=json.dumps(payload, indent=4)
         )

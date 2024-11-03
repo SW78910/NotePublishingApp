@@ -6,9 +6,7 @@ from flask.views import MethodView
 
 def get_auth_views() -> List[Tuple[Type[MethodView], str, str]]:
     """
-    Packages the game session data to construct data.
-
-    :return: (List[Tuple[Any, str, str]]) templates for the endpoints factory
+    Creates Authentication endpoints.
     """
     from api.auth.endpoints.password_reset import PasswordResetPost
     from api.auth.endpoints.password_reset_request import PasswordResetRequestPost

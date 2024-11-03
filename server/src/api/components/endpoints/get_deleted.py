@@ -1,4 +1,4 @@
-"""This file is responsible for a endpoints requesting to reset their password."""
+"""This file is responsible for getting all soft deleted components for a user - their trash."""
 from flask.views import MethodView, request
 from pydantic import ValidationError
 import logging
@@ -13,12 +13,12 @@ from data_layer.transactions.operations import GetDeletedOperation
 
 
 class GetDeleted(MethodView):
+
     @handle_server_errors
     def get(self):
         """
-        Sends the endpoints a password reset email.
-
-        :return: ((Dict, int)) empty payload with a http status
+        This endpoint gets all soft deleted spaces, pages and card for a user. This essentially gets the trash
+        for a user.
         """
         try:
             token_schema = TokenHeadersSchema(token=request.headers["token"])

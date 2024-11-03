@@ -1,4 +1,4 @@
-"""This file is responsible for deleting users."""
+"""This file is responsible for updating a user's name."""
 from flask.views import MethodView, request
 from pydantic import ValidationError
 
@@ -12,18 +12,11 @@ from data_layer.schemas.users.user_schemas import UserUpdate
 
 
 class UserUpdateName(MethodView):
-    """
-    This class is responsible for deleting users.
-    """
 
     @handle_server_errors
     def post(self):
         """
-        Does all necessary endpoints checks then calls the http_call_post method
-        if one of those endpoints checks passes.
-
-        Returns:
-            (Dict, int) response body and status code based on if it was a success or not
+        Responsible for updating a user's name.
         """
         try:
             token_schema = TokenHeadersSchema(token=request.headers["token"])
@@ -42,7 +35,7 @@ class UserUpdateName(MethodView):
         user_id = jwt_data["user_id"]
 
         user_update = UserUpdate.model_validate({
-            "user_id": user_id,
+            "id": user_id,
             "name": schema.new_name
         })
         user_actions = UserActions(session=dal.session())
