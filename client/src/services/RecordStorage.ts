@@ -28,39 +28,9 @@ const debug = (...args: any[]) => {
 	// console.log("recordStorage:", ...args)
 }
 
-type StorageVersion = { key: ["version"]; value: number }
-
-type RecordTuples = {
-	[K in RecordTable]: { key: [K, string]; value: RecordValue<K> }
-}[RecordTable]
-
-type GetBlocksForUserIndexTuple = {
-	key: ["index", "getBlocks", { user_id: number }]
-	value: undefined
-}
-
-type GetCardsForUserIndexTuple = {
-    key: ["index", "getCards", { user_id: number }]
-	value: undefined
-}
-
-type GetPagesForUserIndexTuple = {
-    key: ["index", "getPages", { user_id: number }]
-	value: undefined
-}
-
-type GetSpacesForUserIndexTuple = {
-    key: ["index", "getSpaces", { user_id: number }]
-	value: undefined
-}
-
-type RecordStorageSchema =
-	| StorageVersion
-	| RecordTuples
-	| GetBlocksForUserIndexTuple
-	| GetCardsForUserIndexTuple
-    | GetPagesForUserIndexTuple 
-    | GetSpacesForUserIndexTuple
+type modelsWithChildren = "block" | "card" | "page"| "space" | "site"
+type modelsWithParent = "block" | "card" | "page"| "space"
+type possibleGetParentTypes = "card" | "page" | "space"
 
 type RecordChange<T extends RecordTable = RecordTable> = {
 	[K in T]: {
@@ -71,44 +41,173 @@ type RecordChange<T extends RecordTable = RecordTable> = {
 	}
 }[T]
 
+type ConstrainedRecordChange<T extends RecordTable = RecordTable, AllowedTables extends T = T> = {
+  [K in AllowedTables]: {
+    table: K;
+    uuid: string;
+    before: RecordValue<K> | undefined;
+    after: RecordValue<K> | undefined;
+  };
+}[AllowedTables];
+
+
+type StorageVersion = { key: ["version"]; value: number }
+
+type RecordTuples = {
+	[K in RecordTable]: { key: [K, string]; value: RecordValue<K> }
+}[RecordTable]
+
+type GetChildrenIndexTuple = {
+    key: ["index", "getChildren", { parent_uuid: string }, { position: number }, { child_table: string }, { child_uuid: string }]
+    value: undefined
+}
+
+type GetParentIndexTuple = {
+    key: ["index", "getParent", { child_uuid: string }, { parent_table: string }, { parent_uuid: string }]
+    value: undefined
+}
+
+type RecordStorageSchema =
+	| StorageVersion
+	| RecordTuples
+    | GetChildrenIndexTuple
+    | GetParentIndexTuple
+
+
 // Writing this with transactionalReadWriteAsync is important because it will handle retries!
 const writeRecordMap = transactionalReadWriteAsync<RecordStorageSchema>()(
 	async (tx, recordMap: RecordMap) => {
 		for (const { table, uuid, record } of iterateRecordMap(recordMap)) {
 			const existing = await tx.get([table, uuid])
 
-            // Write primary index.
-            tx.set([ table, uuid], record)
+			// Write primary index.
+			tx.set([table, uuid], record)
 
-            // Write secondary indexes.
-            const change = { uuid, table, before: existing, after: record } as RecordChange
-            await indexBlocks(tx, change)
-            await indexCards(tx, change)
-            await indexPages(tx, change)
-            await indexSpaces(tx, change)
+			// Write secondary indexes.
+			const change = { uuid, table, before: existing, after: record } as RecordChange
+			await indexBlocks(tx, change)
+			await indexCards(tx, change)
+			await indexPages(tx, change)
+			await indexSpaces(tx, change)
+			await indexSites(tx, change)
+			await indexChildren(tx, change)
+			await indexParent(tx, change)
 		}
 	}
 )
 
-// TODO: consolidate this logic with the RecordCache.
-const indexMessages = transactionalReadWriteAsync<RecordStorageSchema>()(
+// TODO: consolidate all indexes with the RecordCache.
+const indexChildren = transactionalReadWriteAsync<RecordStorageSchema>()(
 	async (tx, change: RecordChange) => {
-		const { before, after, table } = change
-		if (table !== "message") return
+		const { before, after, table } = change as ConstrainedRecordChange<RecordTable, modelsWithChildren>
+        if (!["block", "card", "page", "space", "site"].includes(table)) return
+        
+        let indexKey: GetChildrenIndexTuple["key"] | undefined
 
-		let beforeKey: GetMessagesIndexTuple["key"] | undefined
-		let afterKey: GetMessagesIndexTuple["key"] | undefined
+        let beforeChildren: string[] = []
+        let afterChildren: string[] = []
+        let parentUuid: string = "" 
 
-		if (before && !before.deleted) {
-			const { id: messageId, thread_id: threadId, created_at: createdAt } = before
-			beforeKey = ["index", "getMessages", { threadId }, { createdAt }, { messageId }]
-		}
-		if (after && !after.deleted) {
-			const { id: messageId, thread_id: threadId, created_at: createdAt } = after
-			afterKey = ["index", "getMessages", { threadId }, { createdAt }, { messageId }]
-		}
+        if (before && !before.deleted) {
+            beforeChildren = before.children
+            parentUuid = before.uuid        }
 
-		// No update to the index!
+        if (after && !after.deleted) {
+            afterChildren = after.children
+            parentUuid = after.uuid
+        }
+
+        // Map both arrays to include positions
+        const mappedBefore = beforeChildren.map((uuid, index) => ({ uuid, position: index }));
+        const mappedAfter = afterChildren.map((uuid, index) => ({ uuid, position: index }));
+
+        // Find added or reordered children
+        const addedChildren = mappedAfter.filter(({ uuid, position }) => {
+            const match = mappedBefore.find((item) => item.uuid === uuid);
+            return !match || match.position !== position; // Added or reordered
+        });
+
+        // Find removed or reordered children
+        const removedChildren = mappedBefore.filter(({ uuid, position }) => {
+            const match = mappedAfter.find((item) => item.uuid === uuid);
+            return !match || match.position !== position; // Removed or reordered
+        });
+
+        for (const { uuid, position } of removedChildren) {
+            indexKey = [
+                        "index", 
+                        "getChildren", 
+                        { parent_uuid: parentUuid }, 
+                        { position: position },
+                        { child_table: table },
+                        { child_uuid: uuid}
+                    ]
+
+            tx.remove(indexKey)
+        }
+
+        for (const { uuid, position } of addedChildren) {
+            indexKey = [
+                "index", 
+                "getChildren", 
+                { parent_uuid: parentUuid }, 
+                { position: position },
+                { child_table: table },
+                { child_uuid: uuid}
+            ]
+
+            tx.set(indexKey, undefined);
+        }
+    }
+)
+
+function getParentTypeForTable(table: possibleGetParentTypes): string {
+	switch (table) {
+	  case "card":
+		return "page";
+	  case "page":
+		return "space";
+	  case "space":
+		return "site";
+	}
+}
+
+const indexParent = transactionalReadWriteAsync<RecordStorageSchema>()(
+	async (tx, change: RecordChange) => {
+		const { before, after, table } = change as ConstrainedRecordChange<RecordTable, modelsWithParent>
+        if (!["block", "card", "page", "space"].includes(table)) return
+
+        let beforeKey: GetParentIndexTuple["key"] | undefined
+        let afterKey: GetParentIndexTuple["key"] | undefined
+
+        let parentUuid: string
+        let parentTable: string
+
+        if (before && !before.deleted) {
+            if (table === "block") {
+                parentUuid = before.parent_block_uuid || before.parent_card_uuid;
+                parentTable = before.parent_block_uuid ? "block" : "card";
+                beforeKey = ["index", "getParent", { child_uuid: before.uuid }, { parent_table: parentTable }, { parent_uuid: parentUuid }]
+            } else {
+                parentUuid = before.parent_uuid;
+                parentTable = getParentTypeForTable(table);
+                beforeKey = ["index", "getParent", { child_uuid: before.uuid }, { parent_table: parentTable }, { parent_uuid: parentUuid }]
+            }
+        }
+
+        if (after && !after.deleted) {
+            if (table === "block") {
+                parentUuid = after.parent_block_uuid || after.parent_card_uuid;
+                parentTable = after.parent_block_uuid ? "block" : "card";
+                afterKey = ["index", "getParent", { child_uuid: after.uuid }, { parent_table: parentTable }, { parent_uuid: parentUuid }]
+            } else {
+                parentUuid = after.parent_uuid;
+                parentTable = getParentTypeForTable(table);
+                afterKey = ["index", "getParent", { child_uuid: after.uuid }, { parent_table: parentTable }, { parent_uuid: parentUuid }]
+            }
+        }
+
+        // No update to the index!
 		if (isEqual(beforeKey, afterKey)) return
 
 		if (beforeKey) tx.remove(beforeKey)
@@ -116,86 +215,20 @@ const indexMessages = transactionalReadWriteAsync<RecordStorageSchema>()(
 	}
 )
 
-// TODO: consolidate this logic with the RecordCache.
-const indexThreads = transactionalReadWriteAsync<RecordStorageSchema>()(
-	async (tx, change: RecordChange) => {
-		const { before, after, table } = change
-		if (table !== "thread") return
+const getChildren = transactionalReadAsync<RecordStorageSchema>()(
+	async (tx, args: { parentUuid: string }) => {
+		const { parentUuid } = args
+		const result = await tx.subspace(["index", "getChildren", { parent_uuid: parentUuid }]).scan()
 
-		const beforeTuples: GetThreadsIndexTuple["key"][] = []
-		const afterTuples: GetThreadsIndexTuple["key"][] = []
-
-		if (before && !before.deleted) {
-			const { id: threadId, replied_at: repliedAt, member_ids } = before
-			for (const userId of member_ids) {
-				beforeTuples.push(["index", "getThreads", { userId }, { repliedAt }, { threadId }])
-			}
-		}
-		if (after && !after.deleted) {
-			const { id: threadId, replied_at: repliedAt, member_ids } = after
-			for (const userId of member_ids) {
-				afterTuples.push(["index", "getThreads", { userId }, { repliedAt }, { threadId }])
-			}
-		}
-		const newKeys = differenceWith(afterTuples, beforeTuples, isEqual)
-		const oldKeys = differenceWith(afterTuples, beforeTuples, isEqual)
-
-		for (const oldKey of oldKeys) tx.remove(oldKey)
-		for (const newKey of newKeys) tx.set(newKey, undefined)
-	}
-)
-
-// This is transactional because a message could get updated in between fetching the
-// id from the getMessages index and fetching the record.
-const getMessages = transactionalReadAsync<RecordStorageSchema>()(
-	async (tx, args: { threadId: string; limit: number }) => {
-		const { threadId, limit } = args
-		const result = await tx
-			.subspace(["index", "getMessages", { threadId }])
-			.scan({ reverse: true, limit })
-
-		const messageIds = result
+		const children = result
 			.map(({ key }) => namedTupleToObject(key))
-			.map(({ messageId }) => messageId)
+			.map(({ child_table, child_uuid }) => [child_table, child_uuid])
 
-		const allMessages = await Promise.all(
-			messageIds.map((id) => tx.get(["record", "message", id]) as Promise<MessageRecord>)
+		const allChildren = await Promise.all(
+			children.map((child_table, child_uuid) => tx.get([child_table, child_uuid]) as Promise<ThreadRecord>)
 		)
 
-		return allMessages
-	}
-)
-
-const getThreads = transactionalReadAsync<RecordStorageSchema>()(
-	async (tx, args: { limit: number }) => {
-		const { limit } = args
-		const result = await tx.subspace(["index", "getThreads"]).scan({ reverse: true, limit })
-
-		const threadIds = result
-			.map(({ key }) => namedTupleToObject(key))
-			.map(({ threadId }) => threadId)
-
-		const allThreads = await Promise.all(
-			threadIds.map((id) => tx.get(["record", "thread", id]) as Promise<ThreadRecord>)
-		)
-
-		return allThreads
-	}
-)
-
-const searchUsers = transactionalReadAsync<RecordStorageSchema>()(
-	async (tx, args: { query: string }) => {
-		const tuples = await tx.subspace(["record", "user"]).scan()
-		const users = tuples.map((result) => result.value)
-
-		const results = sortBy(users, (user) => user.id)
-			.map((user) => {
-				const match = fuzzyMatch(args.query, user.username)
-				return { match, user }
-			})
-			.filter((result) => Boolean(result.match)) as { match: FuzzyMatch; user: UserRecord }[]
-
-		return sortBy(results, (user) => computeMatchScore(user.match)).map((result) => result.user)
+		return allChildren
 	}
 )
 
@@ -223,31 +256,21 @@ export class RecordStorage {
 		pointer: RecordPointer<T>
 	): Promise<RecordValue<T> | undefined> {
 		await this.ready
-		const result = await this.db.get(["record", pointer.table, pointer.id])
-		if (result) debug("hit", ["record", pointer.table, pointer.id])
-		else debug("miss", ["record", pointer.table, pointer.id])
+		const result = await this.db.get([pointer.table, pointer.uuid])
+		if (result) debug("hit", [pointer.table, pointer.uuid])
+		else debug("miss", [pointer.table, pointer.uuid])
 		return result as RecordValue<T> | undefined
 	}
 
-	async writeRecordMap(recordMap: RecordMap, force = false) {
+	async writeRecordMap(recordMap: RecordMap) {
 		await this.ready
-		await writeRecordMap(this.db, recordMap, force)
+		await writeRecordMap(this.db, recordMap)
 	}
 
-	async getMessages(args: { threadId: string; limit: number }) {
-		await this.ready
-		return getMessages(this.db, args)
-	}
-
-	async getThreads(args: { limit: number }) {
-		await this.ready
-		return getThreads(this.db, args)
-	}
-
-	async searchUsers(args: { query: string }) {
-		await this.ready
-		return searchUsers(this.db, args)
-	}
+	// async getMessages(args: { threadId: string; limit: number }) {
+	// 	await this.ready
+	// 	return getMessages(this.db, args)
+	// }
 
 	async reset() {
 		await this.ready

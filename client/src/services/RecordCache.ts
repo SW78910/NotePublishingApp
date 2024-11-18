@@ -15,6 +15,7 @@ import {
 import { iterateRecordMap } from "../helpers/RecordMapHelpers"
 import { RecordMap, RecordPointer, RecordTable, RecordValue } from "../schemas/RecordMapSchemas"
 
+// type modelsFromUserId = "block" | "card" | "page"| "space" | "site"
 type modelsWithChildren = "block" | "card" | "page"| "space" | "site"
 type modelsWithParent = "block" | "card" | "page"| "space"
 type possibleGetParentTypes = "card" | "page" | "space"
@@ -42,36 +43,18 @@ type RecordTuples = {
 	[K in RecordTable]: { key: [K, string]; value: RecordValue<K> }
 }[RecordTable]
 
-type GetBlocksForUserIndexTuple = {
-	key: ["index", "getBlocks", { user_id: number }, { uuid: string }]
-	value: undefined
-}
-
-type GetCardsForUserIndexTuple = {
-    key: ["index", "getCards", { user_id: number }, { uuid: string }]
-	value: undefined
-}
-
-type GetPagesForUserIndexTuple = {
-    key: ["index", "getPages", { user_id: number }, { uuid: string }]
-	value: undefined
-}
-
-type GetSpacesForUserIndexTuple = {
-    key: ["index", "getSpaces", { user_id: number }, { uuid: string }]
-	value: undefined
-}
-
-type GetSiteForUserIndexTuple = {
-    key: ["index", "getSite", { user_id: number }, { uuid: string }]
-	value: undefined
-}
+// type GetComponentsForUserIndexTuple = {
+//     key: ["index", "getComponents", { table: string }, { user_id: number }, { uuid: string }]
+// 	value: undefined
+// }
 
 // Note - table and uuid are the table and uuid of the child. The uuid is singular because although
 // a parent has many children each index entry represents a single parent-child relationship. 
 // Also Note - We call the indexChildren method the record change belongs to the record with uuid parent_uuid.
+// Lastly - note that it's position that ensures we retrieve and set the records in the correct order of the
+// parent_uuid's children array.
 type GetChildrenIndexTuple = {
-    key: ["index", "getChildren", { parent_uuid: string }, { child_table: string }, { child_uuid: string }]
+    key: ["index", "getChildren", { parent_uuid: string }, { position: number }, { child_table: string }, { child_uuid: string }]
     value: undefined
 }
 
@@ -82,19 +65,20 @@ type GetParentIndexTuple = {
     value: undefined
 }
 
-type RecordCacheSchema = RecordTuples | 
-                         GetBlocksForUserIndexTuple | 
-                         GetCardsForUserIndexTuple | 
-                         GetPagesForUserIndexTuple | 
-                         GetSpacesForUserIndexTuple | 
-                         GetSiteForUserIndexTuple |
-                         GetChildrenIndexTuple |
-                         GetParentIndexTuple
+type RecordCacheSchema = 
+    | RecordTuples
+    // | GetComponentsForUserIndexTuple
+    | GetChildrenIndexTuple
+    | GetParentIndexTuple
 
 export class RecordCache {
 	private db = new TupleDatabaseClient<RecordCacheSchema>(
 		new TupleDatabase(new InMemoryTupleStorage())
 	)
+
+    // Attribute caches for indexes
+	private getChildrenCache = new Map<string, { childIds: string[] }>();
+	private getParentCache = new Map<string, { parentId: string | null }>();
 
 	// Records by primary index.
 	getRecord<T extends RecordTable>(pointer: RecordPointer<T>): RecordValue<T> | undefined {
@@ -118,11 +102,7 @@ export class RecordCache {
 
             // Write secondary indexes.
             const change = { uuid, table, before: existing, after: record } as RecordChange
-            this.indexBlocks(tx, change)
-            this.indexCards(tx, change)
-            this.indexPages(tx, change)
-            this.indexSpaces(tx, change)
-            this.indexSites(tx, change)
+            // this.indexGetComponents(tx, change)
             this.indexChildren(tx, change)
             this.indexParent(tx, change)
 		}
@@ -140,11 +120,7 @@ export class RecordCache {
 			// Write secondary indexes.
 			const before = this.getRecord(pointer)
 			const change = { ...pointer, before, after: undefined } as RecordChange
-			this.indexBlocks(tx, change)
-            this.indexCards(tx, change)
-            this.indexPages(tx, change)
-            this.indexSpaces(tx, change)
-            this.indexSites(tx, change)
+			// this.indexGetComponents(tx, change)
             this.indexChildren(tx, change)
             this.indexParent(tx, change)
 		}
@@ -152,120 +128,52 @@ export class RecordCache {
 		tx.commit()
 	}
 
-	// TODO: consolidate with RecordStorage
-	private indexBlocks(tx: TupleTransactionApi<RecordCacheSchema>, change: RecordChange) {
-		const { before, after, table } = change
-		if (table !== "block") return
+	// // TODO: consolidate all indexes with RecordStorage
+	// private indexGetComponents(tx: TupleTransactionApi<RecordCacheSchema>, change: RecordChange) {
+	// 	const { before, after, table } = change as ConstrainedRecordChange<RecordTable, modelsFromUserId>
+    //     if (!["space", "site"].includes(table)) return
 
-		let beforeKey: GetBlocksForUserIndexTuple["key"] | undefined
-		let afterKey: GetBlocksForUserIndexTuple["key"] | undefined
+	// 	let beforeKey: GetComponentsForUserIndexTuple["key"] | undefined
+	// 	let afterKey: GetComponentsForUserIndexTuple["key"] | undefined
 
-		if (before && !before.deleted) {
-			const { user_id: user_id, uuid: uuid } = before
-			beforeKey = ["index", "getBlocks", { user_id }, { uuid }]
-		}
-		if (after && !after.deleted) {
-			const { user_id: user_id, uuid: uuid } = after
-			afterKey = ["index", "getBlocks", { user_id }, { uuid }]
-		}
+	// 	if (before && !before.deleted) {
+	// 		const { user_id: user_id, uuid: uuid } = before
+	// 		beforeKey = ["index", "getComponents", { table }, { user_id }, { uuid }]
+	// 	}
+	// 	if (after && !after.deleted) {
+	// 		const { user_id: user_id, uuid: uuid } = after
+	// 		afterKey = ["index", "getComponents", { table }, { user_id }, { uuid }]
+	// 	}
 
-		// No update to the index!
-		if (isEqual(beforeKey, afterKey)) return
+	// 	// No update to the index!
+	// 	if (isEqual(beforeKey, afterKey)) return
 
-		if (beforeKey) tx.remove(beforeKey)
-		if (afterKey) tx.set(afterKey, undefined)
+	// 	if (beforeKey) tx.remove(beforeKey)
+	// 	if (afterKey) tx.set(afterKey, undefined)
+	// }
+
+    // getChildren index
+	getChildren(parentUuid: string) {
+		const cached = this.getChildrenCache.get(parentUuid);
+		if (cached) return cached;
+
+		const childIds = this.db
+			.subspace(["index", "getChildren", { parent_uuid: parentUuid }])
+			.scan()
+			.map(({ key }) => namedTupleToObject(key))
+			.sort((a, b) => a.position - b.position) // Ensure proper order - not a tuple-db thing
+			.map(({ child_uuid }) => child_uuid);
+
+		const result = { childIds };
+		this.getChildrenCache.set(parentUuid, result);
+		return result;
 	}
 
-    private indexCards(tx: TupleTransactionApi<RecordCacheSchema>, change: RecordChange) {
-		const { before, after, table } = change
-		if (table !== "card") return
-
-		let beforeKey: GetCardsForUserIndexTuple["key"] | undefined
-		let afterKey: GetCardsForUserIndexTuple["key"] | undefined
-
-		if (before && !before.deleted) {
-			const { user_id: user_id, uuid: uuid } = before
-			beforeKey = ["index", "getCards", { user_id }, { uuid }]
-		}
-		if (after && !after.deleted) {
-			const { user_id: user_id, uuid: uuid } = after
-			afterKey = ["index", "getCards", { user_id }, { uuid }]
-		}
-
-		// No update to the index!
-		if (isEqual(beforeKey, afterKey)) return
-
-		if (beforeKey) tx.remove(beforeKey)
-		if (afterKey) tx.set(afterKey, undefined)
-	}
-
-    private indexPages(tx: TupleTransactionApi<RecordCacheSchema>, change: RecordChange) {
-		const { before, after, table } = change
-		if (table !== "page") return
-
-		let beforeKey: GetPagesForUserIndexTuple["key"] | undefined
-		let afterKey: GetPagesForUserIndexTuple["key"] | undefined
-
-		if (before && !before.deleted) {
-			const { user_id: user_id, uuid: uuid } = before
-			beforeKey = ["index", "getPages", { user_id }, { uuid }]
-		}
-		if (after && !after.deleted) {
-			const { user_id: user_id, uuid: uuid } = after
-			afterKey = ["index", "getPages", { user_id }, { uuid }]
-		}
-
-		// No update to the index!
-		if (isEqual(beforeKey, afterKey)) return
-
-		if (beforeKey) tx.remove(beforeKey)
-		if (afterKey) tx.set(afterKey, undefined)
-	}
-
-    private indexSpaces(tx: TupleTransactionApi<RecordCacheSchema>, change: RecordChange) {
-		const { before, after, table } = change
-		if (table !== "space") return
-
-		let beforeKey: GetSpacesForUserIndexTuple["key"] | undefined
-		let afterKey: GetSpacesForUserIndexTuple["key"] | undefined
-
-		if (before && !before.deleted) {
-			const { user_id: user_id, uuid: uuid } = before
-			beforeKey = ["index", "getSpaces", { user_id }, { uuid }]
-		}
-		if (after && !after.deleted) {
-			const { user_id: user_id, uuid: uuid } = after
-			afterKey = ["index", "getSpaces", { user_id }, { uuid }]
-		}
-
-		// No update to the index!
-		if (isEqual(beforeKey, afterKey)) return
-
-		if (beforeKey) tx.remove(beforeKey)
-		if (afterKey) tx.set(afterKey, undefined)
-	}
-
-    private indexSites(tx: TupleTransactionApi<RecordCacheSchema>, change: RecordChange) {
-		const { before, after, table } = change
-		if (table !== "site") return
-
-		let beforeKey: GetSiteForUserIndexTuple["key"] | undefined
-		let afterKey: GetSiteForUserIndexTuple["key"] | undefined
-
-		if (before && !before.deleted) {
-			const { user_id: user_id, uuid: uuid } = before
-			beforeKey = ["index", "getSite", { user_id }, { uuid }]
-		}
-		if (after && !after.deleted) {
-			const { user_id: user_id, uuid: uuid } = after
-			afterKey = ["index", "getSite", { user_id }, { uuid }]
-		}
-
-		// No update to the index!
-		if (isEqual(beforeKey, afterKey)) return
-
-		if (beforeKey) tx.remove(beforeKey)
-		if (afterKey) tx.set(afterKey, undefined)
+	subscribeChildren(parentUuid: string, fn: () => void): () => void {
+		return this.db.subscribe(
+			{ prefix: ["index", "getChildren", { parent_uuid: parentUuid }] },
+			fn
+		);
 	}
 
     // Note - if one record changes, only one indexChildren entry may have changed - and it's the 
@@ -278,55 +186,86 @@ export class RecordCache {
         let indexKey: GetChildrenIndexTuple["key"] | undefined
 
         let beforeChildren: string[] = []
-        let beforeParentUuid: string = ""
         let afterChildren: string[] = []
-        let afterParentUuid: string = "" 
+        let parentUuid: string = "" 
 
         if (before && !before.deleted) {
             beforeChildren = before.children
-            beforeParentUuid = before.uuid
-        }
+            parentUuid = before.uuid        }
 
         if (after && !after.deleted) {
             afterChildren = after.children
-            afterParentUuid = after.uuid
+            parentUuid = after.uuid
         }
 
-        // We rely on the RecordChange typing so don't return an error message
-        if (beforeParentUuid != afterParentUuid) return
+        // Cleanup the cache
+		this.getChildrenCache.delete(parentUuid);
 
-        const removedChildren = beforeChildren.filter(
-            (child) => !afterChildren.includes(child)
-        );
+        // Map both arrays to include positions
+        const mappedBefore = beforeChildren.map((uuid, index) => ({ uuid, position: index }));
+        const mappedAfter = afterChildren.map((uuid, index) => ({ uuid, position: index }));
 
-        const addedChildren = afterChildren.filter(
-            (child) => !beforeChildren.includes(child)
-        );
+        // Find added or reordered children
+        const addedChildren = mappedAfter.filter(({ uuid, position }) => {
+            const match = mappedBefore.find((item) => item.uuid === uuid);
+            return !match || match.position !== position; // Added or reordered
+        });
 
-        for (const childUuid of removedChildren) {
+        // Find removed or reordered children
+        const removedChildren = mappedBefore.filter(({ uuid, position }) => {
+            const match = mappedAfter.find((item) => item.uuid === uuid);
+            return !match || match.position !== position; // Removed or reordered
+        });
+
+        for (const { uuid, position } of removedChildren) {
             indexKey = [
                         "index", 
                         "getChildren", 
-                        { parent_uuid: beforeParentUuid }, 
+                        { parent_uuid: parentUuid }, 
+                        { position: position },
                         { child_table: table },
-                        { child_uuid: childUuid}
+                        { child_uuid: uuid}
                     ]
 
             tx.remove(indexKey)
         }
 
-        for (const childUuid of addedChildren) {
+        for (const { uuid, position } of addedChildren) {
             indexKey = [
                 "index", 
                 "getChildren", 
-                { parent_uuid: beforeParentUuid }, 
+                { parent_uuid: parentUuid }, 
+                { position: position },
                 { child_table: table },
-                { child_uuid: childUuid}
+                { child_uuid: uuid}
             ]
 
             tx.set(indexKey, undefined);
         }
     }
+
+    // getParent index
+	getParent(childUuid: string) {
+		const cached = this.getParentCache.get(childUuid);
+		if (cached) return cached;
+
+		const result = this.db
+			.subspace(["index", "getParent", { child_uuid: childUuid }])
+			.scan()
+			.map(({ key }) => namedTupleToObject(key))
+			.map(({ parent_uuid }) => parent_uuid)[0] || null;
+
+		const cacheResult = { parentId: result };
+		this.getParentCache.set(childUuid, cacheResult);
+		return cacheResult;
+	}
+
+	subscribeParent(childUuid: string, fn: () => void): () => void {
+		return this.db.subscribe(
+			{ prefix: ["index", "getParent", { child_uuid: childUuid }] },
+			fn
+		);
+	}
 
     private getParentTypeForTable(table: possibleGetParentTypes): string {
         switch (table) {
@@ -372,6 +311,10 @@ export class RecordCache {
                 afterKey = ["index", "getParent", { child_uuid: after.uuid }, { parent_table: parentTable }, { parent_uuid: parentUuid }]
             }
         }
+
+        // Cleanup the cache
+		if (before) this.getParentCache.delete(before.uuid);
+		if (after) this.getParentCache.delete(after.uuid);
 
         // No update to the index!
 		if (isEqual(beforeKey, afterKey)) return
