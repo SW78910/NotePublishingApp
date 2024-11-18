@@ -29,6 +29,12 @@ export type RecordMap = {
 	}
 }
 
+export type SpecificRecordMap<T extends RecordTable = RecordTable> = {
+	[K in T]?: {
+		[uuid: string]: TableToRecord[K] | undefined
+	}
+}
+
 export const recordSchemas: { [K in keyof TableToRecord]: t.Validator<TableToRecord[K]> } = {
 	user: Models.UserSchema,
 	block: Models.BlockSchema,
