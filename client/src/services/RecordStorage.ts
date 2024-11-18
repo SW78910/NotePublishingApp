@@ -13,16 +13,8 @@ import {
 	RecordMap,
 	RecordPointer,
 	RecordTable,
-	RecordValue    
+	RecordValue,
 } from "../schemas/RecordMapSchemas"
-import {
-    BlockRecord,
-    CardRecord,
-    PageRecord,
-    SpaceRecord,
-    SiteRecord,
-    UserRecord
-} from "../schemas/ModelSchemas"
 
 const debug = (...args: any[]) => {
 	// console.log("recordStorage:", ...args)
@@ -85,11 +77,6 @@ const writeRecordMap = transactionalReadWriteAsync<RecordStorageSchema>()(
 
 			// Write secondary indexes.
 			const change = { uuid, table, before: existing, after: record } as RecordChange
-			await indexBlocks(tx, change)
-			await indexCards(tx, change)
-			await indexPages(tx, change)
-			await indexSpaces(tx, change)
-			await indexSites(tx, change)
 			await indexChildren(tx, change)
 			await indexParent(tx, change)
 		}
@@ -222,15 +209,46 @@ const getChildren = transactionalReadAsync<RecordStorageSchema>()(
 
 		const children = result
 			.map(({ key }) => namedTupleToObject(key))
-			.map(({ child_table, child_uuid }) => [child_table, child_uuid])
+			.map(({ child_table, child_uuid }) => [child_table, child_uuid] as [RecordTable, string])
 
-		const allChildren = await Promise.all(
-			children.map((child_table, child_uuid) => tx.get([child_table, child_uuid]) as Promise<ThreadRecord>)
-		)
-
+			const allChildren = await Promise.all(
+				children.map(([child_table, child_uuid]) =>
+					tx.get([child_table, child_uuid]) as Promise<RecordValue<typeof child_table>>
+				)
+			)
 		return allChildren
 	}
 )
+
+const getParent = transactionalReadAsync<RecordStorageSchema>()(
+	async (tx, args: { childUuid: string }) => {
+		const { childUuid } = args;
+
+		// Scan for the parent index
+		const result = await tx.subspace(["index", "getParent", { child_uuid: childUuid }]).scan();
+
+		// Ensure there is exactly one result
+		if (result.length === 0) {
+			throw new Error(`No parent found for childUuid: ${childUuid}`);
+		}
+		if (result.length > 1) {
+			throw new Error(`Multiple parents found for childUuid: ${childUuid}`);
+		}
+
+		// Extract the singular parent
+		const { parent_table, parent_uuid } = namedTupleToObject(result[0].key) as {
+			parent_table: RecordTable;
+			parent_uuid: string;
+		};
+
+		// Fetch the parent record
+		const finalParent = await tx.get([parent_table, parent_uuid]) as RecordValue<typeof parent_table>;
+
+		// Return the parent record
+		return finalParent;
+	}
+)
+
 
 export class RecordStorage {
 	private db = new AsyncTupleDatabaseClient<RecordStorageSchema>(
@@ -267,10 +285,15 @@ export class RecordStorage {
 		await writeRecordMap(this.db, recordMap)
 	}
 
-	// async getMessages(args: { threadId: string; limit: number }) {
-	// 	await this.ready
-	// 	return getMessages(this.db, args)
-	// }
+	async getChildren(args: { parentUuid: string }) {
+		await this.ready
+		return getChildren(this.db, args)
+	}
+
+	async getParent(args: { childUuid: string }) {
+		await this.ready
+		return getParent(this.db, args)
+	}
 
 	async reset() {
 		await this.ready
