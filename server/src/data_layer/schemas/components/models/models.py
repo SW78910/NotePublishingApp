@@ -109,6 +109,18 @@ class GetBlockSchema(BaseModelSchema):
     deleted_at: Optional[datetime]
     deleted_by_parent: bool
 
+    @model_validator(mode='after')
+    def validate_fields(self) -> 'GetBlockSchema':
+        """
+        Validator run after the model is created.
+        """
+        if self.parent_block_uuid is None and self.parent_card_uuid is None:
+            raise ValueError("Both parent block uuid and card uuid are None in CreateBlockSchema.")
+        elif self.parent_block_uuid and self.parent_card_uuid:
+            raise ValueError("Both parent block uuid and card uuid are present in CreateBlockSchema.")
+
+        return self
+
 
 class CreateCardSchema(BaseModelSchema):
     """

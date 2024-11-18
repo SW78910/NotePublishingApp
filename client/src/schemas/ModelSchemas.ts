@@ -11,15 +11,34 @@ export const UserSchema = t.object({
 
 export type UserRecord = t.Infer<typeof UserSchema>
 
-export const BlockSchema = t.object({
-    uuid: t.uuid,
-    user_id: t.number,
-    parent_block_uuid: t.optional(t.uuid),
-    parent_card_uuid: t.optional(t.uuid),
-    children: t.array(t.string),
-    deleted: t.boolean,
-    deleted_at: t.optional(t.datetime),
-    deleted_by_parent: t.boolean,
+export const BlockSchema = new t.Validator({
+    validate: (block: any) => {
+        // Validate the structure first
+        const baseValidation = t.object({
+            uuid: t.uuid,
+            user_id: t.number,
+            parent_block_uuid: t.optional(t.uuid),
+            parent_card_uuid: t.optional(t.uuid),
+            children: t.array(t.string),
+            deleted: t.boolean,
+            deleted_at: t.optional(t.datetime),
+            deleted_by_parent: t.boolean,
+        }).validate(block);
+
+        if (baseValidation) return baseValidation; // If base validation fails, return the error
+
+        // Perform custom validation
+        const { parent_block_uuid, parent_card_uuid } = block;
+        if (!parent_block_uuid && !parent_card_uuid) {
+            return { message: "Both parent_block_uuid and parent_card_uuid cannot be null.", path: [] };
+        }
+        if (parent_block_uuid && parent_card_uuid) {
+            return { message: "Both parent_block_uuid and parent_card_uuid cannot be present at the same time.", path: [] };
+        }
+
+        return undefined; // No validation errors
+    },
+    inspect: () => "BlockSchema",
 });
 
 export type BlockRecord = t.Infer<typeof BlockSchema>;
