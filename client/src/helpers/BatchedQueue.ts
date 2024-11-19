@@ -1,4 +1,4 @@
-import { DeferredPromise } from "./DeferredPromise"
+import { DeferredPromise } from "./deferredPromise"
 
 type Task<I, O> = {
 	input: I

@@ -1,4 +1,4 @@
-import type { RecordMap, RecordWithTable } from "../schemas/RecordMapSchemas";
+import type { RecordMap, RecordWithTable } from "../schemas/recordMapSchemas";
 
 export function* iterateRecordMap(recordMap: RecordMap): Generator<RecordWithTable> {
 	for (const [table, idMap] of Object.entries(recordMap)) {

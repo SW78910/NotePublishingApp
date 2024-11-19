@@ -1,0 +1,33 @@
+import { UserUrl } from "./url";
+import { sleep } from "../../helpers/sleep"
+import { ApiResponse, httpRequest, validateResponse } from "../helpers"
+import * as t from "../../helpers/dataTypes"
+
+
+// Define endpoint input schema
+const inputSchema = t.object({
+    unique_id: t.string
+})
+type InputSchema = t.Infer<typeof inputSchema>
+
+
+// Define endpoint output schema
+const outputSchema = t.object({});
+type OutputSchema = t.Infer<typeof outputSchema>;
+
+
+// Confirms a user
+export async function ConfirmUser(args: InputSchema): Promise<ApiResponse<OutputSchema>> {
+    const url = new UserUrl().confirm;
+    const result = await httpRequest(url, args, "post")
+    // await sleep(400)
+
+    if (result.status === 200 || result.status === 201) {
+        const { valid, error } = validateResponse(outputSchema, result.body);
+        if (!valid) {
+            return { status: 500, body: { Error: error } }; // Return validation error
+        }
+    }
+
+    return result as ApiResponse<OutputSchema>
+}

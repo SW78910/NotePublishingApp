@@ -12,8 +12,8 @@ import {
 	TupleTransactionApi,
 	namedTupleToObject,
 } from "tuple-database"
-import { iterateRecordMap } from "../helpers/RecordMapHelpers"
-import { RecordMap, RecordPointer, RecordTable, RecordValue } from "../schemas/RecordMapSchemas"
+import { iterateRecordMap } from "../helpers/recordMapHelpers"
+import { RecordMap, RecordPointer, RecordTable, RecordValue } from "../schemas/recordMapSchemas"
 
 // type modelsFromUserId = "block" | "card" | "page"| "space" | "site"
 type modelsWithChildren = "block" | "card" | "page"| "space" | "site"

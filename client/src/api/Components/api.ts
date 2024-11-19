@@ -1,7 +1,7 @@
 import { flatten } from "lodash"
 import type * as apis from "../../server/apis/autoindex"
-import { BatchedQueue } from "../../helpers/BatchedQueue"
-import { sleep } from "../../helpers/Sleep"
+import { BatchedQueue } from "../../helpers/batchedQueue"
+import { sleep } from "../../helpers/sleep"
 
 type InputOutput<T extends (...any: any[]) => any> = {
 	input: Parameters<T>[1]
@@ -129,7 +129,7 @@ export async function httpRequest(url: string, args: any): Promise<HttpResponse>
 			return { status: 200, body: {} }
 		}
 	}
-
+	
 	let body: any
 	try {
 		body = await response.json()

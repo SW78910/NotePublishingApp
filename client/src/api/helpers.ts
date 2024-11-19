@@ -1,0 +1,74 @@
+import axios, { AxiosRequestConfig, AxiosResponse } from "axios"
+import * as t from "../helpers/dataTypes"
+
+
+// Status code definitions
+type StatusCode = 0 | 200 | 201 | 400 | 401 | 404 | 500
+type SuccessStatusCode = 200 | 201
+type ErrorStatusCode = Exclude<StatusCode, SuccessStatusCode>
+
+// Http method union
+type HttpMethod = "get" | "post"
+
+// Error response
+type ErrorResponse = { status: ErrorStatusCode; body?: unknown }
+
+// Http response - in the case of an error body will either be -
+// 1. Empty JSON if there's an issue with JSON parsing
+// 2. Error JSON message
+// 3. Not present if offline
+export type HttpResponse<Body = any> = { status: SuccessStatusCode; body: Body } | { status: number; body?: any }
+
+// Api method response
+export type ApiResponse<Body> = { status: SuccessStatusCode; body: Body } | ErrorResponse
+
+// Define Httprequest function
+export async function httpRequest(url: string, args: any, httpMethod: HttpMethod, jwt?: string): Promise<HttpResponse> {
+    const config: AxiosRequestConfig = {
+        url,
+        method: httpMethod,
+        headers: {
+            "Content-Type": "application/json",
+            ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}),
+        },
+        data: args,
+    };
+
+    try {
+        const response: AxiosResponse = await axios(config);
+
+        if (response.status === 200 || response.status === 201) {
+            return { status: response.status, body: response.data };
+        }
+
+        // Handle unexpected status codes (rare with Axios if it doesn't throw for errors)
+        return { status: response.status, body: response.data || `Unexpected response code: ${response.status}` };
+    } catch (error) {
+        if (axios.isAxiosError(error)) {
+            if (error.response) {
+                // Handle error responses with a status code
+                return { status: error.response.status, body: error.response.data || error.message || {} };
+            } else if (error.request) {
+                // Handle network or server unreachable
+                return { status: 0, body: { Error: "Network Error or server unreachable" } };
+            } else {
+                // Handle JSON parsing errors or unexpected Axios errors
+                console.warn("Axios error during JSON parsing or other unexpected issue:", error.message);
+                return { status: 500, body: { Error: "Invalid JSON in response or unexpected error" } };
+            }
+        }
+        // Handle unexpected non-Axios errors
+        console.warn("Unexpected error:", error);
+        return { status: 500, body: { Error: "Unexpected error occurred" } };
+    }
+}
+
+// Utility function to help validate endpoint results against the given OutputSchema
+export function validateResponse<Schema>(schema: t.Validator<Schema>, body: unknown): { valid: boolean; error?: string } {
+    const error = schema.validate(body);
+    if (error) {
+        return { valid: false, error: t.formatError(error) };
+    }
+    return { valid: true };
+}
+

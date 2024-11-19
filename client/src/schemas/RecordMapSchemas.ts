@@ -1,6 +1,6 @@
-import * as Models from "./ModelSchemas"
-import { iterateRecordMap } from "../helpers/RecordMapHelpers"
-import * as t from "../helpers/DataTypes"
+import * as Models from "./modelSchemas"
+import { iterateRecordMap } from "../helpers/recordMapHelpers"
+import * as t from "../helpers/dataTypes"
 
 export type TableToRecord = {
     user: Models.UserRecord,

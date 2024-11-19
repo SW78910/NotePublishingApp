@@ -8,13 +8,13 @@ import {
 } from "tuple-database"
 import { IndexedDbTupleStorage } from "tuple-database/storage/IndexedDbTupleStorage"
 // import { FuzzyMatch, computeMatchScore, fuzzyMatch } from "../../shared/fuzzyMatch"
-import { iterateRecordMap } from "../helpers/RecordMapHelpers"
+import { iterateRecordMap } from "../helpers/recordMapHelpers"
 import {
 	RecordMap,
 	RecordPointer,
 	RecordTable,
 	RecordValue,
-} from "../schemas/RecordMapSchemas"
+} from "../schemas/recordMapSchemas"
 
 const debug = (...args: any[]) => {
 	// console.log("recordStorage:", ...args)

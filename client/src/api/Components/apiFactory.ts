@@ -4,8 +4,8 @@ import { ComponentPostOperations,
          GetIndividualOperation,
          GetDeletedOperation
 } from "../../transactions/definitions"
-import { RecordMap, RecordTable , SpecificRecordMap, TableToRecord} from "../../schemas/RecordMapSchemas"
-import * as t from "../../helpers/DataTypes"
+import { RecordMap, RecordTable , SpecificRecordMap, TableToRecord} from "../../schemas/recordMapSchemas"
+import * as t from "../../helpers/dataTypes"
 
 // Component Endpoint Definitions
 export type ComponentRecordTypes = "block" | "card" | "page" | "space" | "site"
@@ -46,5 +46,12 @@ export type PasswordResetRequestInput = t.Infer<typeof PasswordResetRequestOutpu
 export type PasswordResetRequestOutput = {}
 
 // Password Reset
-// export const Password
+export const PasswordResetInputSchema = t.object({
+    unique_id: t.string,
+    password: t.string
+})
+export type PasswordResetInput = t.Infer<typeof PasswordResetInputSchema>
+export type PasswordResetOutput = {}
+
+
 
