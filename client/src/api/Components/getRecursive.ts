@@ -17,7 +17,7 @@ type OutputSchema =  SpecificRecordMap<ComponentRecordTypes>
 
 
 // Confirms a user
-export async function getIndividual(args: InputSchema): Promise<ApiResponse<OutputSchema>> {
+export async function getRecursive(args: InputSchema): Promise<ApiResponse<OutputSchema>> {
     const jwt = getJwt()
     if (!jwt) return { status: 500, body: { Error: "Endpoint not hit - no JWT found in localStorage to call endpoint with." }}
 

@@ -80,3 +80,19 @@ export function validateResponse<Schema>(schema: t.Validator<Schema>, body: unkn
     return { valid: true };
 }
 
+// This method is used in other modules such as the TransactionQueue - it formats the 
+// return error from an endpoint
+export function formatResponseError(response: ErrorResponse) {
+	const { status, body } = response
+	if (body === null) return `${status}: Unkown error.`
+	if (body === undefined) return `${status}: Unkown error.`
+	if (typeof body === "string") return body
+	if (typeof body === "object") {
+		if ("Error" in body) {
+			if (typeof body.Error === "string") {
+				return body.Error
+			}
+		}
+	}
+	return `${status}: ${JSON.stringify(body)}`
+}
