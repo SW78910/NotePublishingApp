@@ -1,6 +1,6 @@
 import { UserUrl } from "./url";
 import { sleep } from "../../helpers/sleep"
-import { ApiResponse, httpRequest, validateResponse } from "../helpers"
+import { ApiResponse, httpRequest, validateResponse, HttpRequestParams} from "../helpers"
 import * as t from "../../helpers/dataTypes"
 
 
@@ -17,15 +17,20 @@ type OutputSchema = t.Infer<typeof outputSchema>;
 
 
 // Confirms a user
-export async function ConfirmUser(args: InputSchema): Promise<ApiResponse<OutputSchema>> {
-    const url = new UserUrl().confirm;
-    const result = await httpRequest(url, args, "post")
+export async function confirmUser(args: InputSchema): Promise<ApiResponse<OutputSchema>> {
+    const url = new UserUrl().confirm
+    const params: HttpRequestParams = {
+        url: url,
+        httpMethod: "post",
+        args: args
+    }
+    const result = await httpRequest(params)
     // await sleep(400)
 
-    if (result.status === 200 || result.status === 201) {
-        const { valid, error } = validateResponse(outputSchema, result.body);
+    if (result.status === 201) {
+        const { valid, error } = validateResponse(outputSchema, result.body)
         if (!valid) {
-            return { status: 500, body: { Error: error } }; // Return validation error
+            return { status: 500, body: { Error: error } } // Return validation error
         }
     }
 

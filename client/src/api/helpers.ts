@@ -22,8 +22,16 @@ export type HttpResponse<Body = any> = { status: SuccessStatusCode; body: Body }
 // Api method response
 export type ApiResponse<Body> = { status: SuccessStatusCode; body: Body } | ErrorResponse
 
+// httpRequest() params
+export type HttpRequestParams = {
+    url: string;
+    httpMethod: HttpMethod;
+    args?: any;
+    jwt?: string;
+};
+
 // Define Httprequest function
-export async function httpRequest(url: string, args: any, httpMethod: HttpMethod, jwt?: string): Promise<HttpResponse> {
+export async function httpRequest({ url, httpMethod, args, jwt }: HttpRequestParams): Promise<HttpResponse> {
     const config: AxiosRequestConfig = {
         url,
         method: httpMethod,
@@ -31,7 +39,7 @@ export async function httpRequest(url: string, args: any, httpMethod: HttpMethod
             "Content-Type": "application/json",
             ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}),
         },
-        data: args,
+        ...(args ? { data: args } : {}),
     };
 
     try {
