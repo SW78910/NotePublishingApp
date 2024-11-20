@@ -1,10 +1,10 @@
 import { ComponentUrl } from "./url";
 import { sleep } from "../../helpers/sleep"
-import { ApiResponse, httpRequest, validateResponse, HttpRequestParams} from "../helpers"
+import { ApiResponse, httpRequest, validateResponse, HttpRequestParams, ApiFunction } from "../helpers"
 import * as t from "../../helpers/dataTypes"
-import { getJwt } from "../LocalStorage/localStorage"
+import { getJwt } from "../localStorageAuth/localStorageAuth"
 import { GetDeletedOperation } from "../../transactions/transactionDefinitions"
-import { TableToRecord } from "../../schemas/recordMapSchemas";
+import { TableToRecord } from "../../schemas/recordMapSchemas"
 
 
 // Define endpoint input schema
@@ -20,6 +20,10 @@ type GetDeletedArrayItem<T extends ComponentRecordTypes = ComponentRecordTypes> 
 	}
 }
 type OutputSchema = GetDeletedArrayItem[]
+
+
+// Type for the getDeleted function
+export type GetDeletedFunction = ApiFunction<InputSchema, OutputSchema>
 
 
 // Confirms a user

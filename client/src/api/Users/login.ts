@@ -1,6 +1,6 @@
 import { UserUrl } from "./url";
 import { sleep } from "../../helpers/sleep"
-import { ApiResponse, httpRequest, validateResponse, HttpRequestParams } from "../helpers"
+import { ApiResponse, httpRequest, validateResponse, HttpRequestParams, ApiFunction } from "../helpers"
 import * as t from "../../helpers/dataTypes"
 
 
@@ -16,7 +16,11 @@ type InputSchema = t.Infer<typeof inputSchema>
 const outputSchema = t.object({
     jwt: t.string
 });
-type OutputSchema = t.Infer<typeof outputSchema>;
+type OutputSchema = t.Infer<typeof outputSchema>
+
+
+// Type for the login function
+export type LoginFunction = ApiFunction<InputSchema, OutputSchema>
 
 
 // Confirms a user

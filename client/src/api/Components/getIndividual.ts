@@ -1,10 +1,10 @@
 import { ComponentUrl } from "./url";
 import { sleep } from "../../helpers/sleep"
-import { ApiResponse, httpRequest, validateResponse, HttpRequestParams} from "../helpers"
+import { ApiResponse, httpRequest, validateResponse, HttpRequestParams, ApiFunction } from "../helpers"
 import * as t from "../../helpers/dataTypes"
-import { getJwt } from "../LocalStorage/localStorage"
+import { getJwt } from "../localStorageAuth/localStorageAuth"
 import { GetIndividualOperation } from "../../transactions/transactionDefinitions"
-import { TableToRecord, SpecificRecordMap } from "../../schemas/recordMapSchemas";
+import { TableToRecord, SpecificRecordMap } from "../../schemas/recordMapSchemas"
 
 
 // Define endpoint input schema
@@ -14,6 +14,10 @@ type InputSchema = GetIndividualOperation
 // Now define the endpoint output schema
 type ComponentRecordTypes = "block" | "card" | "page" | "space" | "site"
 type OutputSchema =  SpecificRecordMap<ComponentRecordTypes>
+
+
+// Type for the getIndividual function
+export type GetIndividualFunction = ApiFunction<InputSchema, OutputSchema>
 
 
 // Confirms a user

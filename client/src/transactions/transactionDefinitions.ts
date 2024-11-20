@@ -56,6 +56,7 @@ export type ListRemoveOperation = t.Infer<typeof listRemoveOperationSchema>;
 // Specific operation for creating a child
 export const childCreateOperationSchema = t.object({
   table: t.string,
+  uuid: t.uuid, 
   child: t.any,
 });
 
@@ -152,7 +153,7 @@ export type ComponentPostOperations = t.Infer<typeof componentPostOperations>;
 export const transaction = t.object({
   txId: t.string,
   authorId: t.string,
-  operations: t.array(operations),
+  operations: t.array(componentPostOperations),
 });
 
 export type Transaction = t.Infer<typeof transaction>;

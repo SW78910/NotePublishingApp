@@ -1,6 +1,6 @@
 import { UserUrl } from "./url";
 import { sleep } from "../../helpers/sleep"
-import { ApiResponse, httpRequest, validateResponse, HttpRequestParams } from "../helpers"
+import { ApiResponse, httpRequest, validateResponse, HttpRequestParams, ApiFunction } from "../helpers"
 import * as t from "../../helpers/dataTypes"
 
 
@@ -18,7 +18,11 @@ const outputSchema = t.object({
     name: t.string,
     email: t.email
 });
-type OutputSchema = t.Infer<typeof outputSchema>;
+type OutputSchema = t.Infer<typeof outputSchema>
+
+
+// Type for the createUser function
+export type CreateUserFunction = ApiFunction<InputSchema, OutputSchema>
 
 
 // Confirms a user

@@ -1,15 +1,19 @@
 import { UserUrl } from "./url";
 import { sleep } from "../../helpers/sleep"
-import { ApiResponse, httpRequest, validateResponse, HttpRequestParams } from "../helpers"
+import { ApiResponse, httpRequest, validateResponse, HttpRequestParams, ApiFunctionNoInput } from "../helpers"
 import * as t from "../../helpers/dataTypes"
-import { getJwt } from "../LocalStorage/localStorage"
+import { getJwt } from "../localStorageAuth/localStorageAuth"
 
 
 // Define endpoint output schema
 const outputSchema = t.object({
     new_jwt: t.string
 });
-type OutputSchema = t.Infer<typeof outputSchema>;
+type OutputSchema = t.Infer<typeof outputSchema>
+
+
+// Type for the refreshToken function
+export type RefreshTokenFunction = ApiFunctionNoInput<OutputSchema>
 
 
 // Confirms a user

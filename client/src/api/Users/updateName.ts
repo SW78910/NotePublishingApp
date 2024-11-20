@@ -1,8 +1,8 @@
 import { UserUrl } from "./url";
 import { sleep } from "../../helpers/sleep"
-import { ApiResponse, httpRequest, validateResponse, HttpRequestParams} from "../helpers"
+import { ApiResponse, httpRequest, validateResponse, HttpRequestParams, ApiFunction} from "../helpers"
 import * as t from "../../helpers/dataTypes"
-import { getJwt } from "../LocalStorage/localStorage"
+import { getJwt } from "../localStorageAuth/localStorageAuth"
 
 
 // Define endpoint input schema
@@ -17,11 +17,15 @@ const outputSchema = t.object({
     email: t.string,
     name: t.string
 });
-type OutputSchema = t.Infer<typeof outputSchema>;
+type OutputSchema = t.Infer<typeof outputSchema>
+
+
+// Type for the updateNameUser function
+export type UpdateNameUserFunction = ApiFunction<InputSchema, OutputSchema>
 
 
 // Confirms a user
-export async function updateName(args: InputSchema): Promise<ApiResponse<OutputSchema>> {
+export async function updateNameUser(args: InputSchema): Promise<ApiResponse<OutputSchema>> {
     const jwt = getJwt()
     if (!jwt) return { status: 500, body: { Error: "Endpoint not hit - no JWT found in localStorage to call endpoint with." }}
 

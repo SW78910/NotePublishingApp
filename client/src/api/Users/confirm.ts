@@ -1,6 +1,6 @@
 import { UserUrl } from "./url";
 import { sleep } from "../../helpers/sleep"
-import { ApiResponse, httpRequest, validateResponse, HttpRequestParams} from "../helpers"
+import { ApiResponse, httpRequest, validateResponse, HttpRequestParams, ApiFunction } from "../helpers"
 import * as t from "../../helpers/dataTypes"
 
 
@@ -13,7 +13,11 @@ type InputSchema = t.Infer<typeof inputSchema>
 
 // Define endpoint output schema
 const outputSchema = t.object({});
-type OutputSchema = t.Infer<typeof outputSchema>;
+type OutputSchema = t.Infer<typeof outputSchema>
+
+
+// Type for the confirmUser function
+export type ConfirmUserFunction = ApiFunction<InputSchema, OutputSchema>
 
 
 // Confirms a user

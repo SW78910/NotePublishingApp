@@ -14,10 +14,10 @@ export class NotFoundError extends Error {
 	statusCode = 404
 }
 
-// export class TransactionConflictError extends Error {
-// 	static statusCode = 409
-// 	statusCode = 409
-// }
+export class TransactionConflictError extends Error {
+	static statusCode = 409
+	statusCode = 409
+}
 
 /** The request failed due to failure of a previous request. */
 // export class BrokenError extends Error {
@@ -25,7 +25,7 @@ export class NotFoundError extends Error {
 // 	statusCode = 424
 // }
 
-// export class InternalServerError extends Error {
-// 	static statusCode = 500
-// 	statusCode = 500
-// }
+export class InternalServerError extends Error {
+	static statusCode = 500
+	statusCode = 500
+}

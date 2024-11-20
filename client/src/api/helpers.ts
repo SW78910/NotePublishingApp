@@ -96,3 +96,9 @@ export function formatResponseError(response: ErrorResponse) {
 	}
 	return `${status}: ${JSON.stringify(body)}`
 }
+
+// This is a generic type that can encapsulates the types for the endpoints
+export type ApiFunction<Input, Output> = (args: Input) => Promise<ApiResponse<Output>>
+
+export type ApiFunctionNoInput<Output> = () => Promise<ApiResponse<Output>>
+

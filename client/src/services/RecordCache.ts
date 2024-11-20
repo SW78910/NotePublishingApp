@@ -92,19 +92,21 @@ export class RecordCache {
 		)
 	}
 
-	writeRecordMap(recordMap: RecordMap) {
+	writeRecordMap(recordMap: RecordMap, force = false) {
 		const tx = this.db.transact()
 
 		for (const { table, uuid, record } of iterateRecordMap(recordMap)) {
 			const existing = tx.get([table, uuid])
-            // Write primary index.
-            tx.set([table, uuid], record)
+            if (force || !existing || existing.version < record.version) {
+                // Write primary index.
+                tx.set([table, uuid], record)
 
-            // Write secondary indexes.
-            const change = { uuid, table, before: existing, after: record } as RecordChange
-            // this.indexGetComponents(tx, change)
-            this.indexChildren(tx, change)
-            this.indexParent(tx, change)
+                // Write secondary indexes.
+                const change = { uuid, table, before: existing, after: record } as RecordChange
+                // this.indexGetComponents(tx, change)
+                this.indexChildren(tx, change)
+                this.indexParent(tx, change)
+            }
 		}
 
 		tx.commit()

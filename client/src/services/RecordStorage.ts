@@ -68,17 +68,19 @@ type RecordStorageSchema =
 
 // Writing this with transactionalReadWriteAsync is important because it will handle retries!
 const writeRecordMap = transactionalReadWriteAsync<RecordStorageSchema>()(
-	async (tx, recordMap: RecordMap) => {
+	async (tx, recordMap: RecordMap, force = false) => {
 		for (const { table, uuid, record } of iterateRecordMap(recordMap)) {
 			const existing = await tx.get([table, uuid])
 
-			// Write primary index.
-			tx.set([table, uuid], record)
+			if (force || !existing || existing.version < record.version) {
+				// Write primary index.
+				tx.set([table, uuid], record)
 
-			// Write secondary indexes.
-			const change = { uuid, table, before: existing, after: record } as RecordChange
-			await indexChildren(tx, change)
-			await indexParent(tx, change)
+				// Write secondary indexes.
+				const change = { uuid, table, before: existing, after: record } as RecordChange
+				await indexChildren(tx, change)
+				await indexParent(tx, change)
+			}
 		}
 	}
 )
@@ -280,9 +282,9 @@ export class RecordStorage {
 		return result as RecordValue<T> | undefined
 	}
 
-	async writeRecordMap(recordMap: RecordMap) {
+	async writeRecordMap(recordMap: RecordMap, force = false) {
 		await this.ready
-		await writeRecordMap(this.db, recordMap)
+		await writeRecordMap(this.db, recordMap, force)
 	}
 
 	async getChildren(args: { parentUuid: string }) {

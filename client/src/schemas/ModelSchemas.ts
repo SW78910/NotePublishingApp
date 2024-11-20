@@ -2,6 +2,7 @@ import * as t from "../helpers/dataTypes"
 
 export const UserSchema = t.object({
 	id: t.number,
+    version: t.number,
 	name: t.string,
 	uuid: t.uuid,
     email: t.email,
@@ -16,6 +17,7 @@ export const BlockSchema = new t.Validator({
         // Validate the structure first
         const baseValidation = t.object({
             uuid: t.uuid,
+            version: t.number,
             user_id: t.number,
             parent_block_uuid: t.optional(t.uuid),
             parent_card_uuid: t.optional(t.uuid),
@@ -45,6 +47,7 @@ export type BlockRecord = t.Infer<typeof BlockSchema>;
 
 export const CardSchema = t.object({
     uuid: t.uuid,
+    version: t.number,
     user_id: t.number,
     parent_uuid: t.uuid,
     children: t.array(t.string),
@@ -61,6 +64,7 @@ export type CardRecord = t.Infer<typeof CardSchema>;
 
 export const PageSchema = t.object({
     uuid: t.uuid,
+    version: t.number,
     user_id: t.number,
     parent_uuid: t.uuid,
     children: t.array(t.string),
@@ -73,6 +77,7 @@ export type PageRecord = t.Infer<typeof PageSchema>;
 
 export const SpaceSchema = t.object({
     uuid: t.uuid,
+    version: t.number,
     user_id: t.number,
     parent_uuid: t.uuid,
     children: t.array(t.string),
@@ -85,6 +90,7 @@ export type SpaceRecord = t.Infer<typeof SpaceSchema>;
 
 export const SiteSchema = t.object({
     uuid: t.uuid,
+    version: t.number,
     user_id: t.number,
     children: t.array(t.string),
     private_url: t.string,
