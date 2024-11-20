@@ -1,18 +1,16 @@
 export type RootRoute = { type: "root" }
-export type DesignRoute = { type: "design"; page?: string }
-export type LogoutRoute = { type: "logout" }
 export type LoginRoute = { type: "login" }
-export type ProductRoute = { type: "product" }
-export type ThreadRoute = { type: "thread"; threadId: string }
+export type ManageSite = { type: "manage-site" }
+export type ManageSpaces = { type: "manage-spaces" }
+export type EditSpace = { type: "edit-space"; spaceId: string; componentPath?: string}
 export type UnknownRoute = { type: "unknown"; url: string }
 
 export type Route =
 	| RootRoute
-	| DesignRoute
-	| LogoutRoute
-	| ThreadRoute
 	| LoginRoute
-	| ProductRoute
+    | ManageSite
+    | ManageSpaces
+    | EditSpace
 	| UnknownRoute
 
 export function parseRoute(url: string): Route {
@@ -21,27 +19,24 @@ export function parseRoute(url: string): Route {
 	if (parsed.pathname === "/login") return { type: "login" }
     if (parsed.pathname === "/manage-site") return { type: "manage-site" } 
     if (parsed.pathname === "/manage-spaces") return { type: "manage-spaces" }
-    if (parsed.pathname === "/edit-space/:spaceID")
 
-	{
-		const params = matchRoutePath("/thread/:componentPath", parsed.pathname)
-		if (params) {
-			return { type: "thread", threadId: params.threadId }
-		}
+    const params = matchRoutePath("/edit-space/:spaceId/*", parsed.pathname)
+	if (params) {
+		const componentPath = params["optionalPath"] || undefined
+		return { type: "edit-space", spaceId: params.spaceId, componentPath }
 	}
 
 	return { type: "unknown", url }
 }
 export function formatRoute(route: Route) {
 	if (route.type === "root") return "/"
-	if (route.type === "design") {
-		if (route.page) return "/design?page=" + route.page
-		return "/design"
-	}
-	if (route.type === "logout") return "/logout"
-	if (route.type === "product") return "/product"
 	if (route.type === "login") return "/login"
-	if (route.type === "thread") return `/thread/${route.threadId}`
+    if (route.type === "manage-site") return "/manage-site"
+    if (route.type === "manage-spaces") return "/manage-spaces"
+    if (route.type === "edit-space") {
+        if (route.componentPath) return `/edit-space/${route.spaceId}/${route.componentPath}`
+        return `/edit-space/${route.spaceId}`
+    }
 }
 
 type Params = { [key: string]: string }
@@ -60,7 +55,11 @@ function matchRoutePath(pattern: string, urlPath: string): Params | null {
 		const patternSegment = patternSegments[i]
 		const urlSegment = urlSegments[i]
 
-		if (patternSegment.startsWith(":")) {
+		if (patternSegment === "*") {
+			// Capture everything after the wildcard
+			params["optionalPath"] = urlSegments.slice(i).join("/")
+			break
+		} else if (patternSegment.startsWith(":")) {
 			const key = patternSegment.slice(1)
 			params[key] = urlSegment
 		} else if (patternSegment !== urlSegment) {
