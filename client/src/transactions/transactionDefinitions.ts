@@ -152,7 +152,6 @@ export type ComponentPostOperations = t.Infer<typeof componentPostOperations>;
 // Transaction type
 export const transaction = t.object({
   txId: t.string,
-  authorId: t.string,
   operations: t.array(componentPostOperations),
 });
 

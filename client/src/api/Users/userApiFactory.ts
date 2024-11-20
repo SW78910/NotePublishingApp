@@ -25,7 +25,7 @@ type UserFunctionTypes = keyof FunctionTypeMapper
 
 export class UserFunctionFactory {
   // The key in userFunctions is tied to the type of it's equivalent function
-  private static userFunctions: FunctionTypeMapper = {
+  public userFunctions: FunctionTypeMapper = {
     createUser: createUser,
     confirmUser: confirmUser,
     getIndividualUser: getIndividualUser,
@@ -38,7 +38,7 @@ export class UserFunctionFactory {
   };
 
   // Use the key to retrieve the corresponding function and return it
-  static getFunction<T extends UserFunctionTypes>(key: T): FunctionTypeMapper[T] {
+  getFunction<T extends UserFunctionTypes>(key: T): FunctionTypeMapper[T] {
     const func = this.userFunctions[key];
     if (!func) {
       throw new Error(`User function not found for key: ${key}`);

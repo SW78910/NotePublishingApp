@@ -11,7 +11,8 @@ import { transactionToPointer } from "../transactions/transactionPointerMapper"
 import {
 	AuthorisationError,
 	TransactionConflictError,
-	InternalServerError
+	InternalServerError,
+	NotFoundError
 } from "../helpers/errors"
 
 
@@ -118,43 +119,44 @@ export class TransactionQueue {
 		if (this.running) return
 		this.running = true
 
-		// Note: You can also use Websocket status to detect online too.
 		LOOP: while (this.thunks.length && navigator.onLine) {
-			// Try writing a batch.
+			// Set retry limit
+			let maxRetries = 3
+			let retries = 0
+
+			// Setup batch
 			const batch = this.getBatch()
-			const { authorId } = batch[0].transaction
 			const operations = flatten(batch.map(({ transaction }) => transaction.operations))
-			const transaction: Transaction = { authorId, txId: randomId(), operations }
+			const transaction: Transaction = { txId: randomId(), operations }
+ 
+			// Define error outside the loop - messy but fine for now
+			let error: WriteErrorTypes = new Error("Default Error")
 
-			const batchResult = await writeTransaction(this.args.environment, transaction)
+			// Call the write method until the retry limit is reached
+			while (retries < maxRetries) {
+				const batchResult = await writeTransaction(this.args.environment, transaction)
 
-			if (batchResult.type === "offline") break LOOP // Try again later...
+				if (batchResult.type === "offline") break LOOP // Try again later...
 
-			if (batchResult.type === "ok") {
-				for (const thunk of batch) thunk.deferred.resolve()
-				this.thunks.splice(0, batch.length)
-				this.saveForOffline()
-				continue LOOP
-			}
+				if (batchResult.type === "ok") {
+					for (const thunk of batch) thunk.deferred.resolve()
+					this.thunks.splice(0, batch.length)
+					this.saveForOffline()
+					continue LOOP
+				}
 
-			// If there's an error writing the batch, write each transaction one by one since
-			// some of them might be fine on their own.
+				if (batchResult.type === "rollback") {
+					if (retries == 2) { error =  batchResult.error }
+					retries ++
+				}
 
-			for (const thunk of batch) {
-				const result = await writeTransaction(this.args.environment, thunk.transaction)
-				if (result.type === "offline") break LOOP // Try again later...
-
-				this.thunks.shift()
-				this.saveForOffline()
-
-				if (result.type === "ok") thunk.deferred.resolve()
-				if (result.type === "error") thunk.deferred.reject(result.error)
-
-				if (result.type === "rollback") {
-					await this.args.onRollback(thunk.transaction)
-					thunk.deferred.reject(result.error)
+				if (batchResult.type === "error") {
+					error = batchResult.error
+					break
 				}
 			}
+
+			await this.rollbackBatch(batch, error)
 		}
 
 		this.running = false
@@ -180,13 +182,24 @@ export class TransactionQueue {
 
 		return batch
 	}
+
+	private async rollbackBatch(batch: Thunk[], error: WriteErrorTypes) {
+		for (const thunk of batch) {
+			this.thunks.shift()
+			this.saveForOffline()
+			await this.args.onRollback(thunk.transaction)
+			thunk.deferred.reject(error)
+		}
+	}
 }
 
 type WriteResponse =
 	| { type: "ok" }
 	| { type: "offline" }
-	| { type: "rollback"; error: Error }
+	| { type: "rollback"; error: InternalServerError }
 	| { type: "error"; error: Error }
+
+type WriteErrorTypes = Error | InternalServerError 
 
 async function writeTransaction(
 	environment: { apiFactory: ApiFactory },
@@ -198,18 +211,24 @@ async function writeTransaction(
 	while (true) {
 		tries += 1
 
-		const write = environment.apiFactory.getFactory("componentFactory").getFunction("transactionPost")
-		const response = await write(transaction)
-		if (response.status === 200) {
+		const response = await environment.apiFactory.functions.transactionPost(transaction)
+		if (response.status === 201) {
 			return { type: "ok" }
 		}
 
-		if (response.status === InternalServerError.statusCode) {
-			const error = new InternalServerError(formatResponseError(response))
-			return { type: "rollback", error }
-		}
+		if (response.status === AuthorisationError.statusCode as 401) {
+            return { type: "rollback", error: new AuthorisationError(formatResponseError(response)) }
+        }
 
-		if (response.status === TransactionConflictError.statusCode) {
+		if (response.status === InternalServerError.statusCode as 500) {
+            return { type: "rollback", error: new InternalServerError(formatResponseError(response)) }
+        }
+
+		if (response.status === NotFoundError.statusCode as 404) {
+            return { type: "error", error: new NotFoundError(formatResponseError(response)) }
+        }
+
+		if (response.status === TransactionConflictError.statusCode as 409) {
 			// retry immediately
 			continue
 		}
@@ -220,7 +239,6 @@ async function writeTransaction(
 		}
 
 		// Unknown error
-		const error = new Error(response.status + ": " + response.body)
-		return { type: "error", error }
+		return { type: "error", error: new Error(response.status + ": " + response.body) }
 	}
 }

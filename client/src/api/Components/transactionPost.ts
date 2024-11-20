@@ -3,12 +3,12 @@ import { sleep } from "../../helpers/sleep"
 import { ApiResponse, httpRequest, validateResponse, HttpRequestParams, ApiFunction } from "../helpers"
 import * as t from "../../helpers/dataTypes"
 import { getJwt } from "../localStorageAuth/localStorageAuth"
-import { ComponentPostOperations } from "../../transactions/transactionDefinitions"
+import { Transaction } from "../../transactions/transactionDefinitions"
 import { TableToRecord } from "../../schemas/recordMapSchemas"
 
 
 // Define endpoint input schema
-type InputSchema = ComponentPostOperations
+type InputSchema = Transaction
 
 
 // Now define the endpoint output schema

@@ -15,7 +15,7 @@ type ComponentFunctionTypes = keyof FunctionTypeMapper;
 
 export class ComponentFunctionFactory {
   // The key in componentFunctions is tied to the type of its equivalent function
-  private static componentFunctions: FunctionTypeMapper = {
+  public componentFunctions: FunctionTypeMapper = {
     getDeleted: getDeleted,
     getIndividual: getIndividual,
     getRecursive: getRecursive,
@@ -23,7 +23,7 @@ export class ComponentFunctionFactory {
   };
 
   // Use the key to retrieve the corresponding function and return it
-  static getFunction<T extends ComponentFunctionTypes>(key: T): FunctionTypeMapper[T] {
+  getFunction<T extends ComponentFunctionTypes>(key: T): FunctionTypeMapper[T] {
     const func = this.componentFunctions[key];
     if (!func) {
       throw new Error(`Component function not found for key: ${key}`);
