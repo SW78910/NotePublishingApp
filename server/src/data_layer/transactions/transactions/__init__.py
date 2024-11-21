@@ -4,3 +4,4 @@ from data_layer.transactions.transactions.list_insert_transaction import ListIns
 from data_layer.transactions.transactions.list_remove_transaction import ListRemoveTransaction
 from data_layer.transactions.transactions.set_transaction import SetTransaction
 from data_layer.transactions.transactions.undelete_recursive_transaction import UndeleteRecursiveTransaction
+from data_layer.transactions.transactions.hard_delete_transaction import HardDeleteTransaction

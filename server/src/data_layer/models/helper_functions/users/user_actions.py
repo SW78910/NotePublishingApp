@@ -80,7 +80,7 @@ class UserActions(UserTransactionMixin):
 
         return True
 
-    def delete(self, user_id: int) -> bool:
+    def hard_delete(self, user_id: int) -> bool:
         """
         This method hard deletes a user. We first check they're soft deleted before hard deleting.
         """

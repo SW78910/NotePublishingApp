@@ -45,7 +45,7 @@ class ListInsertTransaction:
             current_data = current_data[key]
         return current_data
 
-    def apply_list_insert_operation(self) -> RecordMap:
+    def apply_list_insert_operation(self) -> bool:
         """
         Inserts a value into a list within a nested dictionary structure. The 'where' attribute in
         'self.operation' determines the insertion position.
@@ -107,4 +107,4 @@ class ListInsertTransaction:
         setattr(original.schema, parent_key, original_data[parent_key])
 
         # Update the record in the database
-        return db.update_from_record_map(record_map=original)
+        return db.update_from_record_map(record_map=original, return_get=False)

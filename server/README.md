@@ -25,9 +25,8 @@ The `./server` directory holds the backend for the application. A brief summary 
 - We could possibly enforce that if you were to update the parent of a component, you must also update the child of the 
   previous parent. And vice versa. This could be ensured via the transaction manager. Right now, we're leaving this to
   the frontend to batch the correct transactions. For MVP, this isn't needed though.
-- For POST operations the operation ID is created in the frontend and passed to the backend with each operation. The
-  backend then returns the operation ID within it's return response if the transactions have successfully been 
-  processed.
+- On the TransactionPost endpoint, we currently just return { txId: string, success: bool } instead of the return schemas of the
+  updated records. This is simpler as the frontend doesn't need the records, although possibly makes testing less robust.
 
 ### Current Trash System - 
 So all our components have 3 deletion fields - 

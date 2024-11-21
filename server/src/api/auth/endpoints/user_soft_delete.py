@@ -34,7 +34,7 @@ class UserSoftDeletePost(MethodView):
             return {"Error": f"{e}"}, 401
 
         if user.confirmed is False:
-            return {"Error": "User must be confirmed before resetting password"}, 401
+            return {"Error": "User must be confirmed before soft deleting"}, 401
 
         if user.deleted is True:
             return {"Error": "User already deleted"}, 401

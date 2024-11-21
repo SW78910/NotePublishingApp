@@ -21,10 +21,11 @@ class OperationVariants(Enum):
     ListRemove = "list_remove"
     GetIndividual = "get_individual"
     GetRecursive = "get_recursive"
-    GetDeleted = "get_deleted"
+    GetDeletedInSpace = "get_deleted_in_space"
+    GetDeletedSpaces = "get_deleted_spaces"
     UndeleteRecursive = "undelete_recursive"
     DeleteRecursive = "delete_recursive"
-    # HardDelete = "hard_delete"
+    HardDelete = "hard_delete"
 
     @classmethod
     def instantiate_enum(cls, operation_type: str) -> 'OperationVariants':
@@ -43,14 +44,16 @@ class OperationVariants(Enum):
             return cls.GetIndividual
         elif operation_type.upper() == "GET_RECURSIVE":
             return cls.GetRecursive
-        elif operation_type.upper() == "GET_DELETED":
-            return cls.GetDeleted
+        elif operation_type.upper() == "GET_DELETED_IN_SPACE":
+            return cls.GetDeletedInSpace
+        elif operation_type.upper() == "GET_DELETED_SPACES":
+            return cls.GetDeletedSpaces
         elif operation_type.upper() == "UNDELETE_RECURSIVE":
             return cls.UndeleteRecursive
         elif operation_type.upper() == "DELETE_RECURSIVE":
             return cls.DeleteRecursive
-        # elif operation_type.upper() == "HARD_DELETE":
-        #     return cls.HardDelete
+        elif operation_type.upper() == "HARD_DELETE":
+            return cls.HardDelete
         else:
             raise ValueError(f"'{operation_type}' is not a valid operation type.")
 
@@ -62,7 +65,6 @@ class BaseUpdateOperation(BaseModel):
     for now, as the only list is children. But in the future if mid-way through a deep structure like properties we
     have lists, we may need to adjust the way these transactions work.
     """
-    operation_id: str  # operation_id is an uuid created in the frontend - for all post operations
     table: str
     uuid: str  # Uuid created in the frontend - for all operations
     user_id: int
@@ -136,6 +138,7 @@ class ChildCreateOperation(BaseOperationGeneric):
     Model representing creating a child.
     """
     table: str
+    uuid: str
     child: Any
 
     @model_validator(mode="after")
@@ -177,7 +180,6 @@ class CreateOperation(BaseOperationGeneric):
     """
     Model for creating a component. Holds the child to create and the parent to update the children field of.
     """
-    operation_id: str
     child: ChildCreateOperation
     parent: ListInsertOperation
     type: Literal[OperationVariants.Create]
@@ -312,19 +314,27 @@ class GetRecursiveOperation(BaseOperationGeneric):
         return self
 
 
-class GetDeletedOperation(BaseOperationGeneric):
+class GetDeletedInSpaceOperation(BaseOperationGeneric):
     """
-    Operation for getting the trash for a user.
+    Operation for getting the trash for a user within a given space.
     """
     user_id: int
-    type: Literal[OperationVariants.GetDeleted]
+    space_uuid: str
+    type: Literal[OperationVariants.GetDeletedInSpace]
+
+
+class GetDeletedSpacesOperation(BaseOperationGeneric):
+    """
+    Operation for getting all soft deleted spaces for a user.
+    """
+    user_id: int
+    type: Literal[OperationVariants.GetDeletedSpaces]
 
 
 class UndeleteRecursiveOperation(BaseOperationGeneric):
     """
     Operation for recursively undeleting items that were previously soft deleted.
     """
-    operation_id: str
     start_table: str
     uuid: str
     user_id: int
@@ -354,7 +364,6 @@ class DeleteRecursiveOperation(BaseOperationGeneric):
     """
     Operation for (soft) deleting recursively.
     """
-    operation_id: str
     start_table: str
     uuid: str
     user_id: int
@@ -381,11 +390,72 @@ class DeleteRecursiveOperation(BaseOperationGeneric):
         return data
 
 
+class HardDeleteOperation(BaseOperationGeneric):
+    """
+    Operation for hard deleting.
+    """
+    table: str
+    uuid: str
+    user_id: int
+    type: [OperationVariants.HardDelete]
+
+    @model_validator(mode='before')
+    def set_user_id(cls, data: Dict[str, Any], info: ValidationInfo):
+        """
+        Validator for setting the user id. The user id is passed into our parse post operation method, which passes
+        it in as context when defining the pydantic model.
+        """
+        context = info.context
+        user_id = context.get("user_id")
+
+        if not user_id:
+            raise ValueError("No user id found within validation context on delete recursive operation.")
+
+        if "user_id" not in data:
+            data["user_id"] = user_id
+        else:
+            raise ValueError("User ID should be set in the delete recursive operation validation, not before.")
+
+        return data
+
+    @model_validator(mode='after')
+    def validate_not_site(self):
+        """
+        This validator checks we aren't trying to delete site.
+        """
+        if self.table == "site":
+            raise ValueError(f"Can't hard delete site.")
+        return self
+
+
 ComponentPostOperations = Union[CreateOperation, SetOperation, ListInsertOperation, ListRemoveOperation,
-                                UndeleteRecursiveOperation, DeleteRecursiveOperation]
+                                UndeleteRecursiveOperation, DeleteRecursiveOperation, HardDeleteOperation]
 
 Operations = Union[CreateOperation, SetOperation, ListInsertOperation, ListRemoveOperation, GetIndividualOperation,
-                   GetRecursiveOperation, GetDeletedOperation, UndeleteRecursiveOperation, DeleteRecursiveOperation]
+                   GetRecursiveOperation, GetDeletedInSpaceOperation, GetDeletedSpacesOperation,
+                   UndeleteRecursiveOperation, DeleteRecursiveOperation, HardDeleteOperation]
+
+
+class IncomingTransaction(BaseModel):
+    """
+    Incoming transaction.
+    """
+    class Config:
+        extra = "forbid"
+
+    txId: str
+    operations: conlist(dict[str, Any], min_length=1)
+
+
+class Transaction(BaseModel):
+    """
+    Transaction with operations as pydantic models.
+    """
+    class Config:
+        extra = "forbid"
+
+    txId: str
+    operations: conlist(ComponentPostOperations, min_length=1)
 
 
 def parse_get_operation(data: dict) -> Operations:
@@ -400,19 +470,21 @@ def parse_get_operation(data: dict) -> Operations:
         return GetIndividualOperation.model_validate(data)
     elif operation_type == OperationVariants.GetRecursive.value:
         return GetRecursiveOperation.model_validate(data)
-    elif operation_type == OperationVariants.GetDeleted.value:
-        return GetDeletedOperation.model_validate(data)
+    elif operation_type == OperationVariants.GetDeletedInSpace.value:
+        return GetDeletedInSpaceOperation.model_validate(data)
+    elif operation_type == OperationVariants.GetDeletedSpaces.value:
+        return GetDeletedSpacesOperation.model_validate(data)
     else:
         raise ValueError(f"Unknown get operation type: {operation_type}")
 
 
-def parse_post_operation_list(incoming_operations: List[dict], user_id: int) -> List[Operations]:
+def parse_post_operation_list(incoming_transaction: IncomingTransaction, user_id: int) -> Transaction:
     """
     Takes in a list of dicts and converts them to be a list of the correct operation types. Sets user id and passes
     it into each operation too.
     """
     converted_operations = []
-    for operation in incoming_operations:
+    for operation in incoming_transaction.operations:
         if operation["type"] == OperationVariants.Create.value:
             operation["parent"]["type"] = OperationVariants.instantiate_enum(operation_type=operation["parent"]["type"])
 
@@ -439,25 +511,12 @@ def parse_post_operation_list(incoming_operations: List[dict], user_id: int) -> 
         elif operation_type == OperationVariants.DeleteRecursive.value:
             operation = DeleteRecursiveOperation.model_validate(operation, context=context)
             converted_operations.append(operation)
-        # elif operation_type == OperationVariants.HardDelete.value:
-        #     return HardDeleteOperation.model_validate(data)
+        elif operation_type == OperationVariants.HardDelete.value:
+            operation = HardDeleteOperation.model_validate(operation, context=context)
+            converted_operations.append(operation)
         else:
             raise ValueError(f"Unknown post operation type: {operation_type}")
 
-    return converted_operations
+    new_transaction = Transaction(txId=incoming_transaction.txId, operations=converted_operations)
+    return new_transaction
 
-
-def format_operation_list_results(operations: List[Tuple[str, Union[RecordMap, Dict]]]) -> List[Dict]:
-    """
-    Formats a list of operation results (returned by the transaction manager) into something an endpoint can return.
-    """
-    for i, operation in enumerate(operations):
-        if isinstance(operation[1], RecordMap):
-            operations[i] = (operation[0], operation[1].schema.model_dump(mode="json"))
-
-    return_list = []
-    for operation_uuid, data in operations:
-        json = {operation_uuid: data}
-        return_list.append(json)
-
-    return return_list

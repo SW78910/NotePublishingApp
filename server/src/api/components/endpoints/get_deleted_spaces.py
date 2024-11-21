@@ -9,10 +9,10 @@ from api.errors.error_handling import handle_server_errors
 from auth.users.jwt_manager import JwTManager
 from data_layer.models.helper_functions.components.core_models.base_dal import BaseComponentsDAL
 from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
-from data_layer.transactions.operations import GetDeletedOperation
+from data_layer.transactions.operations import GetDeletedSpacesOperation
 
 
-class GetDeleted(MethodView):
+class GetDeletedSpaces(MethodView):
 
     @handle_server_errors
     def get(self):
@@ -38,23 +38,19 @@ class GetDeleted(MethodView):
         except Exception as e:
             logging.error("Error parsing operation: %s", str(e))
             return {"Error": "Error parsing operation"}, 404
-        if not isinstance(operation, GetDeletedOperation):
-            return {"Error": "Incoming data not of get_deleted operation type"}, 404
+        if not isinstance(operation, GetDeletedSpacesOperation):
+            return {"Error": "Incoming data not of get_deleted_spaces operation type"}, 404
 
         db = BaseComponentsDAL(model="space")
         spaces = db.get_trash(user_id=user_id)
-        db.model = ModelType.PAGE
-        pages = db.get_trash(user_id=user_id)
-        db.model = ModelType.CARD
-        cards = db.get_trash(user_id=user_id)
 
-        trash_items = spaces + pages + cards
         return_list = []
-        for title, trash_item in trash_items:
-            return_list.append({"parent_title": title,
-                                "trash_item": trash_item.schema.model_dump(mode="json")})
+        for table, trash_item in spaces:
+            return_list.append({"uuid": trash_item.schema.uuid,
+                                "table": table,
+                                "record": trash_item.schema.model_dump(mode="json")})
 
-        sorted_trash = sorted(return_list, key=lambda item: item["trash_item"]["deleted_at"], reverse=True)
+        sorted_trash = sorted(return_list, key=lambda item: item["record"]["deleted_at"], reverse=True)
 
         return sorted_trash, 200
 

@@ -13,11 +13,13 @@ def get_component_views() -> List[Tuple[Type[MethodView], str, str]]:
     from api.components.endpoints.get_recursive import GetRecursive
     from api.components.endpoints.get_individual import GetIndividual
     from api.components.endpoints.transaction_post import TransactionPost
-    from api.components.endpoints.get_deleted import GetDeleted
+    from api.components.endpoints.get_deleted_in_space import GetDeletedInSpace
+    from api.components.endpoints.get_deleted_spaces import GetDeletedSpaces
 
     return [
         (GetRecursive, "/v1/components/recursive/get", "GetRecursive"),
         (GetIndividual, "/v1/components/individual/get", "GetIndividual"),
-        (GetDeleted, "/v1/components/deleted/get", "GetDeleted"),
+        (GetDeletedInSpace, "/v1/components/deleted/get/in-space", "GetDeleted"),
+        (GetDeletedSpaces, "/v1/components/deleted/get/spaces", "GetDeleted"),
         (TransactionPost, "/v1/components/transactions/post", "TransactionPost")
     ]

@@ -4,7 +4,7 @@ import uuid
 from pydantic import ValidationError
 import logging
 
-from data_layer.transactions.operations import parse_post_operation_list, format_operation_list_results
+from data_layer.transactions.operations import parse_post_operation_list
 from data_layer.transactions.transaction_manager import TransactionManager
 from api.global_schemas.token_headers_schema import TokenHeadersSchema
 from api.errors.error_handling import handle_server_errors
@@ -27,23 +27,20 @@ class TransactionPost(MethodView):
             return {"Error": "JWT Invalid"}, 401
         user_id = jwt_data["user_id"]
 
-        incoming_operations = request.json
+        incoming_transaction = request.json
 
         try:
-            operations = parse_post_operation_list(incoming_operations=incoming_operations, user_id=user_id)
+            transaction = parse_post_operation_list(incoming_transaction=incoming_transaction, user_id=user_id)
         except Exception as e:
             logging.error("Error parsing operation: %s", str(e))
             return {"Error": "Error parsing operation"}, 404
 
-        transaction_manager = TransactionManager(operations=operations)
-        transaction_results = transaction_manager.execute()
+        transaction_manager = TransactionManager(transaction=transaction)
+        transaction_id = transaction_manager.execute()
+
+        # Rely on error raising to skip if not txId logic
+        return {"txId": transaction_id, "success": True}, 201
 
         # if operation.type == HardDeleteOperation:
         #     if TransactionsPost(operation=operation).apply_operation():
         #         return {}, 201
-
-        return_body = format_operation_list_results(operations=transaction_results)
-
-        return return_body, 201
-
-

@@ -25,7 +25,7 @@ class BaseComponentsDAL(QueryMixin):
         self.session: Session = session or dal.session()
         self.model: ModelType = ModelType.instantiate_enum(table_type=model)
 
-    def create(self, record_map: RecordMap) -> RecordMap:
+    def create(self, record_map: RecordMap, return_get: bool = True) -> Union[bool, RecordMap]:
         """
         This is the create method which creates a database item. If the model is site, it checks to ensure there isn't
         already a site for that user as each user can have only one site.
@@ -38,7 +38,10 @@ class BaseComponentsDAL(QueryMixin):
 
         instance = self.model.value(**record_map.schema.model_dump(mode="json"))
         self.session.add(instance)
-        return RecordMap.from_model_instance(self.model, instance, operation_type="get")
+
+        if return_get:
+            return RecordMap.from_model_instance(self.model, instance, operation_type="get")
+        return True
 
     def get_one_by_conditions(self, conditions: List[Tuple[str, Any]]) -> RecordMap:
         """
@@ -131,10 +134,20 @@ class BaseComponentsDAL(QueryMixin):
 
         return return_record_maps
 
-    def get_trash(self, user_id: int) -> List[Tuple[str, RecordMap]]:
+    def get_trash(self, user_id: int, parent_uuid: Optional[str] = None) \
+            -> Union[List[Tuple[str, str, RecordMap]], List[str, RecordMap]]:
         """
         Retrieves deleted items where the parent is not deleted for a given model, for a given user. This is essentially
         the user's trash, and is only available if 'self.model' is site or block.
+
+        The optional parent_uuid can subset and check for deleted items only with a given parent_uuid. This is easy as
+        get_trash doesn't work on block or site, and only works on models with a parent_uuid field.
+
+        We then return the parent path if the model is card or page. Built into this is the assumption we either get
+        the trash within a space, or just the deleted spaces.
+
+        We also check to ensure that the parent isn't deleted if this isn't getting the trash within spaces. Built into
+        this logic is the assumption you won't be getting the trash within a space if that space is deleted.
         """
         # Checks
         if self.model == ModelType.SITE or self.model == ModelType.BLOCK:
@@ -147,6 +160,9 @@ class BaseComponentsDAL(QueryMixin):
             'user_id': user_id
         }
 
+        if parent_uuid:
+            conditions['parent_uuid'] = parent_uuid
+
         # Start building the query
         query = self.session.query(self.model.value).filter_by(**conditions)
 
@@ -156,22 +172,20 @@ class BaseComponentsDAL(QueryMixin):
         # Create return list
         return_list = []
         for instance in instances:
-            parent_model = self.model.get_parent_model()
-
-            if parent_model != ModelType.SITE and instance.parent.deleted:
+            if self.model != ModelType.SPACE and instance.parent.deleted:
                 continue
-
-            if parent_model == ModelType.SITE:
-                parent_title = instance.parent.properties['title']['rich_text']['text']['content']
-            else:
-                parent_title = instance.parent.properties['title']['rich_text']['text']['content']
 
             record_map = RecordMap.from_model_instance(
                 model=self.model,
                 instance=instance,
                 operation_type="get"
             )
-            return_list.append((parent_title, record_map))
+
+            if self.model != ModelType.SPACE:
+                parent_title = instance.parent.properties['title']['rich_text']['text']['content']
+                return_list.append((self.model.to_str(), parent_title, record_map))
+            else:
+                return_list.append((self.model.to_str(), record_map))
 
         return return_list
 
@@ -211,16 +225,16 @@ class BaseComponentsDAL(QueryMixin):
                                                           ("uuid", record_map.schema.uuid)])
         return True
 
-    # def delete(self, uuid: str, user_id: int) -> bool:
-    #     if self.model is ModelType.SITE:
-    #         raise ValueError("Can't delete site - site is tied to the user.")
-    #
-    #     instance = self.session.query(self.model.value).filter_by(uuid=uuid, user_id=user_id).first()
-    #     if instance:
-    #         if instance.deleted is False:
-    #             raise ValueError(f"User: {user_id} isn't deleted. Soft delete before hard deleting.")
-    #         self.session.delete(instance)
-    #     else:
-    #         raise ValueError(f"No {self.model.value.__name__} found with uuid {uuid}")
-    #
-    #     return True
+    def hard_delete(self, uuid: str, user_id: int) -> bool:
+        if self.model is ModelType.SITE:
+            raise ValueError("Can't delete site - site is tied to the user.")
+
+        instance = self.session.query(self.model.value).filter_by(uuid=uuid, user_id=user_id).first()
+        if instance:
+            if instance.deleted is False:
+                raise ValueError(f"Component with uuid: {uuid} isn't deleted. Soft delete before hard deleting.")
+            self.session.delete(instance)
+        else:
+            raise ValueError(f"No {self.model.value.__name__} found with uuid {uuid}")
+
+        return True

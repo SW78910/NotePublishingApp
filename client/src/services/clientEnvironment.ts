@@ -26,11 +26,11 @@ export function ClientEnvironmentProvider(props: {
 	value: ClientEnvironment
 	children: React.ReactNode
 }) {
-	return (
-		<ClientEnvironmentContext.Provider value={props.value}>
-			{props.children}
-		</ClientEnvironmentContext.Provider>
-	)
+	// return (
+	// 	<ClientEnvironmentContext.Provider value={props.value}>
+	// 		{props.children}
+	// 	</ClientEnvironmentContext.Provider>
+	// )
 }
 
 export function useClientEnvironment(): ClientEnvironment {

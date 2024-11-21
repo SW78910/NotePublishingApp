@@ -31,7 +31,7 @@ class ListRemoveTransaction:
             current_data = current_data[key]
         return current_data
 
-    def apply_list_remove_operation(self) -> RecordMap:
+    def apply_list_remove_operation(self) -> bool:
         """
         Please see the full explanation of how the traversal works on the list_insert_transaction file. We traverse to
         the list we're trying to update on the model instance, and remove the desired item from the list.
@@ -63,4 +63,4 @@ class ListRemoveTransaction:
         setattr(original.schema, parent_key, original_data[parent_key])
 
         # Update the record in the database
-        return db.update_from_record_map(record_map=original)
+        return db.update_from_record_map(record_map=original, return_get=False)

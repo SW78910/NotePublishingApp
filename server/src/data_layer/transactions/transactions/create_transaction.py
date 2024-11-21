@@ -19,7 +19,7 @@ class CreateTransaction:
         self.operation: CreateOperation = operation
         self.session: Session = session
 
-    def apply_create_operation(self) -> RecordMap:
+    def apply_create_operation(self) -> bool:
         """
         Does the create operation. There are 2 parts - there's creating the child then changing the children value on
         the parent. We use the same session across both.
@@ -34,9 +34,12 @@ class CreateTransaction:
 
         child_record_map = RecordMap(model=db.model)
         child_record_map.populate_from_schema(schema=self.operation.child.child, operation_type="create")
-        new_child_record_map = db.create(record_map=child_record_map)
+        create_operation_result = db.create(record_map=child_record_map, return_get=False)
 
         list_insert_transaction = ListInsertTransaction(operation=self.operation.parent, session=self.session)
-        list_insert_transaction.apply_list_insert_operation()
+        list_operation_result = list_insert_transaction.apply_list_insert_operation()
 
-        return new_child_record_map
+        if not create_operation_result and list_operation_result:
+            raise ValueError("Unknown silent error during create operation.")
+
+        return create_operation_result
