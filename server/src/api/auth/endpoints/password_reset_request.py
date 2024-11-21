@@ -8,7 +8,7 @@ from api.auth.schemas.password_reset_request_schema import PasswordResetRequestS
 from data_layer.database import dal
 from data_layer.models.helper_functions.users.user_actions import UserActions
 from data_layer.schemas.users.user_schemas import UserUpdate
-from api.errors.error_handling import handle_server_errors
+from errors.api_error_handling import handle_server_errors
 from auth.emails.password_reset import PasswordResetEmail
 from auth.emails.utils import is_email_rate_limited, is_in_production
 

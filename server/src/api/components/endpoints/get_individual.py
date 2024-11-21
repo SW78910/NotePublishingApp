@@ -5,7 +5,7 @@ import logging
 
 from data_layer.transactions.operations import parse_get_operation
 from api.global_schemas.token_headers_schema import TokenHeadersSchema
-from api.errors.error_handling import handle_server_errors
+from errors.api_error_handling import handle_server_errors
 from auth.users.jwt_manager import JwTManager
 from data_layer.models.helper_functions.components.core_models.base_dal import BaseComponentsDAL
 from data_layer.transactions.operations import GetIndividualOperation
@@ -45,6 +45,11 @@ class GetIndividual(MethodView):
         operation.conditions.append(("uuid", operation.uuid))
 
         record_map = db.get_one_by_conditions(conditions=operation.conditions)
-        return_body = record_map.schema.model_dump(mode="json")
+        record_map_json = record_map.schema.model_dump(mode="json")
+        return_body = {
+            "uuid": record_map.schema.uuid,
+            "table": record_map.model.to_str(),
+            "record": record_map_json
+        }
 
         return return_body, 200

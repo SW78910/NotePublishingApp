@@ -14,11 +14,15 @@ The `./server` directory holds the backend for the application. A brief summary 
 - We have no versions, or last created/updated times on our blocks. This doesn't seem like a necessary feature for
   MVP.
 - Passwords are capped at 72 chars.
-- Timezones could be standardized as UTC throughout the backend. Right now we create them in the frontend as UTC and 
-  only them being datetime is standardized, not the timezone too.
+- Timezones are standardized to be UTC and timezone aware. This is in both all pydantic models and the db. If they 
+  aren't both of these things, an error is thrown.
+- UUID's in the db are just a string type, not a UUID type. Within every pydantic model though uuid's are a UUID type. 
 - Pydantic model validators account for most errors if the user was sensible. If they've done something really dumb,
   and it would be caught by the db or another area, we let it be caught there.
 - Components don't have sub-URLs. These will be generated from the title of the component. 
+- We don't currently have a batched get endpoint. Get recursive serves this purpose, and for now it doesn't seem as 
+  it's needed.
+- I've just integration tested and haven't unit tested.
 
 ### Transactions Limitations
 - When passing in operations to the backend, the fields must be lowercase. Case matters.
@@ -47,22 +51,35 @@ So all our components have 3 deletion fields -
   name of their parents. This means we can display all the deleted parent items, and the filepath of their parent.
 
 There are a few limitations of this system that could be upgraded -
-  1. We could return the full parent filepaths of items in the trash.
+  1. We could return the full parent filepaths of items in the trash. Right now we return just the parent for pages/cards
+     and nothing for spaces.
   2. Right now, when you undelete something, you return a boolean. This means you then have to do a subsequent 
      recursive get call to get the undeleted item. 
   3. The get trash endpoint - if you pass in a false user it doesn't return an error, just empty trash. This is fine for
      MVP though.
+  4. Lastly, space has a deleted_by_parent field on it even though it can never be deleted by parent. In the future it
+     may be worth refactoring this out and adding model logic into my undelete and delete recursively endpoints. But for 
+     MVP this is fine.
 
 ### Auth Limitations - 
 - We don't currently use Auth 2.0.
 - We currently just create a JWT token that lasts for 4h when the user logs in and return it to the frontend to be 
   stored in local storage. This token contains the user's ID, and is passed into all subsequent requests.
+- Right now we check if a user is confirmed before they can be deleted. 
+- We can only hard delete a user, not soft delete. To set up soft delete with a hard delete after 30days this would mean
+  using background tasks, which is quite difficult in production with Python. So for now, just hard delete. 
+- Whenever we fetch components, we always check by component uuid and user id. However, we don't check if that user is
+  deleted or not. This isn't an issue as we only have hard delete user functionality. It also isn't a big deal generally
+  as we can assume a user will only be logged in and able to hit these component endpoints if they aren't soft deleted.
+  But it's something to think about.
 
 ### Model Structure Limitations - 
 - Right now, the models are represented by a tree. However, we could look at doing something like an acyclic graph for
   more flexibility later down the line. 
 - This is the structure used by Notion, in which I believe they made every object a block. It could be worth looking
   into this at a later date.
+- Also, spaces could potentially be detached parent/child wise from sites. So the hierarchical tree would start at 
+  the space model. This may limit the power of recursive gets, although we could just do spaces for a given user.
 
 - We also currently use both parents and children. This is needed only for a few functions, as having the parent allows
   us to generate backward filepaths in the frontend, and checking if the parent is deleted when undeleting something. 
@@ -79,7 +96,9 @@ There are a few limitations of this system that could be upgraded -
   their published works. For example, people they endorse. 
 - We also can't update the private URL of the site right now. It's just a UUID.
 
-- Currently, user_id, uuid and deleted are indexed. We could potentially expand this at a later date.
+- Currently, we have only multi-field indexes. uuid and user_id is one index. And uuid, user_id and deleted is the 
+  other.
+- We also rely on cascades at the db level through the userId and parent_uuid foreign keys when hard deleting something.
   
 ### Architecture Limitations - 
 - The backend is currently in Python. Being an interpreted, single threaded language, this may need to be changed if
@@ -96,3 +115,19 @@ There are a few limitations of this system that could be upgraded -
 - The main reason Python was chosen was cause this is an MVP, so getting feedback on the product is more important
   than scale. So ease of use was preferred to scale. This is potentially why Go could be a better option than Rust in
   the future. 
+
+### Version Control and Error Handling
+- So this backend uses version control. That means each component record in the db has a version field. Whenever we make
+  a change to the db, as we get the record to update from the db we save its version. When updating the record, we
+  check the record in the db has the same version numbers as our saved value. This ensures no changes occurred to the db
+  in the time between reading a record and updating it, and re-inserting it into the database.
+- We don't do this when creating or hard deleting a record. When creating, version defaults to 0.
+- If a version mismatch occurs, a special error called the TransactionConflictError is raised. This has a status code 
+  of 409.
+
+- One potential future change is that right now we batch transactions and write each one to the db one by one. We spread
+  the database session over the whole transaction batch to ensure all are committed or rolled back. We could however 
+  have the database methods take in a batch of changes. So we create a batch of update record maps from a batch of 
+  transactions, then write them all to the db at once. 
+- This would mean introducing an in memory key-value store to track versions.
+

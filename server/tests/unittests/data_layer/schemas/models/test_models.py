@@ -18,7 +18,7 @@ from data_layer.schemas.components.models.models import (
     GetSiteSchema,
     BaseModelSchema
 )
-from data_layer.schemas.components.properties.site_properties import SiteProperties
+from data_layer.schemas.components.properties.site import SiteProperties
 from data_layer.schemas.components.properties.space_page_card import TitleProperty
 from data_layer.schemas.components.properties.block import BlockProperties, ParagraphBlockProperties, BlockTypeEnum
 from data_layer.schemas.components.properties.rich_text import RichTextObject

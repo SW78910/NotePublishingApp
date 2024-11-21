@@ -46,12 +46,13 @@ class UndeleteRecursiveTransaction:
             if self.checks_pre_undelete(record_map=child.record_map) is True:
                 continue
 
+            child_version_pre_change = child.record_map.schema.version
             child.record_map.schema.deleted = False
             child.record_map.schema.deleted_by_parent = False
 
             recursive_dal.model = child.record_map.model
-            if recursive_dal.update_from_record_map(record_map=child.record_map, return_get=False,
-                                                    set_to_none=["deleted_at"]):
+            if recursive_dal.update_from_record_map(record_map=child.record_map, version_pre_change=child_version_pre_change,
+                                                    return_get=False, set_to_none=["deleted_at"]):
                 self.recursively_undelete(record_map_tree=child, recursive_dal=recursive_dal)
 
     def apply_undelete_recursive_operation(self) -> bool:
@@ -69,12 +70,13 @@ class UndeleteRecursiveTransaction:
         if self.checks_pre_undelete(record_map=rmt.record_map) is False:
             raise ValueError("Root node to undelete must have deleted by parent as False.")
 
+        root_version_pre_change = rmt.record_map.schema.version
         rmt.record_map.schema.deleted = False
         rmt.record_map.schema.deleted_by_parent = False
 
         recursive_operations.model = rmt.record_map.model
-        recursive_operations.update_from_record_map(record_map=rmt.record_map, return_get=False,
-                                                    set_to_none=["deleted_at"])
+        recursive_operations.update_from_record_map(record_map=rmt.record_map, version_pre_change= root_version_pre_change,
+                                                    return_get=False, set_to_none=["deleted_at"])
 
         self.recursively_undelete(record_map_tree=rmt, recursive_dal=recursive_operations)
 

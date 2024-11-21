@@ -5,8 +5,7 @@ from pydantic import ValidationError
 from api.global_schemas.token_headers_schema import TokenHeadersSchema
 from data_layer.database import dal
 from data_layer.models.helper_functions.users.user_actions import UserActions
-from data_layer.schemas.users.user_schemas import UserUpdate
-from api.errors.error_handling import handle_server_errors
+from errors.api_error_handling import handle_server_errors
 from auth.users.jwt_manager import JwTManager
 
 

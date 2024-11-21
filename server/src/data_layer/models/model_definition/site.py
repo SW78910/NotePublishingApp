@@ -13,6 +13,7 @@ class Site(dal.BASE):
 
     id = mapped_column(Integer, primary_key=True)
     uuid = mapped_column(String, unique=True)
+    version = mapped_column(Integer, default=0)
     user_id = mapped_column(Integer, ForeignKey("user.id"), unique=True)
     children = mapped_column(ARRAY(String))
     private_url = mapped_column(String, unique=True)
@@ -23,6 +24,5 @@ class Site(dal.BASE):
     children_rel = relationship("Space", back_populates="parent", cascade="all, delete-orphan")
 
     __table_args__ = (
-        Index('ix_site_uuid', 'uuid'),
-        Index('ix_site_user_id', 'user_id'),
+        Index('ix_site_user_id_uuid', 'user_id', 'uuid'),
     )

@@ -189,12 +189,15 @@ class BaseComponentsDAL(QueryMixin):
 
         return return_list
 
-    def update_from_record_map(self, record_map: RecordMap, return_get: bool = True,
+    def update_from_record_map(self, record_map: RecordMap, version_pre_change: int, return_get: bool = True,
                                set_to_none: Optional[List[str]] = None) -> Union[bool, RecordMap]:
         """
         This method updates the database from a record map. We pass in an update record map, which has the values we're
         trying to update. The return get param tells us if we want to return a bool or the get record map representing
         the updated database instance. If we pass in set_to_none, this allows us to update fields as none.
+
+        We also pass in the version pre the change. We ensure that the instance we're overwriting in the db has the
+        same version. If not, we call missing_checks with the version pre change.
         """
         record_map.check_schema_presence(schema_type="update")
         update_dict = record_map.schema.model_dump(exclude={'user_id', 'uuid'}, exclude_none=True, mode="json")
@@ -205,17 +208,19 @@ class BaseComponentsDAL(QueryMixin):
                 if field in valid_fields:
                     update_dict[field] = None
                 else:
-                    raise ValueError(f"Field '{field}' is not a valid field on the model or schema")
+                    raise ValueError(f"Field '{field}' in set_to_none list is not a valid field on the model or schema")
 
         result = self.session.execute(
             update(self.model.value)
             .where(and_(self.model.value.uuid == record_map.schema.uuid,
-                        self.model.value.user_id == record_map.schema.user_id))
+                        self.model.value.user_id == record_map.schema.user_id,
+                        self.model.value.version == version_pre_change))
             .values(**update_dict)
         )
 
         if result.rowcount == 0:
-            self.missing_checks(user_id=record_map.schema.user_id, uuid=record_map.schema.uuid)
+            self.missing_checks(user_id=record_map.schema.user_id, uuid=record_map.schema.uuid,
+                                version_pre_change=version_pre_change)
             return False
         elif result.rowcount > 1:
             raise ValueError(f"Multiple records updated: {result.rowcount}")

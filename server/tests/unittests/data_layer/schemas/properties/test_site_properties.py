@@ -1,7 +1,7 @@
 import unittest
 from pydantic import ValidationError
 from data_layer.schemas.components.properties.rich_text import RichTextObject, Text, Annotations, RichTextTypeEnum
-from data_layer.schemas.components.properties.site_properties import TitleProperty, BioProperty, SiteProperties
+from data_layer.schemas.components.properties.site import TitleProperty, BioProperty, SiteProperties
 
 
 class TestTitleProperty(unittest.TestCase):

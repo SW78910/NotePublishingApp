@@ -13,10 +13,12 @@ class Space(dal.BASE):
 
     id = mapped_column(Integer, primary_key=True)
     uuid = mapped_column(String, unique=True)
+    version = mapped_column(Integer, default=0)
     user_id = mapped_column(Integer, ForeignKey("user.id"))
     children = mapped_column(ARRAY(String))
     parent_uuid = mapped_column(String, ForeignKey('site.uuid'))
     properties = mapped_column(JSONB)
+    active = mapped_column(Boolean, default=False)
     deleted = mapped_column(Boolean, default=False)
     deleted_at = mapped_column(DateTime(timezone=True), nullable=True, default=None)
     deleted_by_parent = mapped_column(Boolean, default=False)
@@ -26,7 +28,6 @@ class Space(dal.BASE):
     children_rel = relationship("Page", back_populates="parent", cascade="all, delete-orphan")
 
     __table_args__ = (
-        Index('ix_space_uuid', 'uuid'),
-        Index('ix_space_user_id', 'user_id'),
-        Index('ix_space_deleted', 'deleted')
+        Index('ix_space_user_id_uuid', 'user_id', 'uuid'),
+        Index('ix_space_user_id_uuid_deleted', 'user_id', 'uuid', 'deleted'),
     )

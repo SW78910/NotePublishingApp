@@ -35,53 +35,58 @@ class RecordMapTree:
 
         return self
 
-    def traverse_to_flat_dict(self) -> Dict:
+    def traverse_to_flat_dict(self) -> List[Dict]:
         """
-        Recursively creates a flat dictionary representation of the RecordMapTree (RMT) object and its children.
+        Recursively flattens the RecordMapTree (RMT) object and its children into a list of dictionaries.
 
-        This method flattens the RMT hierarchy into a single dictionary where each node’s data is stored under a key
-        defined by its model type and UUID. The method performs a deep recursive traversal, serializing each node's
-        data before moving to its children, ensuring all nodes are represented in the final flat dictionary.
+        This method traverses the hierarchical structure of the RecordMapTree, starting from the root node and visiting
+        each child in depth-first order. Each node in the tree is serialized into a dictionary and added to a flat list,
+        effectively flattening the hierarchical structure into a single-level list. This structure makes it easy to
+        iterate over all nodes without needing to traverse the tree again.
 
-        Steps:
+        Steps -
 
-        1. **Schema Validation**: Ensures the schema has the required fields for traversal using `check_schema_presence`.
+        1. Schema Validation: Ensures the schema has the required fields for traversal by calling `check_schema_presence`.
 
-        2. **Current Node Key and Data**: The current node’s model type and UUID form a unique key (e.g., "site_uuid").
-           The node's data is serialized and stored in `flat_dict` under this key.
+        2. Serialize Current Node: The method serializes the current node’s data using `model_dump` to create a
+           dictionary containing:
+           - `uuid`: The unique identifier of the node.
+           - `table`: The model type of the node (e.g., "site", "page").
+           - `record`: The serialized data of the node.
 
-        3. **Recursive Traversal of Children**:
-           - The method iterates over `self.children` and calls `traverse_to_flat_dict` recursively on each child.
-           - Each recursive call creates a `flat_dict` for that child and its descendants, continuing until reaching
-             leaf nodes (nodes without children).
-           - When each child completes, its returned dictionary (`child_dict`) is merged back into the current `flat_dict`
-             using `flat_dict.update(child_dict)`, building the flat representation step-by-step up the call stack.
+           This dictionary is added to the flat list.
 
-        4. **Depth-First Order**: The recursion processes the root node first, followed by its children in a depth-first
-           order. This ordering ensures that each level is fully processed before moving to sibling nodes.
+        3. Recursive Traversal of Children:
+           - For each child in `self.children`, the method calls `traverse_to_flat_dict` recursively.
+           - Each recursive call returns a flat list of dictionaries representing the child node and all its descendants.
+           - The returned list is merged into the current node's flat list using `flat_cache.extend(child_list)`.
 
-        **Result**:
-        - The final flat dictionary contains each node's data in a depth-first order, identified by unique keys.
-        - This structure preserves the hierarchy while offering efficient, flattened access to any node by key.
+        4. Depth-First Order:
+           - The method processes the current node first, serializing and adding its data to the flat list.
+           - It then traverses all child nodes recursively, ensuring that descendants are processed in a depth-first order.
+           - This ordering means each branch of the tree is fully explored before moving to sibling nodes.
+
+        Result:
+        - The final result is a flat list of dictionaries, where each dictionary represents a node in the hierarchy.
+        - Each node is serialized with its `uuid`, `table`, and `record`, preserving the essential data of the hierarchy
+          in a flattened format.
         """
         self.record_map.check_schema_presence(schema_type="get")
 
-        flat_dict = {}
+        flat_cache = []
 
-        # Define the key as <model>_uuid
-        node_type = self.record_map.model.to_str()
-        node_key = f"{node_type} - {self.record_map.schema.uuid}"  # e.g., "site_uuid" or "page_uuid"
-
-        # Serialize the current node's data and add it to the flat dictionary
+        # Serialize the current node's data and add it to the flat cache
         node_data = self.record_map.schema.model_dump(mode="json")
-        flat_dict[node_key] = node_data
+        flat_dict = {"uuid": self.record_map.schema.uuid, "table": self.record_map.model.to_str(),
+                     "record": node_data}
+        flat_cache.append(flat_dict)
 
-        # Recursively traverse children and update the flat dictionary
+        # Recursively traverse children and add them to the flat cache
         for child in self.children:
-            child_dict = child.traverse_to_flat_dict()
-            flat_dict.update(child_dict)  # Merge each child's dictionary into the flat dictionary
+            child_list = child.traverse_to_flat_dict()
+            flat_cache.extend(child_list)
 
-        return flat_dict
+        return flat_cache
 
     # def traverse_to_nested_dict(self) -> Dict:
     #     """

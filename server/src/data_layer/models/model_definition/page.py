@@ -13,6 +13,7 @@ class Page(dal.BASE):
 
     id = mapped_column(Integer, primary_key=True)
     uuid = mapped_column(String, unique=True)
+    version = mapped_column(Integer, default=0)
     user_id = mapped_column(Integer, ForeignKey("user.id"))
     children = mapped_column(ARRAY(String))
     parent_uuid = mapped_column(String, ForeignKey('space.uuid'))
@@ -26,9 +27,8 @@ class Page(dal.BASE):
     children_rel = relationship("Card", back_populates="parent", cascade="all, delete-orphan")
 
     __table_args__ = (
-        Index('ix_page_uuid', 'uuid'),
-        Index('ix_page_user_id', 'user_id'),
-        Index('ix_page_deleted', 'deleted')
+        Index('ix_page_user_id_uuid', 'user_id', 'uuid'),
+        Index('ix_page_user_id_uuid_deleted', 'user_id', 'uuid', 'deleted'),
     )
 
 

@@ -77,6 +77,7 @@ class ListInsertTransaction:
         desired_fields = ["user_id", "uuid", self.operation.key[0]]
         conditions = [("user_id", self.operation.user_id), ("uuid", self.operation.uuid)]
         original = db.get_desired_fields_by_user_id_and_uuid(conditions=conditions, desired_fields=desired_fields)
+        original_version_pre_change = original.schema.version
         original_data = original.schema.model_dump(exclude={'uuid', 'user_id'}, exclude_none=True, mode="json")
 
         # Keep a reference to the root of the original data
@@ -107,4 +108,5 @@ class ListInsertTransaction:
         setattr(original.schema, parent_key, original_data[parent_key])
 
         # Update the record in the database
-        return db.update_from_record_map(record_map=original, return_get=False)
+        return db.update_from_record_map(record_map=original, version_pre_change=original_version_pre_change,
+                                         return_get=False)

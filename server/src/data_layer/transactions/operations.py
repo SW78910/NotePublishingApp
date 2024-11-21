@@ -6,9 +6,8 @@ from enum import Enum
 from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
 from data_layer.schemas.components.models.models import CreateBlockSchema, CreateCardSchema, CreatePageSchema, \
     CreateSpaceSchema, CreateSiteSchema
-from datetime import datetime
-from data_layer.record_map.record_map import RecordMap
-import uuid
+from datetime import datetime, timezone, timedelta
+from uuid import UUID
 
 
 class OperationVariants(Enum):
@@ -66,7 +65,7 @@ class BaseUpdateOperation(BaseModel):
     have lists, we may need to adjust the way these transactions work.
     """
     table: str
-    uuid: str  # Uuid created in the frontend - for all operations
+    uuid: UUID  # Uuid created in the frontend - for all operations
     user_id: int
     key: conlist(str, min_length=1)
     value: Any
@@ -138,7 +137,7 @@ class ChildCreateOperation(BaseOperationGeneric):
     Model representing creating a child.
     """
     table: str
-    uuid: str
+    uuid: UUID
     child: Any
 
     @model_validator(mode="after")
@@ -258,7 +257,7 @@ class GetIndividualOperation(BaseOperationGeneric):
     Operation for getting an individual component.
     """
     table: str
-    uuid: str
+    uuid: UUID
     user_id: int
     conditions: Optional[List[Tuple[str, Any]]] = None
     type: Literal[OperationVariants.GetIndividual]
@@ -269,7 +268,7 @@ class GetRecursiveOperation(BaseOperationGeneric):
     Operation for getting recursively.
     """
     start_point: str
-    uuid: str
+    uuid: UUID
     user_id: int
     break_point: Optional[ModelType] = None
     type: Literal[OperationVariants.GetRecursive]
@@ -319,7 +318,7 @@ class GetDeletedInSpaceOperation(BaseOperationGeneric):
     Operation for getting the trash for a user within a given space.
     """
     user_id: int
-    space_uuid: str
+    space_uuid: UUID
     type: Literal[OperationVariants.GetDeletedInSpace]
 
 
@@ -336,7 +335,7 @@ class UndeleteRecursiveOperation(BaseOperationGeneric):
     Operation for recursively undeleting items that were previously soft deleted.
     """
     start_table: str
-    uuid: str
+    uuid: UUID
     user_id: int
     type: Literal[OperationVariants.UndeleteRecursive]
 
@@ -365,7 +364,7 @@ class DeleteRecursiveOperation(BaseOperationGeneric):
     Operation for (soft) deleting recursively.
     """
     start_table: str
-    uuid: str
+    uuid: UUID
     user_id: int
     deletion_time: datetime
     type: Literal[OperationVariants.DeleteRecursive]
@@ -389,13 +388,26 @@ class DeleteRecursiveOperation(BaseOperationGeneric):
 
         return data
 
+    @field_validator("deletion_time")
+    def validate_datetime_fields(cls, v: datetime) -> datetime:
+        """
+        Validates the deletion_time field is in UTC timezone.
+        """
+        # Check if datetime is timezone-aware
+        if v.tzinfo is None or v.tzinfo.utcoffset(v) is None:
+            raise ValueError("All datetime fields must be timezone-aware and in UTC")
+        # Check if the datetime is in UTC
+        if v.utcoffset() != timedelta(0):
+            raise ValueError("All datetime fields must be in UTC")
+        return v
+
 
 class HardDeleteOperation(BaseOperationGeneric):
     """
     Operation for hard deleting.
     """
     table: str
-    uuid: str
+    uuid: UUID
     user_id: int
     type: [OperationVariants.HardDelete]
 

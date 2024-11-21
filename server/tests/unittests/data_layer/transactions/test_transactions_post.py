@@ -8,7 +8,7 @@ from data_layer.record_map.record_map_tree import RecordMapTree
 from data_layer.transactions.transaction_manager import TransactionsPost
 from data_layer.transactions.operations import ChildCreateOperation
 from data_layer.schemas.components.models.models import UpdateSiteSchema, CreateSiteSchema
-from data_layer.schemas.components.properties.site_properties import SiteProperties
+from data_layer.schemas.components.properties.site import SiteProperties
 from data_layer.schemas.components.properties.rich_text import RichTextObject
 
 

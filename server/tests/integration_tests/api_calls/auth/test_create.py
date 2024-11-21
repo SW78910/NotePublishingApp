@@ -10,7 +10,7 @@ from server.tests.integration_tests.urls import URLs
 from server.tests.integration_tests.utils.sql_db_transaction import prime_database
 from server.tests.integration_tests.test_db.test_db_engine import test_dal
 from data_layer.schemas.components.properties.rich_text import RichTextTypeEnum
-from data_layer.schemas.components.properties.site_properties import SiteProperties
+from data_layer.schemas.components.properties.site import SiteProperties
 from sqlalchemy.sql import text
 import bcrypt
 import uuid

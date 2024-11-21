@@ -1,12 +1,15 @@
 """Pydantic models representing our models. Note - the validators mean use model_validate when creating all these
 schemas."""
 from typing import List, Optional
-from pydantic import BaseModel, model_validator, Field
+from pydantic import BaseModel, model_validator, Field, field_validator
 from data_layer.schemas.components.properties.block import BlockProperties
-from data_layer.schemas.components.properties.space_page_card import SpaceProperties, PageProperties, CardProperties
-from data_layer.schemas.components.properties.site_properties import SiteProperties
-from datetime import datetime
-import uuid
+from data_layer.schemas.components.properties.card import CardProperties
+from data_layer.schemas.components.properties.page import PageProperties
+from data_layer.schemas.components.properties.space import SpaceProperties
+from data_layer.schemas.components.properties.site import SiteProperties
+from datetime import datetime, timedelta
+from uuid import uuid4
+from uuid import UUID
 
 
 class BaseModelSchema(BaseModel):
@@ -17,17 +20,33 @@ class BaseModelSchema(BaseModel):
         from_attributes = True
         extra = "forbid"
 
+    @model_validator(mode='after')
+    def validate_datetime_fields(cls, values: dict) -> dict:
+        """
+        Validates that all datetime fields in the model are timezone-aware and in UTC.
+        """
+        for field_name, value in values.items():
+            if isinstance(value, datetime):
+                # Check if datetime is timezone-aware
+                if value.tzinfo is None or value.tzinfo.utcoffset(value) is None:
+                    raise ValueError(f"Field '{field_name}' must be timezone-aware")
+                # Check if datetime is in UTC
+                if value.utcoffset() != timedelta(0):
+                    raise ValueError(f"Field '{field_name}' must be in UTC")
+        return values
+
 
 class CreateBlockSchema(BaseModelSchema):
     """
     Schema used for creating a block.
     """
-    uuid: str
+    uuid: UUID
     user_id: int
+    version: int = 0
     properties: BlockProperties
-    parent_block_uuid: Optional[str] = None
-    parent_card_uuid: Optional[str] = None
-    children: List[str] = Field(default_factory=lambda: [])
+    parent_block_uuid: Optional[UUID] = None
+    parent_card_uuid: Optional[UUID] = None
+    children: List[UUID] = Field(default_factory=lambda: [])
     deleted: bool = False
     deleted_at: Optional[datetime] = None
     deleted_by_parent: bool = False
@@ -52,6 +71,9 @@ class CreateBlockSchema(BaseModelSchema):
         elif self.deleted_by_parent is True:
             raise ValueError("deleted_by_parent can't be true when creating block.")
 
+        if self.version != 0:
+            raise ValueError("Version must be 0 when creating block.")
+
         return self
 
 
@@ -59,12 +81,13 @@ class UpdateBlockSchema(BaseModelSchema):
     """
     Schema used for updating a block.
     """
-    uuid: str
+    uuid: UUID
     user_id: int
+    version: Optional[int] = None
     properties: Optional[BlockProperties] = None
-    parent_block_uuid: Optional[str] = None
-    parent_card_uuid: Optional[str] = None
-    children: Optional[List[str]] = None
+    parent_block_uuid: Optional[UUID] = None
+    parent_card_uuid: Optional[UUID] = None
+    children: Optional[List[UUID]] = None
     deleted: Optional[bool] = None
     deleted_at: Optional[datetime] = None
     deleted_by_parent: Optional[bool] = None
@@ -99,12 +122,13 @@ class GetBlockSchema(BaseModelSchema):
     """
     Schema for getting a block.
     """
-    uuid: str
+    uuid: UUID
     user_id: int
+    version: int
     properties: BlockProperties
-    parent_block_uuid: Optional[str]
-    parent_card_uuid: Optional[str]
-    children: List[str]
+    parent_block_uuid: Optional[UUID]
+    parent_card_uuid: Optional[UUID]
+    children: List[UUID]
     deleted: bool
     deleted_at: Optional[datetime]
     deleted_by_parent: bool
@@ -126,10 +150,11 @@ class CreateCardSchema(BaseModelSchema):
     """
     Schema for creating a card.
     """
-    uuid: str
+    uuid: UUID
     user_id: int
-    parent_uuid: str
-    children: List[str] = Field(default_factory=lambda: [])
+    version: int = 0
+    parent_uuid: UUID
+    children: List[UUID] = Field(default_factory=lambda: [])
     properties: CardProperties
     width: int
     height: int
@@ -152,6 +177,8 @@ class CreateCardSchema(BaseModelSchema):
             raise ValueError("deleted_at can't be present when creating card.")
         elif self.deleted_by_parent is True:
             raise ValueError("deleted_by_parent can't be true when creating card.")
+        elif self.version != 0:
+            raise ValueError("Version must be 0 when creating card.")
 
         return self
 
@@ -160,10 +187,11 @@ class UpdateCardSchema(BaseModelSchema):
     """
     This schema updates a card.
     """
-    uuid: str
+    uuid: UUID
     user_id: int
-    parent_uuid: Optional[str] = None
-    children: Optional[List[str]] = None
+    version: Optional[int] = None
+    parent_uuid: Optional[UUID] = None
+    children: Optional[List[UUID]] = None
     properties: Optional[CardProperties] = None
     width: Optional[int] = None
     height: Optional[int] = None
@@ -197,10 +225,11 @@ class GetCardSchema(BaseModelSchema):
     """
     This schema gets a card.
     """
-    uuid: str
+    uuid: UUID
     user_id: int
-    parent_uuid: str
-    children: List[str]
+    version: int
+    parent_uuid: UUID
+    children: List[UUID]
     properties: CardProperties
     width: int
     height: int
@@ -215,10 +244,11 @@ class CreatePageSchema(BaseModelSchema):
     """
     This schema creates a page.
     """
-    uuid: str
+    uuid: UUID
     user_id: int
-    parent_uuid: str
-    children: List[str] = Field(default_factory=lambda: [])
+    version: int = 0
+    parent_uuid: UUID
+    children: List[UUID] = Field(default_factory=lambda: [])
     properties: PageProperties
     deleted: bool = False
     deleted_at: Optional[datetime] = None
@@ -237,6 +267,8 @@ class CreatePageSchema(BaseModelSchema):
             raise ValueError("deleted_at can't be present when creating page.")
         elif self.deleted_by_parent is True:
             raise ValueError("deleted_by_parent can't be true when creating page.")
+        if self.version != 0:
+            raise ValueError("Version must be 0 when creating page.")
 
         return self
 
@@ -245,10 +277,11 @@ class UpdatePageSchema(BaseModelSchema):
     """
     This schema updates a page.
     """
-    uuid: str
+    uuid: UUID
     user_id: int
-    parent_uuid: Optional[str] = None
-    children: Optional[List[str]] = None
+    version: Optional[int] = None
+    parent_uuid: Optional[UUID] = None
+    children: Optional[List[UUID]] = None
     properties: Optional[PageProperties] = None
     deleted: Optional[bool] = None
     deleted_at: Optional[datetime] = None
@@ -278,10 +311,11 @@ class GetPageSchema(BaseModelSchema):
     """
     This schema gets a page.
     """
-    uuid: str
+    uuid: UUID
     user_id: int
-    parent_uuid: str
-    children: List[str]
+    version: int
+    parent_uuid: UUID
+    children: List[UUID]
     properties: PageProperties
     deleted: bool
     deleted_at: Optional[datetime]
@@ -292,11 +326,13 @@ class CreateSpaceSchema(BaseModelSchema):
     """
     This schema creates a space.
     """
-    uuid: str
+    uuid: UUID
     user_id: int
-    parent_uuid: str
-    children: List[str] = Field(default_factory=lambda: [])
+    version: int = 0
+    parent_uuid: UUID
+    children: List[UUID] = Field(default_factory=lambda: [])
     properties: SpaceProperties
+    active: bool = False
     deleted: bool = False
     deleted_at: Optional[datetime] = None
     deleted_by_parent: bool = False
@@ -314,6 +350,10 @@ class CreateSpaceSchema(BaseModelSchema):
             raise ValueError("deleted_at can't be present when creating space.")
         elif self.deleted_by_parent is True:
             raise ValueError("deleted_by_parent can't be true when creating space.")
+        elif self.active is True:
+            raise ValueError("active can't be true when creating space.")
+        elif self.version != 0:
+            raise ValueError("Version must be 0 when creating space.")
 
         return self
 
@@ -322,11 +362,13 @@ class UpdateSpaceSchema(BaseModelSchema):
     """
     This schema updates a space.
     """
-    uuid: str
+    uuid: UUID
     user_id: int
-    parent_uuid: Optional[str] = None
-    children: Optional[List[str]] = None
+    version: int
+    parent_uuid: Optional[UUID] = None
+    children: Optional[List[UUID]] = None
     properties: Optional[SpaceProperties] = None
+    active: Optional[bool] = None
     deleted: Optional[bool] = None
     deleted_at: Optional[datetime] = None
     deleted_by_parent: Optional[bool] = None
@@ -355,11 +397,13 @@ class GetSpaceSchema(BaseModelSchema):
     """
     This schema gets a space.
     """
-    uuid: str
+    uuid: UUID
     user_id: int
-    parent_uuid: str
-    children: List[str]
+    version: int
+    parent_uuid: UUID
+    children: List[UUID]
     properties: SpaceProperties
+    active: bool
     deleted: bool
     deleted_at: Optional[datetime]
     deleted_by_parent: bool
@@ -369,11 +413,12 @@ class CreateSiteSchema(BaseModelSchema):
     """
     This schema creates a site.
     """
-    uuid: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    uuid: UUID = Field(default_factory=lambda: uuid4())
     user_id: int
-    children: List[str] = Field(default_factory=lambda: [])
-    private_url: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    public_url: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    version: int = 0
+    children: List[UUID] = Field(default_factory=lambda: [])
+    private_url: UUID = Field(default_factory=lambda: uuid4())
+    public_url: UUID = Field(default_factory=lambda: uuid4())
     properties: SiteProperties
 
     @model_validator(mode='after')
@@ -383,6 +428,8 @@ class CreateSiteSchema(BaseModelSchema):
         """
         if len(self.children) > 0:
             raise ValueError("Length of children can't be greater than 0 when creating an object.")
+        elif self.version != 0:
+            raise ValueError("Version must be 0 when creating site.")
 
         return self
 
@@ -391,9 +438,10 @@ class UpdateSiteSchema(BaseModelSchema):
     """
     This schema updates a site.
     """
-    uuid: str
+    uuid: UUID
     user_id: int
-    children: Optional[List[str]] = None
+    version: Optional[int] = None
+    children: Optional[List[UUID]] = None
     public_url: Optional[str] = None
     properties: Optional[SiteProperties] = None
 
@@ -411,9 +459,10 @@ class GetSiteSchema(BaseModelSchema):
     """
     This schema gets a site.
     """
-    uuid: str
+    uuid: UUID
     user_id: int
-    children: List[str]
+    version: int
+    children: List[UUID]
     private_url: str
     public_url: str
     properties: SiteProperties

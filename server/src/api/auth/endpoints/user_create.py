@@ -7,14 +7,13 @@ from api.auth.schemas.user_create_schema import UserCreateSchema
 from data_layer.database import dal
 from data_layer.models.helper_functions.users.user_actions import UserActions
 from data_layer.schemas.users.user_schemas import UserCreate
-from api.errors.error_handling import handle_server_errors
+from errors.api_error_handling import handle_server_errors
 from auth.emails.confirmation import ConfirmationEmail
 from auth.emails.utils import is_email_rate_limited, is_in_production
 
 from data_layer.schemas.components.models.model_schema_mapping import CreateSiteSchema
 from data_layer.schemas.components.properties.rich_text import RichTextTypeEnum
-from data_layer.schemas.components.properties.site_properties import SiteProperties
-from data_layer.models.model_definition.site import Site
+from data_layer.schemas.components.properties.site import SiteProperties
 from data_layer.models.helper_functions.components.core_models.base_dal import BaseComponentsDAL
 from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
 from data_layer.record_map.record_map import RecordMap

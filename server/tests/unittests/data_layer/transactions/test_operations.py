@@ -9,7 +9,7 @@ from data_layer.transactions.operations import (
 from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
 from data_layer.schemas.components.models.models import CreateSiteSchema, UpdateSiteSchema
 from data_layer.schemas.components.properties.rich_text import RichTextObject, Text, Annotations, RichTextTypeEnum
-from data_layer.schemas.components.properties.site_properties import TitleProperty, BioProperty, SiteProperties
+from data_layer.schemas.components.properties.site import TitleProperty, BioProperty, SiteProperties
 
 
 class TestOperationVariants(unittest.TestCase):

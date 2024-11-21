@@ -46,12 +46,14 @@ class DeleteRecursiveTransaction:
             if self.checks_pre_deletion(record_map=child.record_map) is True:
                 continue
 
+            child_record_version_pre_change = child.record_map.schema.version
             child.record_map.schema.deleted = True
             child.record_map.schema.deleted_at = self.operation.deletion_time
             child.record_map.schema.deleted_by_parent = True
 
             recursive_dal.model = child.record_map.model
-            if recursive_dal.update_from_record_map(record_map=child.record_map, return_get=False):
+            if recursive_dal.update_from_record_map(record_map=child.record_map, return_get=False,
+                                                    version_pre_change=child_record_version_pre_change):
                 self.recursively_soft_delete(record_map_tree=child, recursive_dal=recursive_dal)
 
     def apply_delete_recursive_operation(self) -> bool:
@@ -68,11 +70,13 @@ class DeleteRecursiveTransaction:
         rmt = recursive_operations.recursively_build_tree(uuid=self.operation.uuid)
 
         self.checks_pre_deletion(record_map=rmt.record_map)
+        root_record_version_pre_change = rmt.record_map.schema.version
         rmt.record_map.schema.deleted = True
         rmt.record_map.schema.deleted_at = self.operation.deletion_time
 
         recursive_operations.model = rmt.record_map.model
-        recursive_operations.update_from_record_map(record_map=rmt.record_map, return_get=False)
+        recursive_operations.update_from_record_map(record_map=rmt.record_map, return_get=False,
+                                                    version_pre_change=root_record_version_pre_change)
 
         self.recursively_soft_delete(record_map_tree=rmt, recursive_dal=recursive_operations)
 

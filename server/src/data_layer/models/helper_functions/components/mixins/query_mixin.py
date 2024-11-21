@@ -2,6 +2,7 @@
 from typing import TypeVar, List, Any, Optional, Tuple
 from data_layer.database import dal
 from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
+from errors.transaction_conflict_error import TransactionConflictError
 
 T = TypeVar('T', bound=dal.BASE)
 
@@ -80,13 +81,17 @@ class QueryMixin:
 
         return query.all()
 
-    def missing_checks(self, user_id: int, uuid: str):
+    def missing_checks(self, user_id: int, uuid: str, version_pre_change: Optional[int] = None):
         """
         This method is called if a component isn't found. It diagnoses the reason for the model instance being missing.
         """
         instance = self.session.query(self.model.value).filter_by(uuid=uuid).one_or_none()
 
         if instance:
+            if version_pre_change:
+                if instance.version != version_pre_change:
+                    raise TransactionConflictError(f"Instance version - {instance.version} doesn't equal record "
+                                                   f"version pre the change - {version_pre_change}.")
             if instance.user_id != user_id:
                 raise ValueError(
                     f"{self.model.value.__name__} instance with uuid {uuid} doesn't belong to user {user_id}.")

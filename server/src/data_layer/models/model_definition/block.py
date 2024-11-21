@@ -12,6 +12,7 @@ class Block(dal.BASE):
 
     id = mapped_column(Integer, primary_key=True)
     uuid = mapped_column(String, unique=True)
+    version = mapped_column(Integer, default=0)
     user_id = mapped_column(Integer, ForeignKey("user.id"))
     properties = mapped_column(JSONB)
     children = mapped_column(ARRAY(String))
@@ -34,9 +35,8 @@ class Block(dal.BASE):
 
     # Constraint to ensure only one parent field is set
     __table_args__ = (
-        Index('ix_block_uuid', 'uuid'),
-        Index('ix_block_user_id', 'user_id'),
-        Index('ix_block_deleted', 'deleted'),
+        Index('ix_block_user_id_uuid', 'user_id', 'uuid'),
+        Index('ix_block_user_id_uuid_deleted', 'user_id', 'uuid', 'deleted'),
         CheckConstraint(
             "(parent_block_uuid IS NOT NULL AND parent_card_uuid IS NULL) OR "
             "(parent_block_uuid IS NULL AND parent_card_uuid IS NOT NULL)",

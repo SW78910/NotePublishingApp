@@ -1,4 +1,5 @@
 from functools import wraps
+from errors.transaction_conflict_error import TransactionConflictError
 
 
 def handle_server_errors(f):
@@ -21,6 +22,8 @@ def handle_server_errors(f):
     def wrapper(*args, **kwargs):
         try:
             return f(*args, **kwargs)
+        except TransactionConflictError as e:
+            return {"Error": "TransactionConflictError", "Message": str(e)}, 409
         except ValueError as e:
             return {"Error": "Bad Request", "Message": str(e)}, 500
         except KeyError as e:

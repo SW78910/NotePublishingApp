@@ -4,7 +4,7 @@ from pydantic import ValidationError
 
 from api.global_schemas.token_headers_schema import TokenHeadersSchema
 from auth.users.jwt_manager import JwTManager
-from api.errors.error_handling import handle_server_errors
+from errors.api_error_handling import handle_server_errors
 
 
 class RefreshTokenPost(MethodView):

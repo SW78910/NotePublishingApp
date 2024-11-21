@@ -1,13 +1,12 @@
 """This file is responsible for apply a batch of transactions."""
 from flask.views import MethodView, request
-import uuid
 from pydantic import ValidationError
 import logging
 
 from data_layer.transactions.operations import parse_post_operation_list
 from data_layer.transactions.transaction_manager import TransactionManager
 from api.global_schemas.token_headers_schema import TokenHeadersSchema
-from api.errors.error_handling import handle_server_errors
+from errors.api_error_handling import handle_server_errors
 from auth.users.jwt_manager import JwTManager
 
 

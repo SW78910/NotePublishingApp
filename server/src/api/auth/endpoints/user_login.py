@@ -6,7 +6,7 @@ from api.auth.schemas.login_schema import LoginSchema
 from data_layer.models.helper_functions.users.user_actions import UserActions
 from data_layer.database import dal
 from auth.users.jwt_manager import JwTManager
-from api.errors.error_handling import handle_server_errors
+from errors.api_error_handling import handle_server_errors
 from data_layer.schemas.users.user_schemas import UserUpdate
 
 

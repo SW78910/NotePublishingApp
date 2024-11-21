@@ -5,10 +5,9 @@ import logging
 
 from data_layer.transactions.operations import parse_get_operation
 from api.global_schemas.token_headers_schema import TokenHeadersSchema
-from api.errors.error_handling import handle_server_errors
+from errors.api_error_handling import handle_server_errors
 from auth.users.jwt_manager import JwTManager
 from data_layer.models.helper_functions.components.core_models.base_dal import BaseComponentsDAL
-from data_layer.models.helper_functions.components.core_models.model_mapping import ModelType
 from data_layer.transactions.operations import GetDeletedSpacesOperation
 
 
