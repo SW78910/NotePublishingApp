@@ -82,12 +82,12 @@ class UserActions(UserTransactionMixin):
 
     def hard_delete(self, user_id: int) -> bool:
         """
-        This method hard deletes a user. We first check they're soft deleted before hard deleting.
+        This method hard deletes a user. We don't check if they're soft deleted as that functionality isn't for MVP.
         """
-        instance = self.session.query(User).filter_by(user_id=user_id).first()
+        instance = self.session.query(User).filter(User.id == user_id).one()
         if instance:
-            if instance.deleted is False:
-                raise ValueError(f"User: {user_id} isn't deleted. Soft delete before hard deleting.")
+            # if instance.deleted is False:
+            #     raise ValueError(f"User: {user_id} isn't deleted. Soft delete before hard deleting.")
             self.session.delete(instance)
             self.commit_or_rollback()
         else:

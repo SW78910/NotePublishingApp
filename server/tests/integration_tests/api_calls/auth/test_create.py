@@ -72,7 +72,7 @@ class TestCreate(TestCase):
             result = connection.execute(sql_query, params)
             outcome = result.fetchone()
 
-            column_names = ["id", "uuid", "user_id", "children", "private_url", "public_url", "properties"]
+            column_names = ["id", "uuid", "user_id", "version", "children", "private_url", "public_url", "properties"]
 
             if outcome is not None:
                 outcome = dict(zip(column_names, outcome))
@@ -140,6 +140,7 @@ class TestCreate(TestCase):
 
         self.assertEqual(new_site["id"], 1)
         self.assertEqual(new_site["user_id"], 4)
+        self.assertEqual(new_site["version"], 0)
         self.assertEqual(new_site["children"], [])
         self.assertEqual(new_site["properties"], site_properties)
 

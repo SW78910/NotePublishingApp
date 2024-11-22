@@ -9,7 +9,7 @@ from errors.api_error_handling import handle_server_errors
 from auth.users.jwt_manager import JwTManager
 
 
-class UserSoftDeletePost(MethodView):
+class UserHardDeletePost(MethodView):
 
     @handle_server_errors
     def post(self):

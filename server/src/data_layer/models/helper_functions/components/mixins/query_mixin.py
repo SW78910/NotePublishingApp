@@ -104,6 +104,6 @@ class QueryMixin:
             else:
                 raise ValueError(
                     f"{self.model.value.__name__} instance with uuid {uuid} is found, not deleted, belongs "
-                    f"to user, but is still failing tests.")
+                    f"to user, but is still failing the get call - cause unknown.")
         else:
             raise ValueError(f"No {self.model.value.__name__} instance found with uuid {uuid}")

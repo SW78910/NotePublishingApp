@@ -15,6 +15,7 @@ def get_auth_views() -> List[Tuple[Type[MethodView], str, str]]:
     from api.auth.endpoints.user_create import UserCreatePost
     from api.auth.endpoints.user_login import UserLogin
     from api.auth.endpoints.user_soft_delete import UserSoftDeletePost
+    from api.auth.endpoints.user_hard_delete import UserHardDeletePost
     from api.auth.endpoints.user_update_name import UserUpdateName
     from api.auth.endpoints.get_individual_user import GetIndividualUser
 
@@ -26,6 +27,7 @@ def get_auth_views() -> List[Tuple[Type[MethodView], str, str]]:
         (UserCreatePost, "/v1/auth/create/post", "UserCreatePost"),
         (UserLogin, "/v1/auth/login/get", "UserLogin"),
         (UserSoftDeletePost, "/v1/auth/delete/soft/post", "UserSoftDeletePost"),
+        (UserHardDeletePost, "/v1/auth/delete/hard/post", "UserHardDeletePost"),
         (UserUpdateName, "/v1/auth/update/name", "UserUpdateName"),
         (GetIndividualUser, "/v1/auth/user/get", "GetIndividualUser")
     ]

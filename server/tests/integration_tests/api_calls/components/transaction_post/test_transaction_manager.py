@@ -2,6 +2,10 @@ import json
 from unittest import TestCase, main
 import requests
 from typing import Any
+from unittest.mock import patch
+import threading
+import time
+import logging
 
 from server.tests.integration_tests.jwt_engine import generate_test_token, generate_test_token_expired
 from server.tests.integration_tests.routing import ApiCallsSql
@@ -9,6 +13,7 @@ from server.tests.integration_tests.urls import URLs
 from server.tests.integration_tests.utils.sql_db_transaction import prime_database
 from sqlalchemy.sql import text
 from server.tests.integration_tests.test_db.test_db_engine import test_dal
+from server.src.data_layer.models.helper_functions.components.core_models.base_dal import BaseComponentsDAL
 
 
 class TestTransactionManager(TestCase):
@@ -54,13 +59,13 @@ class TestTransactionManager(TestCase):
                 },
                 "type": "create"
             },
-            {
-                "table": "block",
-                "uuid": "block_uuid_1",
-                "key": ["properties", "properties", "rich_text", "text", "content"],
-                "value": "test_block_content",
-                "type": "set"
-            }]
+                {
+                    "table": "block",
+                    "uuid": "block_uuid_1",
+                    "key": ["properties", "properties", "rich_text", "text", "content"],
+                    "value": "test_block_content",
+                    "type": "set"
+                }]
         }
 
     @staticmethod
@@ -145,8 +150,8 @@ class TestTransactionManager(TestCase):
 
         response = self.api_call(user_id=1, payload=self.success_payload)
         self.assertEqual(response.json(), {
-          "Message": "'blockk' is not a valid table type.",
-          "Error": "Bad Request"
+            "Message": "'blockk' is not a valid table type.",
+            "Error": "Bad Request"
         })
         self.assertEqual(response.status_code, 500)
 
@@ -162,7 +167,7 @@ class TestTransactionManager(TestCase):
 
         response = self.api_call(user_id=1, payload=self.success_payload)
         self.assertEqual(response.json(), {
-          "Error": "Error parsing transaction"
+            "Error": "Error parsing transaction"
         })
         self.assertEqual(response.status_code, 404)
 
@@ -172,3 +177,59 @@ class TestTransactionManager(TestCase):
                         "deleted_by_parent"]
         db_result = self.check_db(uuid="card_uuid_1", model="card", column_names=column_names)
         self.assertEqual(db_result["children"], ['block_uuid_1', 'block_uuid_2'])
+
+    # def test_version_checks(self):
+    #     del self.success_payload["operations"][0]
+    #
+    #     def concurrent_update():
+    #         time.sleep(0.1)  # Allow transaction to start
+    #         with test_dal.engine.connect() as conn:
+    #             conn.execute(
+    #                 text('UPDATE block SET version = version + 1 WHERE uuid = :uuid'),
+    #                 {'uuid': 'block_uuid_1'}
+    #             )
+    #             conn.commit()
+    #
+    #             # sql_query = text(f'SELECT * FROM block WHERE uuid = :uuid;')
+    #             # params = {"uuid": "block_uuid_1"}
+    #             #
+    #             # result = conn.execute(sql_query, params)
+    #             # outcome = result.fetchone()
+    #             # print(outcome)
+    #
+    #     threading.Thread(target=concurrent_update).start()
+    #
+    #     original_update = BaseComponentsDAL.update_from_record_map
+    #
+    #     # Patch method to introduce a delay for simulating concurrency
+    #     @patch.object(BaseComponentsDAL, 'update_from_record_map')
+    #     def mock_dal(mock_update):
+    #         def delayed_update(self, record_map, version_pre_change, return_get=True, set_to_none=None):
+    #             logging.debug("delayed_update called for uuid: %s", record_map.schema.uuid)
+    #             time.sleep(0.5)  # Delay to allow concurrent update
+    #             return original_update(self, record_map, version_pre_change, return_get=return_get,
+    #                                    set_to_none=set_to_none)
+    #
+    #         mock_update.side_effect = delayed_update
+    #         return self.api_call(user_id=1, payload=self.success_payload)
+    #
+    #     response = mock_dal()
+    #
+    #     # Assertions
+    #     print(response.json())
+    #     db_result = self.check_db(
+    #         uuid="block_uuid_1",
+    #         model="block",
+    #         column_names=["version"]
+    #     )
+    #     self.assertEqual(db_result["version"], 1)
+    #
+    #     self.assertEqual(response.status_code, 409)
+    #     self.assertEqual(response.json(), expected_response)
+    #
+    #     db_result = self.check_db(
+    #         uuid="block_uuid_1",
+    #         model="block",
+    #         column_names=["version"]
+    #     )
+    #     self.assertEqual(db_result["version"], 1)

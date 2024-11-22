@@ -481,7 +481,6 @@ def parse_post_operation_list(incoming_transaction: IncomingTransaction, user_id
     it into each operation too.
     """
     converted_operations = []
-    context = {}
 
     for operation in incoming_transaction.operations:
         if operation["type"] == OperationVariants.Create.value:

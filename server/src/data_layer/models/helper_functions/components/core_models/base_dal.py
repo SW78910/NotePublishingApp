@@ -232,7 +232,7 @@ class BaseComponentsDAL(QueryMixin):
         return True
 
     def hard_delete(self, uuid: str, user_id: int) -> bool:
-        if self.model is ModelType.SITE:
+        if self.model == ModelType.SITE:
             raise ValueError("Can't delete site - site is tied to the user.")
 
         instance = self.session.query(self.model.value).filter_by(uuid=uuid, user_id=user_id).first()
