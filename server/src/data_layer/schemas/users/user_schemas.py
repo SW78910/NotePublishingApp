@@ -6,7 +6,6 @@ import bcrypt
 import uuid
 from auth.users.password_hashing import hash_password
 from uuid import uuid4
-from uuid import UUID
 
 
 class UserBase(BaseModel):
@@ -22,7 +21,7 @@ class UserCreate(UserBase):
     """
     User create schema for creating users.
     """
-    uuid: UUID = Field(default_factory=lambda: uuid4())
+    uuid: str = Field(default_factory=lambda: str(uuid4()))
     name: str
     email: EmailStr
     password: str
@@ -47,7 +46,7 @@ class UserRead(UserBase):
     """
     id: int
     name: str
-    uuid: UUID
+    uuid: str
     email: EmailStr
     confirmed: bool
     deleted: bool
@@ -89,7 +88,7 @@ class UserUpdate(UserBase):
     """
     id: int
     name: Optional[str] = None
-    uuid: Optional[UUID] = None
+    uuid: Optional[str] = None
     password: Optional[str] = None
     confirmed: Optional[bool] = None
     deleted: Optional[bool] = None

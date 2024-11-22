@@ -16,7 +16,9 @@ The `./server` directory holds the backend for the application. A brief summary 
 - Passwords are capped at 72 chars.
 - Timezones are standardized to be UTC and timezone aware. This is in both all pydantic models and the db. If they 
   aren't both of these things, an error is thrown.
-- UUID's in the db are just a string type, not a UUID type. Within every pydantic model though uuid's are a UUID type. 
+- UUID's in the db are just a string type, not a UUID type. We don't actually standardize UUIDs in the backend. We 
+  create nearly all of them in the frontend, and pass them into the backend. But cause this is MVP, and it makes testing
+  harder, we don't add validation in the backend. We could change this at a later date.
 - Pydantic model validators account for most errors if the user was sensible. If they've done something really dumb,
   and it would be caught by the db or another area, we let it be caught there.
 - Components don't have sub-URLs. These will be generated from the title of the component. 

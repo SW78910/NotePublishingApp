@@ -26,7 +26,7 @@ class TestListRemoveOperation(TestCase):
         return generate_test_token_expired(user_id=user_id)
 
     @classmethod
-    def api_call(cls, user_id: int, payload: list[dict[Any, Any]], expired_jwt: bool = False) -> requests.Response:
+    def api_call(cls, user_id: int, payload: dict[Any, Any], expired_jwt: bool = False) -> requests.Response:
         headers = {}
         if expired_jwt is False:
             headers = {
@@ -76,73 +76,43 @@ class TestListRemoveOperation(TestCase):
                 self.assertEqual(True, False, "entry found in db")
 
     def test_list_remove_success(self):
-        expected = [
-          {
-            "test_operation_id": {
-              "children": [
-                "block_uuid_1"
-              ],
-              "deleted": False,
-              "deleted_at": None,
-              "deleted_by_parent": False,
-              "height": 300,
-              "parent_uuid": "page_uuid_1",
-              "properties": {
-                "title": {
-                  "rich_text": {
-                    "annotations": {
-                      "bold": False,
-                      "italics": False,
-                      "text_size": 18,
-                      "underline": False
-                    },
-                    "rich_text_type": "text",
-                    "text": {
-                      "content": "User 1s Card 1",
-                      "link": None
-                    }
-                  }
-                }
-              },
-              "user_id": 1,
-              "uuid": "card_uuid_1",
-              "width": 400,
-              "x_position": 0,
-              "y_position": 0
-            }
-          }
-        ]
+        expected = {"txId": "list_remove_transaction_id", "success": True}
 
-        payload = [{
-            "operation_id": "test_operation_id",
-            "table": "card",
-            "uuid": "card_uuid_1",
-            "key": ["children"],
-            "value": "block_uuid_2",
-            "type": "list_remove"
-        }]
+        payload = {
+            "txId": "list_remove_transaction_id",
+            "operations": [{
+                "table": "card",
+                "uuid": "card_uuid_1",
+                "key": ["children"],
+                "value": "block_uuid_2",
+                "type": "list_remove"
+            }]
+        }
 
         response = self.api_call(user_id=1, payload=payload)
         self.assertEqual(response.json(), expected)
         self.assertEqual(response.status_code, 201)
 
-        column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties",
+        column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties",
                         "width", "height", "x_position", "y_position", "deleted", "deleted_at",
                         "deleted_by_parent"]
         outcome = self.check_db(uuid="card_uuid_1", model="card", column_names=column_names)
         self.assertEqual(outcome["children"], [
                 "block_uuid_1"
               ])
+        self.assertEqual(outcome["version"], 1)
 
     def test_key_cant_be_deleted_or_deleted_at(self):
-        payload = [{
-            "operation_id": "test_operation_id",
-            "table": "card",
-            "uuid": "card_uuid_1",
-            "key": ["deleted"],
-            "value": "block_uuid_2",
-            "type": "list_remove"
-        }]
+        payload = {
+            "txId": "list_remove_transaction_id",
+            "operations": [{
+                "table": "card",
+                "uuid": "card_uuid_1",
+                "key": ["deleted"],
+                "value": "block_uuid_2",
+                "type": "list_remove"
+            }]
+        }
 
         response = self.api_call(user_id=1, payload=payload)
         self.assertEqual(response.json(), {
@@ -150,14 +120,16 @@ class TestListRemoveOperation(TestCase):
         })
         self.assertEqual(response.status_code, 404)
 
-        payload = [{
-            "operation_id": "test_operation_id",
-            "table": "card",
-            "uuid": "card_uuid_1",
-            "key": ["deleted_at"],
-            "value": "block_uuid_2",
-            "type": "list_remove"
-        }]
+        payload = {
+            "txId": "list_remove_transaction_id",
+            "operations": [{
+                "table": "card",
+                "uuid": "card_uuid_1",
+                "key": ["deleted_at"],
+                "value": "block_uuid_2",
+                "type": "list_remove"
+            }]
+        }
 
         response = self.api_call(user_id=1, payload=payload)
         self.assertEqual(response.json(), {
@@ -165,15 +137,16 @@ class TestListRemoveOperation(TestCase):
         })
         self.assertEqual(response.status_code, 404)
 
-        payload = [{
-            "operation_id": "test_operation_id",
-            "table": "card",
-            "uuid": "card_uuid_1",
-            "key": ["deleted_by_parent"],
-            "value": "block_uuid_2",
-            "type": "list_remove"
-        }]
-
+        payload = {
+            "txId": "list_remove_transaction_id",
+            "operations": [{
+                "table": "card",
+                "uuid": "card_uuid_1",
+                "key": ["deleted_by_parent"],
+                "value": "block_uuid_2",
+                "type": "list_remove"
+            }]
+        }
         response = self.api_call(user_id=1, payload=payload)
         self.assertEqual(response.json(), {
             "Error": "Error parsing operation"
@@ -181,15 +154,16 @@ class TestListRemoveOperation(TestCase):
         self.assertEqual(response.status_code, 404)
 
     def test_jwt_expired(self):
-        payload = [{
-            "operation_id": "test_operation_id",
-            "table": "card",
-            "uuid": "card_uuid_1",
-            "key": ["children"],
-            "value": "block_uuid_2",
-            "type": "list_remove"
-        }]
-
+        payload = {
+            "txId": "list_remove_transaction_id",
+            "operations": [{
+                "table": "card",
+                "uuid": "card_uuid_1",
+                "key": ["children"],
+                "value": "block_uuid_2",
+                "type": "list_remove"
+            }]
+        }
         response = self.api_call(user_id=1, payload=payload, expired_jwt=True)
         self.assertEqual(response.json(), {
             "Error": "JWT Invalid"
@@ -197,15 +171,17 @@ class TestListRemoveOperation(TestCase):
         self.assertEqual(response.status_code, 401)
 
     def test_cant_preset_user_id(self):
-        payload = [{
-            "operation_id": "test_operation_id",
-            "user_id": 1,
-            "table": "card",
-            "uuid": "card_uuid_1",
-            "key": ["children"],
-            "value": "block_uuid_2",
-            "type": "list_remove"
-        }]
+        payload = {
+            "txId": "list_remove_transaction_id",
+            "operations": [{
+                "user_id": 1,
+                "table": "card",
+                "uuid": "card_uuid_1",
+                "key": ["children"],
+                "value": "block_uuid_2",
+                "type": "list_remove"
+            }]
+        }
 
         response = self.api_call(user_id=1, payload=payload)
         self.assertEqual(response.json(), {
@@ -214,49 +190,49 @@ class TestListRemoveOperation(TestCase):
         self.assertEqual(response.status_code, 404)
 
     def test_key_doesnt_point_to_list(self):
-        payload = [{
-            "operation_id": "test_operation_id",
-            "table": "card",
-            "uuid": "card_uuid_1",
-            "key": ["height"],
-            "value": "block_4_uuid",
-            "type": "list_remove"
-        }]
+        payload = {
+            "txId": "list_remove_transaction_id",
+            "operations": [{
+                "table": "card",
+                "uuid": "card_uuid_1",
+                "key": ["height"],
+                "value": "block_uuid_2",
+                "type": "list_remove"
+            }]
+        }
 
         response = self.api_call(user_id=1, payload=payload)
-        self.assertEqual(response.json(), {
-          "Message": "Field height is not a list",
-          "error": "Bad Request"
-        })
+        self.assertEqual(response.json(), {'Error': 'Bad Request', 'Message': 'Field height is not a list'})
         self.assertEqual(response.status_code, 500)
 
     def test_wrong_table(self):
-        payload = [{
-            "operation_id": "test_operation_id",
-            "table": "cardss",
-            "uuid": "card_uuid_1",
-            "key": ["children"],
-            "value": "block_4_uuid",
-            "type": "list_remove"
-        }]
+        payload = {
+            "txId": "list_remove_transaction_id",
+            "operations": [{
+                "table": "cardds",
+                "uuid": "card_uuid_1",
+                "key": ["children"],
+                "value": "block_uuid_2",
+                "type": "list_remove"
+            }]
+        }
 
         response = self.api_call(user_id=1, payload=payload)
 
-        self.assertEqual(response.json(), {
-          "Message": "'cardss' is not a valid table type.",
-          "error": "Bad Request"
-        })
+        self.assertEqual(response.json(), {'Error': 'Bad Request', 'Message': "'cardds' is not a valid table type."})
         self.assertEqual(response.status_code, 500)
 
     def test_wrong_uuid(self):
-        payload = [{
-            "operation_id": "test_operation_id",
-            "table": "card",
-            "uuid": "card_uuidd_1",
-            "key": ["children"],
-            "value": "block_4_uuid",
-            "type": "list_remove"
-        }]
+        payload = {
+            "txId": "list_remove_transaction_id",
+            "operations": [{
+                "table": "card",
+                "uuid": "card_uuidd_1",
+                "key": ["children"],
+                "value": "block_uuid_2",
+                "type": "list_remove"
+            }]
+        }
 
         response = self.api_call(user_id=1, payload=payload)
 
@@ -267,14 +243,16 @@ class TestListRemoveOperation(TestCase):
         self.assertEqual(response.status_code, 500)
 
     def test_wrong_user(self):
-        payload = [{
-            "operation_id": "test_operation_id",
-            "table": "card",
-            "uuid": "card_uuid_1",
-            "key": ["children"],
-            "value": "block_4_uuid",
-            "type": "list_remove"
-        }]
+        payload = {
+            "txId": "list_remove_transaction_id",
+            "operations": [{
+                "table": "card",
+                "uuid": "card_uuid_1",
+                "key": ["children"],
+                "value": "block_uuid_2",
+                "type": "list_remove"
+            }]
+        }
 
         response = self.api_call(user_id=2, payload=payload)
 
@@ -285,32 +263,36 @@ class TestListRemoveOperation(TestCase):
         self.assertEqual(response.status_code, 500)
 
     def test_wrong_value_type(self):
-        payload = [{
-            "operation_id": "test_operation_id",
-            "table": "card",
-            "uuid": "card_uuid_1",
-            "key": ["children"],
-            "value": "block_uuid_5",
-            "type": "list_remove"
-        }]
+        payload = {
+            "txId": "list_remove_transaction_id",
+            "operations": [{
+                "table": "card",
+                "uuid": "card_uuid_1",
+                "key": ["children"],
+                "value": "block_uuid_5",
+                "type": "list_remove"
+            }]
+        }
 
         response = self.api_call(user_id=1, payload=payload)
 
         self.assertEqual(response.json(), {
           "Message": "Value block_uuid_5 not found in the list",
-          "error": "Bad Request"
+          "Error": "Bad Request"
         })
         self.assertEqual(response.status_code, 500)
 
     def test_wrong_type(self):
-        payload = [{
-            "operation_id": "test_operation_id",
-            "table": "card",
-            "uuid": "card_uuid_1",
-            "key": ["children"],
-            "value": "block_uuid_4",
-            "type": "list_removett"
-        }]
+        payload = {
+            "txId": "list_remove_transaction_id",
+            "operations": [{
+                "table": "card",
+                "uuid": "card_uuid_1",
+                "key": ["children"],
+                "value": "block_uuid_2",
+                "type": "list_removeeee"
+            }]
+        }
 
         response = self.api_call(user_id=1, payload=payload)
         self.assertEqual(response.json(), {
@@ -318,16 +300,55 @@ class TestListRemoveOperation(TestCase):
         })
         self.assertEqual(response.status_code, 404)
 
-    def test_extra_field(self):
-        payload = [{
-            "operation_id": "test_operation_id",
-            "table": "card",
-            "uuid": "card_uuid_1",
-            "key": ["children"],
-            "value": "block_uuid_4",
-            "type": "list_remove",
-            "extra": "extra"
-        }]
+    def test_extra_field_operation(self):
+        payload = {
+            "txId": "list_remove_transaction_id",
+            "operations": [{
+                "table": "card",
+                "uuid": "card_uuid_1",
+                "key": ["children"],
+                "value": "block_uuid_2",
+                "type": "list_remove",
+                "extra": "extra"
+            }]
+        }
+
+        response = self.api_call(user_id=1, payload=payload)
+        self.assertEqual(response.json(), {
+            "Error": "Error parsing operation"
+        })
+        self.assertEqual(response.status_code, 404)
+
+    def test_wrong_transaction(self):
+        payload = {
+            "txId": "list_remove_transaction_id",
+            "extra": "extra",
+            "operations": [{
+                "table": "card",
+                "uuid": "card_uuid_1",
+                "key": ["children"],
+                "value": "block_uuid_2",
+                "type": "list_remove"
+            }]
+        }
+
+        response = self.api_call(user_id=1, payload=payload)
+        self.assertEqual(response.json(), {
+            "Error": "Error parsing transaction"
+        })
+        self.assertEqual(response.status_code, 404)
+
+    def test_cant_update_version(self):
+        payload = {
+            "txId": "list_remove_transaction_id",
+            "operations": [{
+                "table": "card",
+                "uuid": "card_uuid_1",
+                "key": ["version"],
+                "value": "block_uuid_2",
+                "type": "list_remove"
+            }]
+        }
 
         response = self.api_call(user_id=1, payload=payload)
         self.assertEqual(response.json(), {

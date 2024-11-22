@@ -37,11 +37,12 @@ class ListRemoveTransaction:
         the list we're trying to update on the model instance, and remove the desired item from the list.
         """
         db = BaseComponentsDAL(model=self.operation.table, session=self.session)
-        desired_fields = ["user_id", "uuid", self.operation.key[0]]
+        desired_fields = ["user_id", "uuid", "version", self.operation.key[0]]
         conditions = [("user_id", self.operation.user_id), ("uuid", self.operation.uuid)]
         original = db.get_desired_fields_by_user_id_and_uuid(conditions=conditions, desired_fields=desired_fields)
         original_version_pre_change = original.schema.version
         original_data = original.schema.model_dump(exclude={'uuid', 'user_id'}, exclude_none=True)
+        original.schema.version = original_version_pre_change + 1
 
         # Keep a reference to the root of the original data
         current_data = original_data

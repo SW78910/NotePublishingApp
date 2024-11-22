@@ -37,7 +37,7 @@ class SetTransaction:
         this transaction is to set values on a type other than list, and will throw an error if we try and set an item
         on a list.
         """
-        desired_fields = ["user_id", "uuid", self.operation.key[0]]
+        desired_fields = ["user_id", "uuid", "version", self.operation.key[0]]
         db = BaseComponentsDAL(model=self.operation.table, session=self.session)
         conditions = [("user_id", self.operation.user_id), ("uuid", self.operation.uuid)]
         original = db.get_desired_fields_by_user_id_and_uuid(conditions=conditions, desired_fields=desired_fields)
@@ -45,6 +45,7 @@ class SetTransaction:
 
         # If key is present, update the existing record.
         original_data = original.schema.model_dump(exclude={'uuid', 'user_id'}, exclude_none=True)
+        original.schema.version = original_version_pre_change + 1
 
         # Keep a reference to the root of the original data and traverse through it
         current_data = original_data

@@ -7,7 +7,7 @@ from data_layer.models.helper_functions.components.core_models.model_mapping imp
 from data_layer.schemas.components.models.models import CreateBlockSchema, CreateCardSchema, CreatePageSchema, \
     CreateSpaceSchema, CreateSiteSchema
 from datetime import datetime, timezone, timedelta
-from uuid import UUID
+import logging
 
 
 class OperationVariants(Enum):
@@ -65,7 +65,7 @@ class BaseUpdateOperation(BaseModel):
     have lists, we may need to adjust the way these transactions work.
     """
     table: str
-    uuid: UUID  # Uuid created in the frontend - for all operations
+    uuid: str  # Uuid created in the frontend - for all operations
     user_id: int
     key: conlist(str, min_length=1)
     value: Any
@@ -79,7 +79,9 @@ class BaseUpdateOperation(BaseModel):
         Validator for our update operations on the 'key' field.
         """
         if v[0] in ["deleted", "deleted_at", "deleted_by_parent"]:
-            raise ValueError("The first element of 'key' cannot be 'deleted' or 'deleted_at'")
+            raise ValueError("You cannot modify deleted fields through update operations.")
+        if v[0] == "version":
+            raise ValueError("You cannot modify the version through update operations.")
         return v
 
     @model_validator(mode='before')
@@ -98,7 +100,6 @@ class BaseUpdateOperation(BaseModel):
             data["user_id"] = user_id
         else:
             raise ValueError("User ID should be set in the update operation validation, not before.")
-
         return data
 
 
@@ -137,7 +138,7 @@ class ChildCreateOperation(BaseOperationGeneric):
     Model representing creating a child.
     """
     table: str
-    uuid: UUID
+    uuid: str
     child: Any
 
     @model_validator(mode="after")
@@ -163,14 +164,16 @@ class ChildCreateOperation(BaseOperationGeneric):
         try:
             if isinstance(self.child, dict):
                 validated_child = schema_class.model_validate(self.child)
-            elif isinstance(self.child, schema_class):
-                validated_child = self.child
             else:
                 raise ValueError(f"Child must be a dict or an instance of {schema_class.__name__}")
 
             self.child = validated_child
         except ValueError as e:
             raise ValueError(f"Invalid child data for {self.table}: {str(e)}")
+
+        if self.uuid != self.child.uuid:
+            raise ValueError(f"uuid at root of ChildCreateOp - {self.uuid} != uuid within child of ChildCreateOp "
+                             f"- {self.child.uuid}")
 
         return self
 
@@ -193,14 +196,13 @@ class CreateOperation(BaseOperationGeneric):
         return v
 
     @model_validator(mode='before')
-    def set_nested_operation_ids_and_user_ids(cls, data: Dict[str, Any], info: ValidationInfo):
+    def set_nested_user_ids(cls, data: Dict[str, Any], info: ValidationInfo):
         """
         Validator for setting the user id. The user id is passed into our parse post operation method, which passes
         it in as context when defining the pydantic model.
 
         We also set the operation ID of the parent based on the operation ID of the whole operation.
         """
-        # Set User IDs
         context = info.context
         user_id = context.get("user_id")
 
@@ -212,12 +214,6 @@ class CreateOperation(BaseOperationGeneric):
         else:
             raise ValueError("Child user id should be set in operation validation, not before.")
 
-        # Set Operation IDs
-        operation_id = data.get('operation_id')
-        parent_op = data.get('parent')
-
-        if parent_op:
-            parent_op["operation_id"] = operation_id
         return data
 
     @model_validator(mode='after')
@@ -257,7 +253,7 @@ class GetIndividualOperation(BaseOperationGeneric):
     Operation for getting an individual component.
     """
     table: str
-    uuid: UUID
+    uuid: str
     user_id: int
     conditions: Optional[List[Tuple[str, Any]]] = None
     type: Literal[OperationVariants.GetIndividual]
@@ -268,7 +264,7 @@ class GetRecursiveOperation(BaseOperationGeneric):
     Operation for getting recursively.
     """
     start_point: str
-    uuid: UUID
+    uuid: str
     user_id: int
     break_point: Optional[ModelType] = None
     type: Literal[OperationVariants.GetRecursive]
@@ -318,7 +314,7 @@ class GetDeletedInSpaceOperation(BaseOperationGeneric):
     Operation for getting the trash for a user within a given space.
     """
     user_id: int
-    space_uuid: UUID
+    space_uuid: str
     type: Literal[OperationVariants.GetDeletedInSpace]
 
 
@@ -335,7 +331,7 @@ class UndeleteRecursiveOperation(BaseOperationGeneric):
     Operation for recursively undeleting items that were previously soft deleted.
     """
     start_table: str
-    uuid: UUID
+    uuid: str
     user_id: int
     type: Literal[OperationVariants.UndeleteRecursive]
 
@@ -364,7 +360,7 @@ class DeleteRecursiveOperation(BaseOperationGeneric):
     Operation for (soft) deleting recursively.
     """
     start_table: str
-    uuid: UUID
+    uuid: str
     user_id: int
     deletion_time: datetime
     type: Literal[OperationVariants.DeleteRecursive]
@@ -407,9 +403,9 @@ class HardDeleteOperation(BaseOperationGeneric):
     Operation for hard deleting.
     """
     table: str
-    uuid: UUID
+    uuid: str
     user_id: int
-    type: [OperationVariants.HardDelete]
+    type: Literal[OperationVariants.HardDelete]
 
     @model_validator(mode='before')
     def set_user_id(cls, data: Dict[str, Any], info: ValidationInfo):
@@ -459,17 +455,6 @@ class IncomingTransaction(BaseModel):
     operations: conlist(dict[str, Any], min_length=1)
 
 
-class Transaction(BaseModel):
-    """
-    Transaction with operations as pydantic models.
-    """
-    class Config:
-        extra = "forbid"
-
-    txId: str
-    operations: conlist(ComponentPostOperations, min_length=1)
-
-
 def parse_get_operation(data: dict) -> Operations:
     """
     Method that takes in a dict and returns the correct get operation type. Also sets the type field to be
@@ -490,12 +475,14 @@ def parse_get_operation(data: dict) -> Operations:
         raise ValueError(f"Unknown get operation type: {operation_type}")
 
 
-def parse_post_operation_list(incoming_transaction: IncomingTransaction, user_id: int) -> Transaction:
+def parse_post_operation_list(incoming_transaction: IncomingTransaction, user_id: int) -> dict[str, [str, List[ComponentPostOperations]]]:
     """
     Takes in a list of dicts and converts them to be a list of the correct operation types. Sets user id and passes
     it into each operation too.
     """
     converted_operations = []
+    context = {}
+
     for operation in incoming_transaction.operations:
         if operation["type"] == OperationVariants.Create.value:
             operation["parent"]["type"] = OperationVariants.instantiate_enum(operation_type=operation["parent"]["type"])
@@ -529,6 +516,9 @@ def parse_post_operation_list(incoming_transaction: IncomingTransaction, user_id
         else:
             raise ValueError(f"Unknown post operation type: {operation_type}")
 
-    new_transaction = Transaction(txId=incoming_transaction.txId, operations=converted_operations)
-    return new_transaction
+    new_transaction_dict = {
+        "txId": incoming_transaction.txId,
+        "operations": converted_operations
+    }
+    return new_transaction_dict
 

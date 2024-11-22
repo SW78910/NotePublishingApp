@@ -3,7 +3,7 @@ from flask.views import MethodView, request
 from pydantic import ValidationError
 import logging
 
-from data_layer.transactions.operations import parse_post_operation_list
+from data_layer.transactions.operations import parse_post_operation_list, IncomingTransaction
 from data_layer.transactions.transaction_manager import TransactionManager
 from api.global_schemas.token_headers_schema import TokenHeadersSchema
 from errors.api_error_handling import handle_server_errors
@@ -29,12 +29,18 @@ class TransactionPost(MethodView):
         incoming_transaction = request.json
 
         try:
-            transaction = parse_post_operation_list(incoming_transaction=incoming_transaction, user_id=user_id)
+            incoming_transaction = IncomingTransaction.model_validate(incoming_transaction)
+        except Exception as e:
+            logging.error("Error parsing transaction: %s", str(e))
+            return {"Error": "Error parsing transaction"}, 404
+
+        try:
+            transaction_dict = parse_post_operation_list(incoming_transaction=incoming_transaction, user_id=user_id)
         except Exception as e:
             logging.error("Error parsing operation: %s", str(e))
             return {"Error": "Error parsing operation"}, 404
 
-        transaction_manager = TransactionManager(transaction=transaction)
+        transaction_manager = TransactionManager(transaction_dict=transaction_dict)
         transaction_id = transaction_manager.execute()
 
         # Rely on error raising to skip if not txId logic

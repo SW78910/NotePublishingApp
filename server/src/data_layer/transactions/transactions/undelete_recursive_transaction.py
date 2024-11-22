@@ -47,6 +47,7 @@ class UndeleteRecursiveTransaction:
                 continue
 
             child_version_pre_change = child.record_map.schema.version
+            child.record_map.schema.version = child_version_pre_change + 1
             child.record_map.schema.deleted = False
             child.record_map.schema.deleted_by_parent = False
 
@@ -71,6 +72,7 @@ class UndeleteRecursiveTransaction:
             raise ValueError("Root node to undelete must have deleted by parent as False.")
 
         root_version_pre_change = rmt.record_map.schema.version
+        rmt.record_map.schema.version = root_version_pre_change + 1
         rmt.record_map.schema.deleted = False
         rmt.record_map.schema.deleted_by_parent = False
 

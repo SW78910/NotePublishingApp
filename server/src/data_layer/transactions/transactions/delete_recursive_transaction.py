@@ -47,6 +47,7 @@ class DeleteRecursiveTransaction:
                 continue
 
             child_record_version_pre_change = child.record_map.schema.version
+            child.record_map.schema.version = child_record_version_pre_change + 1
             child.record_map.schema.deleted = True
             child.record_map.schema.deleted_at = self.operation.deletion_time
             child.record_map.schema.deleted_by_parent = True
@@ -71,6 +72,7 @@ class DeleteRecursiveTransaction:
 
         self.checks_pre_deletion(record_map=rmt.record_map)
         root_record_version_pre_change = rmt.record_map.schema.version
+        rmt.record_map.schema.version = root_record_version_pre_change + 1
         rmt.record_map.schema.deleted = True
         rmt.record_map.schema.deleted_at = self.operation.deletion_time
 

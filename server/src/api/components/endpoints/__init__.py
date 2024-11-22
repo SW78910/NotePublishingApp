@@ -19,7 +19,7 @@ def get_component_views() -> List[Tuple[Type[MethodView], str, str]]:
     return [
         (GetRecursive, "/v1/components/recursive/get", "GetRecursive"),
         (GetIndividual, "/v1/components/individual/get", "GetIndividual"),
-        (GetDeletedInSpace, "/v1/components/deleted/get/in-space", "GetDeleted"),
-        (GetDeletedSpaces, "/v1/components/deleted/get/spaces", "GetDeleted"),
+        (GetDeletedInSpace, "/v1/components/deleted/get/in-space", "GetDeletedInSpace"),
+        (GetDeletedSpaces, "/v1/components/deleted/get/spaces", "GetDeletedSpaces"),
         (TransactionPost, "/v1/components/transactions/post", "TransactionPost")
     ]

@@ -135,7 +135,7 @@ class BaseComponentsDAL(QueryMixin):
         return return_record_maps
 
     def get_trash(self, user_id: int, parent_uuid: Optional[str] = None) \
-            -> Union[List[Tuple[str, str, RecordMap]], List[str, RecordMap]]:
+            -> Union[List[Tuple[str, str, RecordMap]], List[Tuple[str, RecordMap]]]:
         """
         Retrieves deleted items where the parent is not deleted for a given model, for a given user. This is essentially
         the user's trash, and is only available if 'self.model' is site or block.
@@ -228,6 +228,7 @@ class BaseComponentsDAL(QueryMixin):
         if return_get:
             return self.get_one_by_conditions(conditions=[("user_id", record_map.schema.user_id),
                                                           ("uuid", record_map.schema.uuid)])
+
         return True
 
     def hard_delete(self, uuid: str, user_id: int) -> bool:

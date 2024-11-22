@@ -1,8 +1,7 @@
 """This file defines our TransactionManager for managing transactions."""
 from data_layer.transactions.operations import ComponentPostOperations, SetOperation, ListInsertOperation, \
-    ListRemoveOperation, CreateOperation, DeleteRecursiveOperation, UndeleteRecursiveOperation, Transaction, \
+    ListRemoveOperation, CreateOperation, DeleteRecursiveOperation, UndeleteRecursiveOperation, \
     HardDeleteOperation
-from data_layer.record_map.record_map import RecordMap
 from typing import Any, Union, Dict, List, Tuple
 from data_layer.transactions.transactions import *
 from sqlalchemy.orm import Session
@@ -15,12 +14,12 @@ class TransactionManager:
     between them and executes each one.
     """
 
-    def __init__(self, transaction: Transaction):
+    def __init__(self, transaction_dict: dict[str, [str, List[ComponentPostOperations]]]):
         """
         Constructor for the class.
         """
-        self.txId: str = transaction.txId
-        self.operations: List[ComponentPostOperations] = transaction.operations
+        self.txId: str = transaction_dict["txId"]
+        self.operations: List[ComponentPostOperations] = transaction_dict["operations"]
         self.session: Session = dal.session()
 
     @staticmethod

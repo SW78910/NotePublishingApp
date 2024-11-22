@@ -9,7 +9,6 @@ from data_layer.schemas.components.properties.space import SpaceProperties
 from data_layer.schemas.components.properties.site import SiteProperties
 from datetime import datetime, timedelta
 from uuid import uuid4
-from uuid import UUID
 
 
 class BaseModelSchema(BaseModel):
@@ -20,12 +19,11 @@ class BaseModelSchema(BaseModel):
         from_attributes = True
         extra = "forbid"
 
-    @model_validator(mode='after')
-    def validate_datetime_fields(cls, values: dict) -> dict:
+    def validate_datetime_fields(self) -> 'BaseModelSchema':
         """
         Validates that all datetime fields in the model are timezone-aware and in UTC.
         """
-        for field_name, value in values.items():
+        for field_name, value in self.__dict__.items():
             if isinstance(value, datetime):
                 # Check if datetime is timezone-aware
                 if value.tzinfo is None or value.tzinfo.utcoffset(value) is None:
@@ -33,20 +31,20 @@ class BaseModelSchema(BaseModel):
                 # Check if datetime is in UTC
                 if value.utcoffset() != timedelta(0):
                     raise ValueError(f"Field '{field_name}' must be in UTC")
-        return values
+        return self
 
 
 class CreateBlockSchema(BaseModelSchema):
     """
     Schema used for creating a block.
     """
-    uuid: UUID
+    uuid: str
     user_id: int
     version: int = 0
     properties: BlockProperties
-    parent_block_uuid: Optional[UUID] = None
-    parent_card_uuid: Optional[UUID] = None
-    children: List[UUID] = Field(default_factory=lambda: [])
+    parent_block_uuid: Optional[str] = None
+    parent_card_uuid: Optional[str] = None
+    children: List[str] = Field(default_factory=lambda: [])
     deleted: bool = False
     deleted_at: Optional[datetime] = None
     deleted_by_parent: bool = False
@@ -81,13 +79,13 @@ class UpdateBlockSchema(BaseModelSchema):
     """
     Schema used for updating a block.
     """
-    uuid: UUID
+    uuid: str
     user_id: int
     version: Optional[int] = None
     properties: Optional[BlockProperties] = None
-    parent_block_uuid: Optional[UUID] = None
-    parent_card_uuid: Optional[UUID] = None
-    children: Optional[List[UUID]] = None
+    parent_block_uuid: Optional[str] = None
+    parent_card_uuid: Optional[str] = None
+    children: Optional[List[str]] = None
     deleted: Optional[bool] = None
     deleted_at: Optional[datetime] = None
     deleted_by_parent: Optional[bool] = None
@@ -122,13 +120,13 @@ class GetBlockSchema(BaseModelSchema):
     """
     Schema for getting a block.
     """
-    uuid: UUID
+    uuid: str
     user_id: int
     version: int
     properties: BlockProperties
-    parent_block_uuid: Optional[UUID]
-    parent_card_uuid: Optional[UUID]
-    children: List[UUID]
+    parent_block_uuid: Optional[str]
+    parent_card_uuid: Optional[str]
+    children: List[str]
     deleted: bool
     deleted_at: Optional[datetime]
     deleted_by_parent: bool
@@ -150,11 +148,11 @@ class CreateCardSchema(BaseModelSchema):
     """
     Schema for creating a card.
     """
-    uuid: UUID
+    uuid: str
     user_id: int
     version: int = 0
-    parent_uuid: UUID
-    children: List[UUID] = Field(default_factory=lambda: [])
+    parent_uuid: str
+    children: List[str] = Field(default_factory=lambda: [])
     properties: CardProperties
     width: int
     height: int
@@ -187,11 +185,11 @@ class UpdateCardSchema(BaseModelSchema):
     """
     This schema updates a card.
     """
-    uuid: UUID
+    uuid: str
     user_id: int
     version: Optional[int] = None
-    parent_uuid: Optional[UUID] = None
-    children: Optional[List[UUID]] = None
+    parent_uuid: Optional[str] = None
+    children: Optional[List[str]] = None
     properties: Optional[CardProperties] = None
     width: Optional[int] = None
     height: Optional[int] = None
@@ -225,11 +223,11 @@ class GetCardSchema(BaseModelSchema):
     """
     This schema gets a card.
     """
-    uuid: UUID
+    uuid: str
     user_id: int
     version: int
-    parent_uuid: UUID
-    children: List[UUID]
+    parent_uuid: str
+    children: List[str]
     properties: CardProperties
     width: int
     height: int
@@ -244,11 +242,11 @@ class CreatePageSchema(BaseModelSchema):
     """
     This schema creates a page.
     """
-    uuid: UUID
+    uuid: str
     user_id: int
     version: int = 0
-    parent_uuid: UUID
-    children: List[UUID] = Field(default_factory=lambda: [])
+    parent_uuid: str
+    children: List[str] = Field(default_factory=lambda: [])
     properties: PageProperties
     deleted: bool = False
     deleted_at: Optional[datetime] = None
@@ -277,11 +275,11 @@ class UpdatePageSchema(BaseModelSchema):
     """
     This schema updates a page.
     """
-    uuid: UUID
+    uuid: str
     user_id: int
     version: Optional[int] = None
-    parent_uuid: Optional[UUID] = None
-    children: Optional[List[UUID]] = None
+    parent_uuid: Optional[str] = None
+    children: Optional[List[str]] = None
     properties: Optional[PageProperties] = None
     deleted: Optional[bool] = None
     deleted_at: Optional[datetime] = None
@@ -311,11 +309,11 @@ class GetPageSchema(BaseModelSchema):
     """
     This schema gets a page.
     """
-    uuid: UUID
+    uuid: str
     user_id: int
     version: int
-    parent_uuid: UUID
-    children: List[UUID]
+    parent_uuid: str
+    children: List[str]
     properties: PageProperties
     deleted: bool
     deleted_at: Optional[datetime]
@@ -326,11 +324,11 @@ class CreateSpaceSchema(BaseModelSchema):
     """
     This schema creates a space.
     """
-    uuid: UUID
+    uuid: str
     user_id: int
     version: int = 0
-    parent_uuid: UUID
-    children: List[UUID] = Field(default_factory=lambda: [])
+    parent_uuid: str
+    children: List[str] = Field(default_factory=lambda: [])
     properties: SpaceProperties
     active: bool = False
     deleted: bool = False
@@ -362,11 +360,11 @@ class UpdateSpaceSchema(BaseModelSchema):
     """
     This schema updates a space.
     """
-    uuid: UUID
+    uuid: str
     user_id: int
     version: int
-    parent_uuid: Optional[UUID] = None
-    children: Optional[List[UUID]] = None
+    parent_uuid: Optional[str] = None
+    children: Optional[List[str]] = None
     properties: Optional[SpaceProperties] = None
     active: Optional[bool] = None
     deleted: Optional[bool] = None
@@ -397,11 +395,11 @@ class GetSpaceSchema(BaseModelSchema):
     """
     This schema gets a space.
     """
-    uuid: UUID
+    uuid: str
     user_id: int
     version: int
-    parent_uuid: UUID
-    children: List[UUID]
+    parent_uuid: str
+    children: List[str]
     properties: SpaceProperties
     active: bool
     deleted: bool
@@ -413,12 +411,12 @@ class CreateSiteSchema(BaseModelSchema):
     """
     This schema creates a site.
     """
-    uuid: UUID = Field(default_factory=lambda: uuid4())
+    uuid: str = Field(default_factory=lambda: str(uuid4()))
     user_id: int
     version: int = 0
-    children: List[UUID] = Field(default_factory=lambda: [])
-    private_url: UUID = Field(default_factory=lambda: uuid4())
-    public_url: UUID = Field(default_factory=lambda: uuid4())
+    children: List[str] = Field(default_factory=lambda: [])
+    private_url: str = Field(default_factory=lambda: str(uuid4()))
+    public_url: str = Field(default_factory=lambda: str(uuid4()))
     properties: SiteProperties
 
     @model_validator(mode='after')
@@ -438,10 +436,10 @@ class UpdateSiteSchema(BaseModelSchema):
     """
     This schema updates a site.
     """
-    uuid: UUID
+    uuid: str
     user_id: int
     version: Optional[int] = None
-    children: Optional[List[UUID]] = None
+    children: Optional[List[str]] = None
     public_url: Optional[str] = None
     properties: Optional[SiteProperties] = None
 
@@ -459,10 +457,10 @@ class GetSiteSchema(BaseModelSchema):
     """
     This schema gets a site.
     """
-    uuid: UUID
+    uuid: str
     user_id: int
     version: int
-    children: List[UUID]
+    children: List[str]
     private_url: str
     public_url: str
     properties: SiteProperties

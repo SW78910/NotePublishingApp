@@ -13,8 +13,8 @@ class Site(dal.BASE):
 
     id = mapped_column(Integer, primary_key=True)
     uuid = mapped_column(String, unique=True)
-    version = mapped_column(Integer, default=0)
     user_id = mapped_column(Integer, ForeignKey("user.id"), unique=True)
+    version = mapped_column(Integer, default=0)
     children = mapped_column(ARRAY(String))
     private_url = mapped_column(String, unique=True)
     public_url = mapped_column(String, unique=True)

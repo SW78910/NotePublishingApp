@@ -1,8 +1,8 @@
-"""Initial Migration
+"""Initial migration
 
-Revision ID: f8a8b5a76b54
+Revision ID: 6952008ae7f1
 Revises: 
-Create Date: 2024-10-29 11:43:17.395415
+Create Date: 2024-11-22 11:03:10.432946
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = 'f8a8b5a76b54'
+revision: str = '6952008ae7f1'
 down_revision: Union[str, None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -36,6 +36,7 @@ def upgrade() -> None:
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('uuid', sa.String(), nullable=True),
     sa.Column('user_id', sa.Integer(), nullable=True),
+    sa.Column('version', sa.Integer(), nullable=True),
     sa.Column('children', sa.ARRAY(sa.String()), nullable=True),
     sa.Column('private_url', sa.String(), nullable=True),
     sa.Column('public_url', sa.String(), nullable=True),
@@ -47,15 +48,16 @@ def upgrade() -> None:
     sa.UniqueConstraint('user_id'),
     sa.UniqueConstraint('uuid')
     )
-    op.create_index('ix_site_user_id', 'site', ['user_id'], unique=False)
-    op.create_index('ix_site_uuid', 'site', ['uuid'], unique=False)
+    op.create_index('ix_site_user_id_uuid', 'site', ['user_id', 'uuid'], unique=False)
     op.create_table('space',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('uuid', sa.String(), nullable=True),
     sa.Column('user_id', sa.Integer(), nullable=True),
+    sa.Column('version', sa.Integer(), nullable=True),
     sa.Column('children', sa.ARRAY(sa.String()), nullable=True),
     sa.Column('parent_uuid', sa.String(), nullable=True),
     sa.Column('properties', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+    sa.Column('active', sa.Boolean(), nullable=True),
     sa.Column('deleted', sa.Boolean(), nullable=True),
     sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True),
     sa.Column('deleted_by_parent', sa.Boolean(), nullable=True),
@@ -64,13 +66,13 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('uuid')
     )
-    op.create_index('ix_space_deleted', 'space', ['deleted'], unique=False)
-    op.create_index('ix_space_user_id', 'space', ['user_id'], unique=False)
-    op.create_index('ix_space_uuid', 'space', ['uuid'], unique=False)
+    op.create_index('ix_space_user_id_uuid', 'space', ['user_id', 'uuid'], unique=False)
+    op.create_index('ix_space_user_id_uuid_deleted', 'space', ['user_id', 'uuid', 'deleted'], unique=False)
     op.create_table('page',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('uuid', sa.String(), nullable=True),
     sa.Column('user_id', sa.Integer(), nullable=True),
+    sa.Column('version', sa.Integer(), nullable=True),
     sa.Column('children', sa.ARRAY(sa.String()), nullable=True),
     sa.Column('parent_uuid', sa.String(), nullable=True),
     sa.Column('properties', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
@@ -82,13 +84,13 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('uuid')
     )
-    op.create_index('ix_page_deleted', 'page', ['deleted'], unique=False)
-    op.create_index('ix_page_user_id', 'page', ['user_id'], unique=False)
-    op.create_index('ix_page_uuid', 'page', ['uuid'], unique=False)
+    op.create_index('ix_page_user_id_uuid', 'page', ['user_id', 'uuid'], unique=False)
+    op.create_index('ix_page_user_id_uuid_deleted', 'page', ['user_id', 'uuid', 'deleted'], unique=False)
     op.create_table('card',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('uuid', sa.String(), nullable=True),
     sa.Column('user_id', sa.Integer(), nullable=True),
+    sa.Column('version', sa.Integer(), nullable=True),
     sa.Column('children', sa.ARRAY(sa.String()), nullable=True),
     sa.Column('parent_uuid', sa.String(), nullable=True),
     sa.Column('properties', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
@@ -104,13 +106,13 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('uuid')
     )
-    op.create_index('ix_card_deleted', 'card', ['deleted'], unique=False)
-    op.create_index('ix_card_user_id', 'card', ['user_id'], unique=False)
-    op.create_index('ix_card_uuid', 'card', ['uuid'], unique=False)
+    op.create_index('ix_card_user_id_uuid', 'card', ['user_id', 'uuid'], unique=False)
+    op.create_index('ix_card_user_id_uuid_deleted', 'card', ['user_id', 'uuid', 'deleted'], unique=False)
     op.create_table('block',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('uuid', sa.String(), nullable=True),
     sa.Column('user_id', sa.Integer(), nullable=True),
+    sa.Column('version', sa.Integer(), nullable=True),
     sa.Column('properties', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
     sa.Column('children', sa.ARRAY(sa.String()), nullable=True),
     sa.Column('parent_block_uuid', sa.String(), nullable=True),
@@ -125,32 +127,26 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('uuid')
     )
-    op.create_index('ix_block_deleted', 'block', ['deleted'], unique=False)
-    op.create_index('ix_block_user_id', 'block', ['user_id'], unique=False)
-    op.create_index('ix_block_uuid', 'block', ['uuid'], unique=False)
+    op.create_index('ix_block_user_id_uuid', 'block', ['user_id', 'uuid'], unique=False)
+    op.create_index('ix_block_user_id_uuid_deleted', 'block', ['user_id', 'uuid', 'deleted'], unique=False)
     # ### end Alembic commands ###
 
 
 def downgrade() -> None:
     # ### commands auto generated by Alembic - please adjust! ###
-    op.drop_index('ix_block_uuid', table_name='block')
-    op.drop_index('ix_block_user_id', table_name='block')
-    op.drop_index('ix_block_deleted', table_name='block')
+    op.drop_index('ix_block_user_id_uuid_deleted', table_name='block')
+    op.drop_index('ix_block_user_id_uuid', table_name='block')
     op.drop_table('block')
-    op.drop_index('ix_card_uuid', table_name='card')
-    op.drop_index('ix_card_user_id', table_name='card')
-    op.drop_index('ix_card_deleted', table_name='card')
+    op.drop_index('ix_card_user_id_uuid_deleted', table_name='card')
+    op.drop_index('ix_card_user_id_uuid', table_name='card')
     op.drop_table('card')
-    op.drop_index('ix_page_uuid', table_name='page')
-    op.drop_index('ix_page_user_id', table_name='page')
-    op.drop_index('ix_page_deleted', table_name='page')
+    op.drop_index('ix_page_user_id_uuid_deleted', table_name='page')
+    op.drop_index('ix_page_user_id_uuid', table_name='page')
     op.drop_table('page')
-    op.drop_index('ix_space_uuid', table_name='space')
-    op.drop_index('ix_space_user_id', table_name='space')
-    op.drop_index('ix_space_deleted', table_name='space')
+    op.drop_index('ix_space_user_id_uuid_deleted', table_name='space')
+    op.drop_index('ix_space_user_id_uuid', table_name='space')
     op.drop_table('space')
-    op.drop_index('ix_site_uuid', table_name='site')
-    op.drop_index('ix_site_user_id', table_name='site')
+    op.drop_index('ix_site_user_id_uuid', table_name='site')
     op.drop_table('site')
     op.drop_table('user')
     # ### end Alembic commands ###

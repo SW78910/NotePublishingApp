@@ -25,7 +25,7 @@ class TestUndeleteRecursive(TestCase):
         return generate_test_token_expired(user_id=user_id)
 
     @classmethod
-    def api_call(cls, user_id: int, payload: list[dict[Any, Any]], expired_jwt: bool = False) -> requests.Response:
+    def api_call(cls, user_id: int, payload: dict[Any, Any], expired_jwt: bool = False) -> requests.Response:
         headers = {}
         if expired_jwt is False:
             headers = {
@@ -75,31 +75,32 @@ class TestUndeleteRecursive(TestCase):
                 self.assertEqual(True, False, "entry found in db")
 
     def test_undelete_recursive_success(self):
-        expected = [
-          {
-            "test_operation_id": True
+        expected = {
+            "txId": "undelete_recursive_id",
+            "success": True
           }
-        ]
 
-        payload = [{
-            "operation_id": "test_operation_id",
-            "start_table": "space",
-            "uuid": "space_uuid_2",
-            "type": "undelete_recursive"
-        }]
+        payload = {
+            "txId": "undelete_recursive_id",
+            "operations": [{
+                "start_table": "space",
+                "uuid": "space_uuid_2",
+                "type": "undelete_recursive"
+            }]
+        }
 
         response = self.api_call(user_id=1, payload=payload)
         self.assertEqual(response.json(), expected)
         self.assertEqual(response.status_code, 201)
 
-        space_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
-                              "deleted_at", "deleted_by_parent"]
-        page_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
+        space_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties", "active",
+                              "deleted", "deleted_at", "deleted_by_parent"]
+        page_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties", "deleted",
                              "deleted_at", "deleted_by_parent"]
-        card_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties",
+        card_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties",
                              "width", "height", "x_position", "y_position", "deleted", "deleted_at",
                              "deleted_by_parent"]
-        block_column_names = ["id", "uuid", "user_id", "properties", "children", "parent_block_uuid",
+        block_column_names = ["id", "uuid", "user_id", "version", "properties", "children", "parent_block_uuid",
                               "parent_card_uuid", "deleted", "deleted_at", "deleted_by_parent"]
 
         space = self.check_db(uuid="space_uuid_2", model="space", column_names=space_column_names)
@@ -111,46 +112,53 @@ class TestUndeleteRecursive(TestCase):
         self.assertEqual(space["deleted"], False)
         self.assertEqual(space["deleted_at"], None)
         self.assertEqual(space["deleted_by_parent"], False)
+        self.assertEqual(space["version"], 2)
 
         self.assertEqual(page["deleted"], False)
         self.assertEqual(page["deleted_at"], None)
         self.assertEqual(page["deleted_by_parent"], False)
+        self.assertEqual(page["version"], 3)
 
         self.assertEqual(card_4["deleted"], False)
         self.assertEqual(card_4["deleted_at"], None)
         self.assertEqual(card_4["deleted_by_parent"], False)
+        self.assertEqual(card_4["version"], 1)
 
         self.assertEqual(card_5["deleted"], True)
         self.assertNotEqual(card_5["deleted_at"], None)
         self.assertEqual(card_5["deleted_by_parent"], False)
+        self.assertEqual(card_5["version"], 0)
 
         self.assertEqual(block["deleted"], True)
         self.assertNotEqual(block["deleted_at"], None)
         self.assertEqual(block["deleted_by_parent"], True)
+        self.assertEqual(block["version"], 0)
 
     def test_root_not_dbp_false(self):
-        payload = [{
-            "operation_id": "test_operation_id",
-            "start_table": "page",
-            "uuid": "page_uuid_3",
-            "type": "undelete_recursive",
-        }]
+        payload = {
+            "txId": "undelete_recursive_id",
+            "operations": [{
+                "start_table": "page",
+                "uuid": "page_uuid_3",
+                "type": "undelete_recursive"
+            }]
+        }
 
         response = self.api_call(user_id=1, payload=payload)
         self.assertEqual(response.json(), {
           "Message": "Root node to undelete must have deleted by parent as False.",
-          "error": "Bad Request"
+          "Error": "Bad Request"
         })
         self.assertEqual(response.status_code, 500)
 
-        space_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
-                              "deleted_at", "deleted_by_parent"]
-        page_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
+        space_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties", "active",
+                              "deleted", "deleted_at", "deleted_by_parent"]
+        page_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties", "deleted",
                              "deleted_at", "deleted_by_parent"]
-        card_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties",
+        card_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties",
                              "width", "height", "x_position", "y_position", "deleted", "deleted_at",
                              "deleted_by_parent"]
-        block_column_names = ["id", "uuid", "user_id", "properties", "children", "parent_block_uuid",
+        block_column_names = ["id", "uuid", "user_id", "version", "properties", "children", "parent_block_uuid",
                               "parent_card_uuid", "deleted", "deleted_at", "deleted_by_parent"]
 
         space = self.check_db(uuid="space_uuid_2", model="space", column_names=space_column_names)
@@ -180,28 +188,30 @@ class TestUndeleteRecursive(TestCase):
         self.assertEqual(block["deleted_by_parent"], True)
 
     def test_del_something_non_del(self):
-        payload = [{
-            "operation_id": "test_operation_id",
-            "start_table": "space",
-            "uuid": "space_uuid_1",
-            "type": "undelete_recursive",
-        }]
+        payload = {
+            "txId": "undelete_recursive_id",
+            "operations": [{
+                "start_table": "space",
+                "uuid": "space_uuid_1",
+                "type": "undelete_recursive"
+            }]
+        }
 
         response = self.api_call(user_id=1, payload=payload)
         self.assertEqual(response.json(), {
           "Message": "Error while undeleting record map tree - Record Map with uuid - space_uuid_1 in tree isn't deleted.",
-          "error": "Bad Request"
+          "Error": "Bad Request"
         })
         self.assertEqual(response.status_code, 500)
 
-        space_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
-                              "deleted_at", "deleted_by_parent"]
-        page_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
+        space_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties", "active",
+                              "deleted", "deleted_at", "deleted_by_parent"]
+        page_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties", "deleted",
                              "deleted_at", "deleted_by_parent"]
-        card_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties",
+        card_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties",
                              "width", "height", "x_position", "y_position", "deleted", "deleted_at",
                              "deleted_by_parent"]
-        block_column_names = ["id", "uuid", "user_id", "properties", "children", "parent_block_uuid",
+        block_column_names = ["id", "uuid", "user_id", "version", "properties", "children", "parent_block_uuid",
                               "parent_card_uuid", "deleted", "deleted_at", "deleted_by_parent"]
 
         space = self.check_db(uuid="space_uuid_2", model="space", column_names=space_column_names)
@@ -231,12 +241,14 @@ class TestUndeleteRecursive(TestCase):
         self.assertEqual(block["deleted_by_parent"], True)
 
     def test_jwt_expired(self):
-        payload = [{
-            "operation_id": "test_operation_id",
-            "start_table": "space",
-            "uuid": "space_uuid_2",
-            "type": "undelete_recursive",
-        }]
+        payload = {
+            "txId": "undelete_recursive_id",
+            "operations": [{
+                "start_table": "space",
+                "uuid": "space_uuid_2",
+                "type": "undelete_recursive"
+            }]
+        }
 
         response = self.api_call(user_id=1, payload=payload, expired_jwt=True)
         self.assertEqual(response.json(), {
@@ -244,14 +256,14 @@ class TestUndeleteRecursive(TestCase):
         })
         self.assertEqual(response.status_code, 401)
 
-        space_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
-                              "deleted_at", "deleted_by_parent"]
-        page_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
+        space_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties", "active",
+                              "deleted", "deleted_at", "deleted_by_parent"]
+        page_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties", "deleted",
                              "deleted_at", "deleted_by_parent"]
-        card_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties",
+        card_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties",
                              "width", "height", "x_position", "y_position", "deleted", "deleted_at",
                              "deleted_by_parent"]
-        block_column_names = ["id", "uuid", "user_id", "properties", "children", "parent_block_uuid",
+        block_column_names = ["id", "uuid", "user_id", "version", "properties", "children", "parent_block_uuid",
                               "parent_card_uuid", "deleted", "deleted_at", "deleted_by_parent"]
 
         space = self.check_db(uuid="space_uuid_2", model="space", column_names=space_column_names)
@@ -281,13 +293,15 @@ class TestUndeleteRecursive(TestCase):
         self.assertEqual(block["deleted_by_parent"], True)
 
     def test_pass_in_user_id(self):
-        payload = [{
-            "operation_id": "test_operation_id",
-            "start_table": "space",
-            "uuid": "space_uuid_2",
-            "type": "undelete_recursive",
-            "user_id": 1
-        }]
+        payload = {
+            "txId": "undelete_recursive_id",
+            "operations": [{
+                "start_table": "space",
+                "uuid": "space_uuid_2",
+                "type": "undelete_recursive",
+                "user_id": 1
+            }]
+        }
 
         response = self.api_call(user_id=1, payload=payload)
         self.assertEqual(response.json(), {
@@ -295,14 +309,14 @@ class TestUndeleteRecursive(TestCase):
         })
         self.assertEqual(response.status_code, 404)
 
-        space_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
-                              "deleted_at", "deleted_by_parent"]
-        page_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
+        space_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties", "active",
+                              "deleted", "deleted_at", "deleted_by_parent"]
+        page_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties", "deleted",
                              "deleted_at", "deleted_by_parent"]
-        card_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties",
+        card_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties",
                              "width", "height", "x_position", "y_position", "deleted", "deleted_at",
                              "deleted_by_parent"]
-        block_column_names = ["id", "uuid", "user_id", "properties", "children", "parent_block_uuid",
+        block_column_names = ["id", "uuid", "user_id", "version", "properties", "children", "parent_block_uuid",
                               "parent_card_uuid", "deleted", "deleted_at", "deleted_by_parent"]
 
         space = self.check_db(uuid="space_uuid_2", model="space", column_names=space_column_names)
@@ -332,29 +346,31 @@ class TestUndeleteRecursive(TestCase):
         self.assertEqual(block["deleted_by_parent"], True)
 
     def test_wrong_start_table(self):
-        payload = [{
-            "operation_id": "test_operation_id",
-            "start_table": "spacee",
-            "uuid": "space_uuid_2",
-            "type": "undelete_recursive",
-        }]
+        payload = {
+            "txId": "undelete_recursive_id",
+            "operations": [{
+                "start_table": "spacee",
+                "uuid": "space_uuid_2",
+                "type": "undelete_recursive"
+            }]
+        }
 
         response = self.api_call(user_id=1, payload=payload)
 
         self.assertEqual(response.json(), {
           "Message": "'spacee' is not a valid table type.",
-          "error": "Bad Request"
+          "Error": "Bad Request"
         })
         self.assertEqual(response.status_code, 500)
 
-        space_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
-                              "deleted_at", "deleted_by_parent"]
-        page_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
+        space_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties", "active",
+                              "deleted", "deleted_at", "deleted_by_parent"]
+        page_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties", "deleted",
                              "deleted_at", "deleted_by_parent"]
-        card_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties",
+        card_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties",
                              "width", "height", "x_position", "y_position", "deleted", "deleted_at",
                              "deleted_by_parent"]
-        block_column_names = ["id", "uuid", "user_id", "properties", "children", "parent_block_uuid",
+        block_column_names = ["id", "uuid", "user_id", "version", "properties", "children", "parent_block_uuid",
                               "parent_card_uuid", "deleted", "deleted_at", "deleted_by_parent"]
 
         space = self.check_db(uuid="space_uuid_2", model="space", column_names=space_column_names)
@@ -384,12 +400,14 @@ class TestUndeleteRecursive(TestCase):
         self.assertEqual(block["deleted_by_parent"], True)
 
     def test_wrong_uuid(self):
-        payload = [{
-            "operation_id": "test_operation_id",
-            "start_table": "space",
-            "uuid": "space_uuid_6",
-            "type": "undelete_recursive",
-        }]
+        payload = {
+            "txId": "undelete_recursive_id",
+            "operations": [{
+                "start_table": "space",
+                "uuid": "space_uuid_7",
+                "type": "undelete_recursive"
+            }]
+        }
 
         response = self.api_call(user_id=1, payload=payload)
 
@@ -399,14 +417,14 @@ class TestUndeleteRecursive(TestCase):
         })
         self.assertEqual(response.status_code, 500)
 
-        space_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
-                              "deleted_at", "deleted_by_parent"]
-        page_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
+        space_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties", "active",
+                              "deleted", "deleted_at", "deleted_by_parent"]
+        page_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties", "deleted",
                              "deleted_at", "deleted_by_parent"]
-        card_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties",
+        card_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties",
                              "width", "height", "x_position", "y_position", "deleted", "deleted_at",
                              "deleted_by_parent"]
-        block_column_names = ["id", "uuid", "user_id", "properties", "children", "parent_block_uuid",
+        block_column_names = ["id", "uuid", "user_id", "version", "properties", "children", "parent_block_uuid",
                               "parent_card_uuid", "deleted", "deleted_at", "deleted_by_parent"]
 
         space = self.check_db(uuid="space_uuid_2", model="space", column_names=space_column_names)
@@ -436,12 +454,14 @@ class TestUndeleteRecursive(TestCase):
         self.assertEqual(block["deleted_by_parent"], True)
 
     def test_wrong_type(self):
-        payload = [{
-            "operation_id": "test_operation_id",
-            "start_table": "space",
-            "uuid": "space_uuid_6",
-            "type": "undelete_recursivee",
-        }]
+        payload = {
+            "txId": "undelete_recursive_id",
+            "operations": [{
+                "start_table": "space",
+                "uuid": "space_uuid_2",
+                "type": "undelete_recursivddde"
+            }]
+        }
 
         response = self.api_call(user_id=1, payload=payload)
         self.assertEqual(response.json(), {
@@ -449,14 +469,14 @@ class TestUndeleteRecursive(TestCase):
         })
         self.assertEqual(response.status_code, 404)
 
-        space_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
-                              "deleted_at", "deleted_by_parent"]
-        page_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
+        space_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties", "active",
+                              "deleted", "deleted_at", "deleted_by_parent"]
+        page_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties", "deleted",
                              "deleted_at", "deleted_by_parent"]
-        card_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties",
+        card_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties",
                              "width", "height", "x_position", "y_position", "deleted", "deleted_at",
                              "deleted_by_parent"]
-        block_column_names = ["id", "uuid", "user_id", "properties", "children", "parent_block_uuid",
+        block_column_names = ["id", "uuid", "user_id", "version", "properties", "children", "parent_block_uuid",
                               "parent_card_uuid", "deleted", "deleted_at", "deleted_by_parent"]
 
         space = self.check_db(uuid="space_uuid_2", model="space", column_names=space_column_names)
@@ -486,12 +506,14 @@ class TestUndeleteRecursive(TestCase):
         self.assertEqual(block["deleted_by_parent"], True)
 
     def test_wrong_user(self):
-        payload = [{
-            "operation_id": "test_operation_id",
-            "start_table": "space",
-            "uuid": "space_uuid_2",
-            "type": "undelete_recursive",
-        }]
+        payload = {
+            "txId": "undelete_recursive_id",
+            "operations": [{
+                "start_table": "space",
+                "uuid": "space_uuid_2",
+                "type": "undelete_recursive"
+            }]
+        }
 
         response = self.api_call(user_id=2, payload=payload)
 
@@ -501,14 +523,14 @@ class TestUndeleteRecursive(TestCase):
         })
         self.assertEqual(response.status_code, 500)
 
-        space_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
-                              "deleted_at", "deleted_by_parent"]
-        page_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties", "deleted",
+        space_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties", "active",
+                              "deleted", "deleted_at", "deleted_by_parent"]
+        page_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties", "deleted",
                              "deleted_at", "deleted_by_parent"]
-        card_column_names = ["id", "uuid", "user_id", "children", "parent_uuid", "properties",
+        card_column_names = ["id", "uuid", "user_id", "version", "children", "parent_uuid", "properties",
                              "width", "height", "x_position", "y_position", "deleted", "deleted_at",
                              "deleted_by_parent"]
-        block_column_names = ["id", "uuid", "user_id", "properties", "children", "parent_block_uuid",
+        block_column_names = ["id", "uuid", "user_id", "version", "properties", "children", "parent_block_uuid",
                               "parent_card_uuid", "deleted", "deleted_at", "deleted_by_parent"]
 
         space = self.check_db(uuid="space_uuid_2", model="space", column_names=space_column_names)

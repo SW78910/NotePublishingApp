@@ -13,8 +13,8 @@ class Page(dal.BASE):
 
     id = mapped_column(Integer, primary_key=True)
     uuid = mapped_column(String, unique=True)
-    version = mapped_column(Integer, default=0)
     user_id = mapped_column(Integer, ForeignKey("user.id"))
+    version = mapped_column(Integer, default=0)
     children = mapped_column(ARRAY(String))
     parent_uuid = mapped_column(String, ForeignKey('space.uuid'))
     properties = mapped_column(JSONB)

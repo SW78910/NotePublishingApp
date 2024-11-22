@@ -41,6 +41,8 @@ class QueryMixin:
             raise ValueError(f"ID not retrievable in desired fields.")
         elif "user_id" not in desired_fields:
             raise ValueError(f"Missing user_id in desired fields for {self.model} model.")
+        elif "version" not in desired_fields:
+            raise ValueError(f"Missing version in desired fields for {self.model} model.")
 
     def filter_one_by_conditions(self, conditions: List[Tuple[str, Any]],
                                  desired_fields: Optional[List[str]] = None) -> Optional[T]:
@@ -84,6 +86,8 @@ class QueryMixin:
     def missing_checks(self, user_id: int, uuid: str, version_pre_change: Optional[int] = None):
         """
         This method is called if a component isn't found. It diagnoses the reason for the model instance being missing.
+
+        We also make sure to not do the deleted check on the site model.
         """
         instance = self.session.query(self.model.value).filter_by(uuid=uuid).one_or_none()
 
@@ -95,7 +99,7 @@ class QueryMixin:
             if instance.user_id != user_id:
                 raise ValueError(
                     f"{self.model.value.__name__} instance with uuid {uuid} doesn't belong to user {user_id}.")
-            elif instance.user_id == user_id and instance.deleted is True:
+            elif instance.user_id == user_id and instance.deleted is True and self.model != ModelType.SITE:
                 raise ValueError(f"{self.model.value.__name__} instance with uuid {uuid} is marked as deleted.")
             else:
                 raise ValueError(

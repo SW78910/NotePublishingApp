@@ -36,8 +36,8 @@ class RecursiveOperations(BaseComponentsDAL):
         if self.operation_type == RecursiveOperationType.GetRecursive:
             self.core_desired_fields: Optional[List[str]] = None
         else:
-            self.core_desired_fields: Optional[List[str]] = ["uuid", "user_id", "parent_uuid", "children", "deleted",
-                                                             "deleted_at", "deleted_by_parent"]
+            self.core_desired_fields: Optional[List[str]] = ["uuid", "user_id", "version", "parent_uuid", "children",
+                                                             "deleted", "deleted_at", "deleted_by_parent"]
         self.temp_desired_fields: List[str] = []
 
         if check_deleted is True:
