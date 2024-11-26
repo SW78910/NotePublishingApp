@@ -42,9 +42,9 @@ class GetDeletedInSpace(MethodView):
             return {"Error": "Incoming data not of get_deleted_in_space operation type"}, 404
 
         db = BaseComponentsDAL(model="page")
-        pages = db.get_trash(user_id=user_id)
+        pages = db.get_trash_in_space(user_id=user_id, space_uuid=operation.space_uuid)
         db.model = ModelType.CARD
-        cards = db.get_trash(user_id=user_id)
+        cards = db.get_trash_in_space(user_id=user_id, space_uuid=operation.space_uuid)
 
         trash_items = pages + cards
         return_list = []

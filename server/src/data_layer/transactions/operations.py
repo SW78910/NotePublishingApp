@@ -20,8 +20,8 @@ class OperationVariants(Enum):
     ListRemove = "list_remove"
     GetIndividual = "get_individual"
     GetRecursive = "get_recursive"
+    GetAllConditions = "get_all_conditions"
     GetDeletedInSpace = "get_deleted_in_space"
-    GetDeletedSpaces = "get_deleted_spaces"
     UndeleteRecursive = "undelete_recursive"
     DeleteRecursive = "delete_recursive"
     HardDelete = "hard_delete"
@@ -43,10 +43,10 @@ class OperationVariants(Enum):
             return cls.GetIndividual
         elif operation_type.upper() == "GET_RECURSIVE":
             return cls.GetRecursive
+        elif operation_type.upper() == "GET_ALL_CONDITIONS":
+            return cls.GetAllConditions
         elif operation_type.upper() == "GET_DELETED_IN_SPACE":
             return cls.GetDeletedInSpace
-        elif operation_type.upper() == "GET_DELETED_SPACES":
-            return cls.GetDeletedSpaces
         elif operation_type.upper() == "UNDELETE_RECURSIVE":
             return cls.UndeleteRecursive
         elif operation_type.upper() == "DELETE_RECURSIVE":
@@ -309,6 +309,24 @@ class GetRecursiveOperation(BaseOperationGeneric):
         return self
 
 
+class GetAllConditionsOperation(BaseOperationGeneric):
+    """
+    Operation for getting all components for given conditions. The conditions should contain all necessary information
+    other than user_id. This is set manually in the endpoint from the JWT
+    """
+    table: str
+    conditions: conlist(tuple, min_length=1)
+    type: Literal[OperationVariants.GetAllConditions]
+
+    @model_validator(mode='after')
+    def validate_user_id(self):
+        for condition in self.conditions:
+            if condition[0] == "user_id":
+                raise ValueError("user_id shouldn't be set in conditions manually.")
+
+        return self
+
+
 class GetDeletedInSpaceOperation(BaseOperationGeneric):
     """
     Operation for getting the trash for a user within a given space.
@@ -316,14 +334,6 @@ class GetDeletedInSpaceOperation(BaseOperationGeneric):
     user_id: int
     space_uuid: str
     type: Literal[OperationVariants.GetDeletedInSpace]
-
-
-class GetDeletedSpacesOperation(BaseOperationGeneric):
-    """
-    Operation for getting all soft deleted spaces for a user.
-    """
-    user_id: int
-    type: Literal[OperationVariants.GetDeletedSpaces]
 
 
 class UndeleteRecursiveOperation(BaseOperationGeneric):
@@ -440,7 +450,7 @@ ComponentPostOperations = Union[CreateOperation, SetOperation, ListInsertOperati
                                 UndeleteRecursiveOperation, DeleteRecursiveOperation, HardDeleteOperation]
 
 Operations = Union[CreateOperation, SetOperation, ListInsertOperation, ListRemoveOperation, GetIndividualOperation,
-                   GetRecursiveOperation, GetDeletedInSpaceOperation, GetDeletedSpacesOperation,
+                   GetRecursiveOperation, GetDeletedInSpaceOperation, GetAllConditionsOperation,
                    UndeleteRecursiveOperation, DeleteRecursiveOperation, HardDeleteOperation]
 
 
@@ -467,10 +477,10 @@ def parse_get_operation(data: dict) -> Operations:
         return GetIndividualOperation.model_validate(data)
     elif operation_type == OperationVariants.GetRecursive.value:
         return GetRecursiveOperation.model_validate(data)
+    elif operation_type == OperationVariants.GetAllConditions.value:
+        return GetAllConditionsOperation.model_validate(data)
     elif operation_type == OperationVariants.GetDeletedInSpace.value:
         return GetDeletedInSpaceOperation.model_validate(data)
-    elif operation_type == OperationVariants.GetDeletedSpaces.value:
-        return GetDeletedSpacesOperation.model_validate(data)
     else:
         raise ValueError(f"Unknown get operation type: {operation_type}")
 

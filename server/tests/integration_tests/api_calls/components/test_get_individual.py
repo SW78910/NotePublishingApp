@@ -10,163 +10,204 @@ from server.tests.integration_tests.utils.sql_db_transaction import prime_databa
 
 
 expected_site_1 = {
-  "children": [
-    "space_uuid_1",
-    "space_uuid_2"
-  ],
-  "private_url": "private_url_1",
-  "properties": {
-    "bio": {
-      "rich_text": {
-        "annotations": {
-          "bold": False,
-          "italics": False,
-          "text_size": 12,
-          "underline": False
-        },
-        "rich_text_type": "text",
-        "text": {
-          "content": "Welcome to my site!",
-          "link": None
+  "record": {
+    "children": [
+      "space_uuid_1",
+      "space_uuid_2"
+    ],
+    "private_url": "private_url_1",
+    "properties": {
+      "bio": {
+        "rich_text": {
+          "annotations": {
+            "bold": False,
+            "italics": False,
+            "text_size": 12,
+            "underline": False
+          },
+          "rich_text_type": "text",
+          "text": {
+            "content": "Welcome to my site!",
+            "link": None
+          }
+        }
+      },
+      "title": {
+        "rich_text": {
+          "annotations": {
+            "bold": False,
+            "italics": False,
+            "text_size": 32,
+            "underline": False
+          },
+          "rich_text_type": "text",
+          "text": {
+            "content": "User 1s Site",
+            "link": None
+          }
         }
       }
     },
-    "title": {
-      "rich_text": {
-        "annotations": {
-          "bold": False,
-          "italics": False,
-          "text_size": 32,
-          "underline": False
-        },
-        "rich_text_type": "text",
-        "text": {
-          "content": "User 1s Site",
-          "link": None
-        }
-      }
-    }
+    "public_url": "public_url_1",
+    "user_id": 1,
+    "uuid": "site_uuid_1",
+    "version": 0
   },
-  "public_url": "public_url_1",
-  "user_id": 1,
+  "table": "site",
   "uuid": "site_uuid_1"
 }
 
 expected_space_3 = {
-  "children": [
-    "page_uuid_4"
-  ],
-  "deleted": False,
-  "deleted_at": None,
-  "deleted_by_parent": False,
-  "parent_uuid": "site_uuid_2",
-  "properties": {
-    "title": {
-      "rich_text": {
-        "annotations": {
-          "bold": False,
-          "italics": False,
-          "text_size": 24,
-          "underline": True
-        },
-        "rich_text_type": "text",
-        "text": {
-          "content": "User 2s Space",
-          "link": None
+  "record": {
+    "active": True,
+    "children": [
+      "page_uuid_4"
+    ],
+    "deleted": False,
+    "deleted_at": None,
+    "deleted_by_parent": False,
+    "parent_uuid": "site_uuid_2",
+    "properties": {
+      "bio": {
+        "rich_text": {
+          "annotations": {
+            "bold": False,
+            "italics": True,
+            "text_size": 12,
+            "underline": True
+          },
+          "rich_text_type": "text",
+          "text": {
+            "content": "User 2s space bio",
+            "link": None
+          }
+        }
+      },
+      "title": {
+        "rich_text": {
+          "annotations": {
+            "bold": False,
+            "italics": False,
+            "text_size": 24,
+            "underline": True
+          },
+          "rich_text_type": "text",
+          "text": {
+            "content": "User 2s Space",
+            "link": None
+          }
         }
       }
-    }
+    },
+    "user_id": 2,
+    "uuid": "space_uuid_3",
+    "version": 0
   },
-  "user_id": 2,
+  "table": "space",
   "uuid": "space_uuid_3"
 }
 
 expected_page_4 = {
-  "children": [],
-  "deleted": False,
-  "deleted_at": None,
-  "deleted_by_parent": False,
-  "parent_uuid": "space_uuid_3",
-  "properties": {
-    "title": {
-      "rich_text": {
-        "annotations": {
-          "bold": True,
-          "italics": False,
-          "text_size": 20,
-          "underline": True
-        },
-        "rich_text_type": "text",
-        "text": {
-          "content": "User 2s Page",
-          "link": None
+  "record": {
+    "children": [],
+    "deleted": False,
+    "deleted_at": None,
+    "deleted_by_parent": False,
+    "parent_uuid": "space_uuid_3",
+    "properties": {
+      "title": {
+        "rich_text": {
+          "annotations": {
+            "bold": True,
+            "italics": False,
+            "text_size": 20,
+            "underline": True
+          },
+          "rich_text_type": "text",
+          "text": {
+            "content": "User 2s Page",
+            "link": None
+          }
         }
       }
-    }
+    },
+    "user_id": 2,
+    "uuid": "page_uuid_4",
+    "version": 0
   },
-  "user_id": 2,
+  "table": "page",
   "uuid": "page_uuid_4"
 }
 
 expected_card_3 = {
-  "children": [
-    "block_uuid_4"
-  ],
-  "deleted": True,
-  "deleted_at": "2024-10-01T12:00:00Z",
-  "deleted_by_parent": False,
-  "height": 400,
-  "parent_uuid": "page_uuid_2",
-  "properties": {
-    "title": {
-      "rich_text": {
-        "annotations": {
-          "bold": False,
-          "italics": True,
-          "text_size": 18,
-          "underline": False
-        },
-        "rich_text_type": "text",
-        "text": {
-          "content": "User 1s Deleted Card 3",
-          "link": None
-        }
-      }
-    }
-  },
-  "user_id": 1,
-  "uuid": "card_uuid_3",
-  "width": 500,
-  "x_position": 50,
-  "y_position": 50
-}
-
-expected_block_1 = {
-  "children": [],
-  "deleted": False,
-  "deleted_at": None,
-  "deleted_by_parent": False,
-  "parent_block_uuid": None,
-  "parent_card_uuid": "card_uuid_1",
-  "properties": {
+  "record": {
+    "children": [
+      "block_uuid_4"
+    ],
+    "deleted": True,
+    "deleted_at": "2024-10-01T12:00:00Z",
+    "deleted_by_parent": False,
+    "height": 400,
+    "parent_uuid": "page_uuid_2",
     "properties": {
-      "rich_text": {
-        "annotations": {
-          "bold": False,
-          "italics": False,
-          "text_size": 12,
-          "underline": False
-        },
-        "rich_text_type": "text",
-        "text": {
-          "content": "User 1s Block 1",
-          "link": None
+      "title": {
+        "rich_text": {
+          "annotations": {
+            "bold": False,
+            "italics": True,
+            "text_size": 18,
+            "underline": False
+          },
+          "rich_text_type": "text",
+          "text": {
+            "content": "User 1s Deleted Card 3",
+            "link": None
+          }
         }
       }
     },
-    "type": "paragraph"
+    "user_id": 1,
+    "uuid": "card_uuid_3",
+    "version": 1,
+    "width": 500,
+    "x_position": 50,
+    "y_position": 50
   },
-  "user_id": 1,
+  "table": "card",
+  "uuid": "card_uuid_3"
+}
+
+expected_block_1 = {
+  "record": {
+    "children": [],
+    "deleted": False,
+    "deleted_at": None,
+    "deleted_by_parent": False,
+    "parent_block_uuid": None,
+    "parent_card_uuid": "card_uuid_1",
+    "properties": {
+      "properties": {
+        "rich_text": {
+          "annotations": {
+            "bold": False,
+            "italics": False,
+            "text_size": 12,
+            "underline": False
+          },
+          "rich_text_type": "text",
+          "text": {
+            "content": "User 1s Block 1",
+            "link": None
+          }
+        }
+      },
+      "type": "paragraph"
+    },
+    "user_id": 1,
+    "uuid": "block_uuid_1",
+    "version": 0
+  },
+  "table": "block",
   "uuid": "block_uuid_1"
 }
 

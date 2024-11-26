@@ -11,70 +11,39 @@ from server.tests.integration_tests.utils.sql_db_transaction import prime_databa
 
 get_deleted_success = [
   {
-    "parent_title": "User 1s Site",
-    "trash_item": {
+    "parent_title": "User 1s Deleted Space",
+    "record": {
       "children": [
-        "page_uuid_3"
+        "card_uuid_4",
+        "card_uuid_5"
       ],
       "deleted": True,
       "deleted_at": "2024-10-03T12:00:00Z",
       "deleted_by_parent": False,
-      "parent_uuid": "site_uuid_1",
+      "parent_uuid": "space_uuid_2",
       "properties": {
         "title": {
           "rich_text": {
             "annotations": {
               "bold": False,
               "italics": False,
-              "text_size": 24,
+              "text_size": 20,
               "underline": True
             },
             "rich_text_type": "text",
             "text": {
-              "content": "User 1s Deleted Space",
+              "content": "User 1s Deleted Page",
               "link": None
             }
           }
         }
       },
       "user_id": 1,
-      "uuid": "space_uuid_2"
-    }
-  },
-  {
-    "parent_title": "User 1s Page 2",
-    "trash_item": {
-      "children": [
-        "block_uuid_4"
-      ],
-      "deleted": True,
-      "deleted_at": "2024-10-01T12:00:00Z",
-      "deleted_by_parent": False,
-      "height": 400,
-      "parent_uuid": "page_uuid_2",
-      "properties": {
-        "title": {
-          "rich_text": {
-            "annotations": {
-              "bold": False,
-              "italics": True,
-              "text_size": 18,
-              "underline": False
-            },
-            "rich_text_type": "text",
-            "text": {
-              "content": "User 1s Deleted Card 3",
-              "link": None
-            }
-          }
-        }
-      },
-      "user_id": 1,
-      "uuid": "card_uuid_3",
-      "width": 500,
-      "x_position": 50,
-      "y_position": 50
-    }
+      "uuid": "page_uuid_3",
+      "version": 2
+    },
+    "table": "page",
+    "uuid": "page_uuid_3"
   }
 ]
 
@@ -82,7 +51,7 @@ get_deleted_success = [
 class TestGetDeleted(TestCase):
 
     def setUp(self) -> None:
-        prime_database(route=ApiCallsSql.COMPONENTS, sql_file="core_components.sql")
+        prime_database(route=ApiCallsSql.COMPONENTS, sql_file="get_deleted_in_space.sql")
         self.password = "test"
 
     @staticmethod
@@ -107,7 +76,7 @@ class TestGetDeleted(TestCase):
                 'token': cls.generate_jwt_expired(user_id=user_id)
             }
         return requests.get(
-            url=URLs().components + '/deleted/get',
+            url=URLs().components + '/deleted/get/in-space',
             headers=headers,
             data=json.dumps(payload, indent=4)
         )
@@ -115,7 +84,8 @@ class TestGetDeleted(TestCase):
     def test_get_deleted(self):
         # Get the user id from the token
         payload = {
-            "type": "get_deleted"
+            "space_uuid": "space_uuid_2",
+            "type": "get_deleted_in_space"
         }
 
         response = self.api_call(user_id=1, payload=payload)
@@ -125,7 +95,8 @@ class TestGetDeleted(TestCase):
     def test_expired_jwt(self):
         # Get the user id from the token
         payload = {
-            "type": "get_deleted"
+            "space_uuid": "space_uuid_2",
+            "type": "get_deleted_in_space"
         }
 
         response = self.api_call(user_id=1, payload=payload, expired_jwt=True)
@@ -137,7 +108,8 @@ class TestGetDeleted(TestCase):
     def test_get_deleted_no_items(self):
         # Get the user id from the token
         payload = {
-            "type": "get_deleted"
+            "space_uuid": "space_uuid_2",
+            "type": "get_deleted_in_space"
         }
 
         response = self.api_call(user_id=2, payload=payload)
@@ -146,7 +118,8 @@ class TestGetDeleted(TestCase):
 
     def test_wrong_user(self):
         payload = {
-            "type": "get_deleted"
+            "space_uuid": "space_uuid_2",
+            "type": "get_deleted_in_space"
         }
 
         response = self.api_call(user_id=3, payload=payload)
@@ -155,7 +128,8 @@ class TestGetDeleted(TestCase):
 
     def test_wrong_type(self):
         payload = {
-            "type": "get_recursiveee"
+            "space_uuid": "space_uuid_2",
+            "type": "get_deleted_in_spaceeee"
         }
 
         response = self.api_call(user_id=1, payload=payload)

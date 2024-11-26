@@ -1,4 +1,4 @@
-"""This file is responsible for getting all soft deleted components for a user - their trash."""
+"""This file is responsible for getting all components for a user for some given conditions"""
 from flask.views import MethodView, request
 from pydantic import ValidationError
 import logging
@@ -8,16 +8,15 @@ from api.global_schemas.token_headers_schema import TokenHeadersSchema
 from errors.api_error_handling import handle_server_errors
 from auth.users.jwt_manager import JwTManager
 from data_layer.models.helper_functions.components.core_models.base_dal import BaseComponentsDAL
-from data_layer.transactions.operations import GetDeletedSpacesOperation
+from data_layer.transactions.operations import GetAllConditionsOperation
 
 
-class GetDeletedSpaces(MethodView):
+class GetAllConditions(MethodView):
 
     @handle_server_errors
     def get(self):
         """
-        This endpoint gets all soft deleted spaces, pages and card for a user. This essentially gets the trash
-        for a user.
+        This endpoint gets all components for a user given some conditions.
         """
         try:
             token_schema = TokenHeadersSchema(token=request.headers["token"])
@@ -28,29 +27,28 @@ class GetDeletedSpaces(MethodView):
         if jwt_data is None:
             return {"Error": "JWT Invalid"}, 401
         user_id = jwt_data["user_id"]
-
         data = request.json
-        data["user_id"] = user_id
 
         try:
             operation = parse_get_operation(data)
+            operation.conditions.append(("user_id", user_id))
         except Exception as e:
             logging.error("Error parsing operation: %s", str(e))
             return {"Error": "Error parsing operation"}, 404
-        if not isinstance(operation, GetDeletedSpacesOperation):
-            return {"Error": "Incoming data not of get_deleted_spaces operation type"}, 404
+        if not isinstance(operation, GetAllConditionsOperation):
+            return {"Error": "Incoming data not of get_all_conditions operation type"}, 404
 
-        db = BaseComponentsDAL(model="space")
-        spaces = db.get_trash(user_id=user_id)
+        db = BaseComponentsDAL(model=operation.table)
+        result_record_maps = db.get_all_by_conditions(conditions=operation.conditions)
 
         return_list = []
-        for table, trash_item in spaces:
-            return_list.append({"uuid": trash_item.schema.uuid,
-                                "table": table,
-                                "record": trash_item.schema.model_dump(mode="json")})
+        for record_map in result_record_maps:
+            return_list.append({
+                "uuid": record_map.schema.uuid,
+                "table": operation.table,
+                "record": record_map.schema.model_dump(mode="json")
+            })
 
-        sorted_trash = sorted(return_list, key=lambda item: item["record"]["deleted_at"], reverse=True)
-
-        return sorted_trash, 200
+        return return_list, 200
 
 

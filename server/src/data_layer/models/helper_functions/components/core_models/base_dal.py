@@ -62,7 +62,7 @@ class BaseComponentsDAL(QueryMixin):
         This method gets all items in the database that satisfy a list of conditions. Before
         we initiate the get call, we also check the conditions using a QueryMixin method.
         """
-        conditions = self.check_core_get_conditions(conditions=conditions, model_type=self.model)
+        conditions = self.check_core_get_all_conditions(conditions=conditions, model_type=self.model)
         instances = self.filter_all_by_conditions(conditions=conditions)
         retrieved_results = []
 
@@ -134,58 +134,99 @@ class BaseComponentsDAL(QueryMixin):
 
         return return_record_maps
 
-    def get_trash(self, user_id: int, parent_uuid: Optional[str] = None) \
-            -> Union[List[Tuple[str, str, RecordMap]], List[Tuple[str, RecordMap]]]:
+    def get_trash_in_space(self, user_id: int, space_uuid: str) -> List[Tuple[str, str, RecordMap]]:
         """
-        Retrieves deleted items where the parent is not deleted for a given model, for a given user. This is essentially
-        the user's trash, and is only available if 'self.model' is site or block.
+        Retrieves deleted pages or cards for a user within a specified space, ensuring that the items
+        are not deleted by their parent and that their parent entities are not themselves deleted.
+        This method supports `ModelType.PAGE` and `ModelType.CARD`.
 
-        The optional parent_uuid can subset and check for deleted items only with a given parent_uuid. This is easy as
-        get_trash doesn't work on block or site, and only works on models with a parent_uuid field.
+        **Query Construction and Joins:**
 
-        We then return the parent path if the model is card or page. Built into this is the assumption we either get
-        the trash within a space, or just the deleted spaces.
+        1. **Initialize the Base Query:**
+           - Get the model class from `self.model.value` (either `Page` or `Card`).
+           - Start a query on this model: `query = self.session.query(current_model)`.
+           - Apply base conditions:
+             - The item is deleted: `current_model.deleted == True`.
+             - Not deleted by parent: `current_model.deleted_by_parent == False`.
+             - Belongs to the user: `current_model.user_id == user_id`.
 
-        We also check to ensure that the parent isn't deleted if this isn't getting the trash within spaces. Built into
-        this logic is the assumption you won't be getting the trash within a space if that space is deleted.
+        2. **Model-Specific Joins and Conditions:**
+
+           - **For `ModelType.PAGE`:**
+             - Join the parent `Space` model using the `parent` relationship.
+             - Ensure the parent space is not deleted: `parent_model.deleted == False`.
+             - Filter pages within the specified space: `current_model.parent_uuid == space_uuid`.
+
+           - **For `ModelType.CARD`:**
+             - Join the parent `Page` model using `parent`.
+             - Join the grandparent `Space` model from the parent `Page`.
+             - Ensure the parent page and grandparent space are not deleted.
+             - Filter cards whose parent pages belong to the specified space.
+
+        **Understanding the Joins:**
+
+        - **Why Join?**
+          - To access attributes (`deleted` status) of parent models which are not directly available.
+          - Joins bring related tables into the query, enabling conditions on parent attributes.
+
+        - **Order of Operations:**
+          - Perform joins before adding conditions that reference the joined models.
+          - This ensures SQLAlchemy can resolve all references correctly.
+
+        - **Dynamic Relationships:**
+          - Use `getattr()` to access relationships (`parent`) dynamically based on `self.model`.
+          - This avoids hardcoding model names and keeps the method flexible.
         """
         # Checks
-        if self.model == ModelType.SITE or self.model == ModelType.BLOCK:
+        if self.model not in [ModelType.PAGE, ModelType.CARD]:
             raise ValueError(f"The get_trash method isn't allowed on {self.model}.")
 
-        # Define conditions for the current model
-        conditions = {
-            'deleted': True,
-            'deleted_by_parent': False,
-            'user_id': user_id
-        }
+        # Preset some crucial variables
+        current_model = self.model.value
+        query = self.session.query(current_model)
+        conditions = [
+            current_model.deleted == True,
+            current_model.deleted_by_parent == False,
+            current_model.user_id == user_id,
+        ]
 
-        if parent_uuid:
-            conditions['parent_uuid'] = parent_uuid
+        # Add to query depending on model
+        if self.model == ModelType.PAGE:
+            parent_rel = getattr(current_model, 'parent')
+            parent_model = parent_rel.property.mapper.class_
+            query = query.join(parent_rel)
 
-        # Start building the query
-        query = self.session.query(self.model.value).filter_by(**conditions)
+            conditions.append(parent_model.deleted == False)
+            conditions.append(current_model.parent_uuid == space_uuid)
 
-        # Execute the query
-        instances = query.all()
+        elif self.model == ModelType.CARD:
+            parent_rel = getattr(current_model, 'parent')
+            parent_model = parent_rel.property.mapper.class_
+            query = query.join(parent_rel)
+
+            grandparent_rel = getattr(parent_model, 'parent')
+            grandparent_model = grandparent_rel.property.mapper.class_
+            query = query.join(grandparent_rel)
+
+            conditions.extend([
+                parent_model.deleted == False,
+                grandparent_model.deleted == False,
+                parent_model.parent_uuid == space_uuid
+            ])
+
+        instances = query.filter(*conditions).all()
 
         # Create return list
         return_list = []
         for instance in instances:
-            if self.model != ModelType.SPACE and instance.parent.deleted:
-                continue
-
             record_map = RecordMap.from_model_instance(
                 model=self.model,
                 instance=instance,
                 operation_type="get"
             )
 
-            if self.model != ModelType.SPACE:
-                parent_title = instance.parent.properties['title']['rich_text']['text']['content']
-                return_list.append((self.model.to_str(), parent_title, record_map))
-            else:
-                return_list.append((self.model.to_str(), record_map))
+            parent_title = instance.parent.properties['title']['rich_text']['text']['content']
+            return_list.append((self.model.to_str(), parent_title, record_map))
 
         return return_list
 

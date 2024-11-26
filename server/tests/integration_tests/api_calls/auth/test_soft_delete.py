@@ -91,7 +91,7 @@ class TestSoftDelete(TestCase):
         response = TestSoftDelete.api_call(user_id=2)
         body = response.json()
 
-        self.assertEqual(body, {"Error": "User must be confirmed before resetting password"})
+        self.assertEqual(body, {"Error": "User must be confirmed before soft deleting"})
         self.assertEqual(response.status_code, 401)
 
     def test_user_already_deleted(self):

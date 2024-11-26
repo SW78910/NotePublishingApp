@@ -29,6 +29,24 @@ class QueryMixin:
 
         return conditions
 
+    @staticmethod
+    def check_core_get_all_conditions(conditions: List[Tuple[str, Any]], model_type: ModelType) -> List[Tuple[str, Any]]:
+        """
+        This method takes in a list of conditions and a model and checks them. It ensures deleted isn't a condition
+        if the model is site, and ensures that 'user_id' is in the conditions list.
+        """
+        condition_fields = []
+        for key, value in conditions:
+            condition_fields.append(key)
+
+        if model_type.to_str() == "site":
+            if "deleted" in condition_fields:
+                raise ValueError("Error - deleted present in conditions in site model - site has no deleted field.")
+        if "user_id" not in condition_fields:
+            raise ValueError("Error - user_id not present in conditions - user_id must be present.")
+
+        return conditions
+
     def desired_fields_error_handling(self, desired_fields: List[str], recursive: bool = False) -> None:
         """
         This method does the necessary checks on desired_fields.

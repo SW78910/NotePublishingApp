@@ -22,8 +22,10 @@ The `./server` directory holds the backend for the application. A brief summary 
 - Pydantic model validators account for most errors if the user was sensible. If they've done something really dumb,
   and it would be caught by the db or another area, we let it be caught there.
 - Components don't have sub-URLs. These will be generated from the title of the component. 
-- We don't currently have a batched get endpoint. Get recursive serves this purpose, and for now it doesn't seem as 
-  it's needed.
+- We don't currently have a batched get endpoint which takes in pointers. Get recursive serves this purpose, as well as
+  get all by conditions, so for now it doesn't seem as if a batched get via pointers endpoint is needed. This get all
+  by conditions endpoint doesn't throw an error if the conditions are wrong or the user is wrong and nothing is found.
+  This is fine for MVP.
 - I've just integration tested and haven't unit tested.
 
 ### Transactions Limitations
@@ -61,7 +63,7 @@ There are a few limitations of this system that could be upgraded -
      MVP though.
   4. Lastly, space has a deleted_by_parent field on it even though it can never be deleted by parent. In the future it
      may be worth refactoring this out and adding model logic into my undelete and delete recursively endpoints. But for 
-     MVP this is fine.
+     MVP this is fine. 
 
 ### Auth Limitations - 
 - We don't currently use Auth 2.0.
