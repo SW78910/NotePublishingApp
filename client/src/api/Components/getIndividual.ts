@@ -13,7 +13,11 @@ type InputSchema = GetIndividualOperation
 
 // Now define the endpoint output schema
 type ComponentRecordTypes = "block" | "card" | "page" | "space" | "site"
-type OutputSchema =  SpecificRecordMap<ComponentRecordTypes>
+type OutputSchema<T extends ComponentRecordTypes = ComponentRecordTypes> = {
+    uuid: string,
+    table: T,
+    record: TableToRecord[T] 
+} 
 
 
 // Type for the getIndividual function

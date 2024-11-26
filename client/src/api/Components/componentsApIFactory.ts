@@ -1,11 +1,13 @@
-import { getDeleted, GetDeletedFunction } from "./getDeleted";
+import { getDeletedInSpace, GetDeletedInSpaceFunction } from "./getDeletedInSpace";
+import { getAllConditions, GetAllConditionsFunction } from "./getAllConditions";
 import { getIndividual, GetIndividualFunction } from "./getIndividual";
 import { getRecursive, GetRecursiveFunction } from "./getRecursive";
 import { transactionPost, TransactionPostFunction } from "./transactionPost";
 
 // Define types of Component API Functions
 type FunctionTypeMapper = {
-  getDeleted: GetDeletedFunction;
+  getDeletedInSpace: GetDeletedInSpaceFunction;
+  getAllConditions: GetAllConditionsFunction;
   getIndividual: GetIndividualFunction;
   getRecursive: GetRecursiveFunction;
   transactionPost: TransactionPostFunction;
@@ -16,7 +18,8 @@ type ComponentFunctionTypes = keyof FunctionTypeMapper;
 export class ComponentFunctionFactory {
   // The key in componentFunctions is tied to the type of its equivalent function
   public componentFunctions: FunctionTypeMapper = {
-    getDeleted: getDeleted,
+    getDeletedInSpace: getDeletedInSpace,
+    getAllConditions: getAllConditions,
     getIndividual: getIndividual,
     getRecursive: getRecursive,
     transactionPost: transactionPost,

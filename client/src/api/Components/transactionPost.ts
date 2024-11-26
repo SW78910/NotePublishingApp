@@ -12,7 +12,7 @@ type InputSchema = Transaction
 
 
 // Now define the endpoint output schema
-type OutputSchema = { txId: boolean }
+type OutputSchema = { txId: string, success: boolean }
 
 
 // Type for the transactionPost function

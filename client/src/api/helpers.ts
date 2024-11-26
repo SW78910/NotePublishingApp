@@ -54,8 +54,13 @@ export async function httpRequest({ url, httpMethod, args, jwt }: HttpRequestPar
     } catch (error) {
         if (axios.isAxiosError(error)) {
             if (error.response) {
-                // Handle error responses with a status code
-                return { status: error.response.status, body: error.response.data || error.message || {} }
+                // Handle error responses from the backend with a status code
+                const data = error.response.data || {};
+                const errorDetails = {
+                    Error: data.Error || "Unknown Error",
+                    Message: data.Message || "No additional message provided",
+                }
+                return { status: error.response.status, body: errorDetails }
             } else if (error.request) {
                 // Handle network or server unreachable
                 return { status: 0, body: { Error: "Network Error or server unreachable" } }

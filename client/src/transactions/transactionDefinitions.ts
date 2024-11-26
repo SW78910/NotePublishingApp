@@ -9,9 +9,11 @@ export enum OperationVariants {
     ListRemove = "list_remove",
     GetIndividual = "get_individual",
     GetRecursive = "get_recursive",
-    GetDeleted = "get_deleted",
+    GetAllConditions = "get_all_conditions",
+    GetDeletedInSpace = "get_deleted_in_space",
     UndeleteRecursive = "undelete_recursive",
-    DeleteRecursive = "delete_recursive"
+    DeleteRecursive = "delete_recursive",
+    HardDelete = "hard_delete"
 }
 
 // Specific operation for "Set"
@@ -75,7 +77,6 @@ export type CreateOperation = t.Infer<typeof createOperationSchema>;
 export const getIndividualOperationSchema = t.object({
   table: t.string,
   uuid: t.string,
-  user_id: t.number,
   conditions: t.optional(t.array(t.tuple(t.string, t.any))),
   type: t.literal(OperationVariants.GetIndividual),
 });
@@ -86,26 +87,33 @@ export type GetIndividualOperation = t.Infer<typeof getIndividualOperationSchema
 export const getRecursiveOperationSchema = t.object({
   start_point: t.string,
   uuid: t.string,
-  user_id: t.number,
   break_point: t.optional(t.string),
   type: t.literal(OperationVariants.GetRecursive),
 });
 
 export type GetRecursiveOperation = t.Infer<typeof getRecursiveOperationSchema>;
 
-// Specific operation for "GetDeleted"
-export const getDeletedOperationSchema = t.object({
-  user_id: t.number,
-  type: t.literal(OperationVariants.GetDeleted),
+// Specific operation for "GetAllConditions"
+export const GetAllConditionsOperationSchema = t.object({
+  table: t.string,
+  conditions: t.array(t.tuple(t.string, t.any)),
+  type: t.literal(OperationVariants.GetAllConditions),
 });
 
-export type GetDeletedOperation = t.Infer<typeof getDeletedOperationSchema>;
+export type GetAllConditions = t.Infer<typeof GetAllConditionsOperationSchema>;
+
+// Specific operation for "GetDeletedInSpace"
+export const getDeletedInSpaceOperationSchema = t.object({
+  space_uuid: t.string,
+  type: t.literal(OperationVariants.GetDeletedInSpace),
+});
+
+export type GetDeletedInSpaceOperation = t.Infer<typeof getDeletedInSpaceOperationSchema>;
 
 // Specific operation for "UndeleteRecursive"
 export const undeleteRecursiveOperationSchema = t.object({
   start_table: t.string,
   uuid: t.string,
-  user_id: t.number,
   type: t.literal(OperationVariants.UndeleteRecursive),
 });
 
@@ -115,12 +123,20 @@ export type UndeleteRecursiveOperation = t.Infer<typeof undeleteRecursiveOperati
 export const deleteRecursiveOperationSchema = t.object({
   start_table: t.string,
   uuid: t.string,
-  user_id: t.number,
   deletion_time: t.datetime,
   type: t.literal(OperationVariants.DeleteRecursive),
 });
 
 export type DeleteRecursiveOperation = t.Infer<typeof deleteRecursiveOperationSchema>;
+
+// Specific operation for "HardDelete"
+export const hardDeleteOperationSchema = t.object({
+  tabLe: t.string,
+  uuid: t.string,
+  type: t.literal(OperationVariants.HardDelete),
+});
+
+export type HardDeleteOperation = t.Infer<typeof hardDeleteOperationSchema>;
 
 // Full union types for all operations
 export const operations = t.union(
@@ -130,9 +146,11 @@ export const operations = t.union(
   listRemoveOperationSchema,
   getIndividualOperationSchema,
   getRecursiveOperationSchema,
-  getDeletedOperationSchema,
+  GetAllConditionsOperationSchema,
+  getDeletedInSpaceOperationSchema,
   undeleteRecursiveOperationSchema,
-  deleteRecursiveOperationSchema
+  deleteRecursiveOperationSchema,
+  hardDeleteOperationSchema
 );
 
 export type Operations = t.Infer<typeof operations>;
@@ -144,7 +162,8 @@ export const componentPostOperations = t.union(
   listInsertOperationSchema,
   listRemoveOperationSchema,
   undeleteRecursiveOperationSchema,
-  deleteRecursiveOperationSchema
+  deleteRecursiveOperationSchema,
+  hardDeleteOperationSchema
 );
 
 export type ComponentPostOperations = t.Infer<typeof componentPostOperations>;

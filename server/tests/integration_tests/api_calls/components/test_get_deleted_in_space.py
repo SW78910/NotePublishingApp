@@ -76,7 +76,7 @@ class TestGetDeleted(TestCase):
                 'token': cls.generate_jwt_expired(user_id=user_id)
             }
         return requests.get(
-            url=URLs().components + '/deleted/get/in-space',
+            url=URLs().components + '/deleted/space/get',
             headers=headers,
             data=json.dumps(payload, indent=4)
         )

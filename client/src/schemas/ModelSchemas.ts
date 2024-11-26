@@ -81,6 +81,7 @@ export const SpaceSchema = t.object({
     user_id: t.number,
     parent_uuid: t.uuid,
     children: t.array(t.string),
+    active: t.boolean,
     deleted: t.boolean,
     deleted_at: t.optional(t.datetime),
     deleted_by_parent: t.boolean,

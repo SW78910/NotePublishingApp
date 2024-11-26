@@ -13,7 +13,12 @@ type InputSchema = GetRecursiveOperation
 
 // Now define the endpoint output schema
 type ComponentRecordTypes = "block" | "card" | "page" | "space" | "site"
-type OutputSchema =  SpecificRecordMap<ComponentRecordTypes>
+type GetRecursiveArrayItem<T extends ComponentRecordTypes = ComponentRecordTypes> = {
+    uuid: string,
+    table: T,
+    record: TableToRecord[T]
+} 
+type OutputSchema = GetRecursiveArrayItem[]
 
 
 // Type for the getRecursive function
