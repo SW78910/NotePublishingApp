@@ -22,10 +22,6 @@ The `./server` directory holds the backend for the application. A brief summary 
 - Pydantic model validators account for most errors if the user was sensible. If they've done something really dumb,
   and it would be caught by the db or another area, we let it be caught there.
 - Components don't have sub-URLs. These will be generated from the title of the component. 
-- We don't currently have a batched get endpoint which takes in pointers. Get recursive serves this purpose, as well as
-  get all by conditions, so for now it doesn't seem as if a batched get via pointers endpoint is needed. This get all
-  by conditions endpoint doesn't throw an error if the conditions are wrong or the user is wrong and nothing is found.
-  This is fine for MVP.
 - I've just integration tested and haven't unit tested.
 
 ### Transactions Limitations
@@ -134,4 +130,15 @@ There are a few limitations of this system that could be upgraded -
   have the database methods take in a batch of changes. So we create a batch of update record maps from a batch of 
   transactions, then write them all to the db at once. 
 - This would mean introducing an in memory key-value store to track versions.
+
+### Get Limitations - 
+- We don't currently have a batched get endpoint which takes in pointers. Get recursive serves this purpose, as well as
+  get all by conditions, so for now it doesn't seem as if a batched get via pointers endpoint is needed.
+- The reason we don't have this batched get via pointers endpoint is because it would assume we know the records we want before
+  we hit the backend. But this works by the loaders pulling from the backend, updating the caches, but us using the caches for 
+  quick loads/optimistic updates. With this in mind, there's not really a situation where we know the records we need but only
+  have the pointers
+
+- Note - the get all by conditions endpoint doesn't throw an error if the conditions are wrong or the user is wrong and nothing is 
+  found. This is fine for MVP.
 

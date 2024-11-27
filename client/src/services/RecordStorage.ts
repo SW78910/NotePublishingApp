@@ -8,46 +8,38 @@ import {
 } from "tuple-database"
 import { IndexedDbTupleStorage } from "tuple-database/storage/IndexedDbTupleStorage"
 // import { FuzzyMatch, computeMatchScore, fuzzyMatch } from "../../shared/fuzzyMatch"
-import { iterateRecordMap } from "../helpers/recordMapHelpers"
-import {
-	RecordMap,
-	RecordPointer,
-	RecordTable,
-	RecordValue,
-} from "../schemas/recordMapSchemas"
+import { iterateComponentsRecordMap } from "../helpers/recordMapHelpers"
+import { ComponentsRecordMap, RecordPointer, ComponentsRecordTable, AllRecordTable, RecordValue, TableToRecord } from "../schemas/recordMapSchemas"
+
 
 const debug = (...args: any[]) => {
 	// console.log("recordStorage:", ...args)
 }
 
-type modelsWithChildren = "block" | "card" | "page"| "space" | "site"
+type conditionsItemKey<T extends ComponentsRecordTable = ComponentsRecordTable> = keyof RecordValue[T]
+type conditionsList = [field: conditionsItemKey, value: any][]
+
+function conditionsCheck(conditions: conditionsList): boolean {
+    return conditions.some(([field]) => field === "user_id")
+}
+
 type modelsWithParent = "block" | "card" | "page"| "space"
 type possibleGetParentTypes = "card" | "page" | "space"
 
-type RecordChange<T extends RecordTable = RecordTable> = {
+type RecordChange<T extends ComponentsRecordTable = ComponentsRecordTable> = {
 	[K in T]: {
-		table: K
-		uuid: string
-		before: RecordValue<K> | undefined
-		after: RecordValue<K> | undefined
-	}
+	  table: K
+	  uuid: string
+	  before: RecordValue<K> | undefined
+	  after: RecordValue<K> | undefined
+	};
 }[T]
-
-type ConstrainedRecordChange<T extends RecordTable = RecordTable, AllowedTables extends T = T> = {
-  [K in AllowedTables]: {
-    table: K;
-    uuid: string;
-    before: RecordValue<K> | undefined;
-    after: RecordValue<K> | undefined;
-  };
-}[AllowedTables];
-
 
 type StorageVersion = { key: ["version"]; value: number }
 
 type RecordTuples = {
-	[K in RecordTable]: { key: [K, string]; value: RecordValue<K> }
-}[RecordTable]
+	[K in ComponentsRecordTable]: { key: [K, string]; value: RecordValue<K> }
+}[ComponentsRecordTable]
 
 type GetChildrenIndexTuple = {
     key: ["index", "getChildren", { parent_uuid: string }, { position: number }, { child_table: string }, { child_uuid: string }]
@@ -68,27 +60,39 @@ type RecordStorageSchema =
 
 // Writing this with transactionalReadWriteAsync is important because it will handle retries!
 const writeRecordMap = transactionalReadWriteAsync<RecordStorageSchema>()(
-	async (tx, recordMap: RecordMap, force = false) => {
-		for (const { table, uuid, record } of iterateRecordMap(recordMap)) {
-			const existing = await tx.get([table, uuid])
+	async (tx, recordMap: ComponentsRecordMap, force = false) => {
+        for (const { table, uuid, record } of iterateComponentsRecordMap(recordMap)) {
+			if (record.deleted) {
+				// If the record is deleted, remove it from the cache if it exists
+				const existing = await tx.get([table, uuid])
+				if (existing) {
+					tx.remove([table, uuid])
+					// Update indexes accordingly
+					const change = { uuid, table, before: existing, after: undefined } as RecordChange
+					await indexChildren(tx, change)
+					await indexParent(tx, change)
+				}
 
-			if (force || !existing || existing.version < record.version) {
-				// Write primary index.
-				tx.set([table, uuid], record)
-
-				// Write secondary indexes.
-				const change = { uuid, table, before: existing, after: record } as RecordChange
-				await indexChildren(tx, change)
-				await indexParent(tx, change)
+			} else {
+				const existing = await tx.get([table, uuid]);
+				if (force || !existing || existing.version < record.version) {
+					// Write primary index.
+					tx.set([table, uuid], record)
+			
+					// Write secondary indexes.
+					const change = { uuid, table, before: existing, after: record } as RecordChange
+					await indexChildren(tx, change)
+					await indexParent(tx, change)
+				}
 			}
-		}
+        }
 	}
 )
 
 // TODO: consolidate all indexes with the RecordCache.
 const indexChildren = transactionalReadWriteAsync<RecordStorageSchema>()(
 	async (tx, change: RecordChange) => {
-		const { before, after, table } = change as ConstrainedRecordChange<RecordTable, modelsWithChildren>
+		const { before, after, table } = change
         if (!["block", "card", "page", "space", "site"].includes(table)) return
         
         let indexKey: GetChildrenIndexTuple["key"] | undefined
@@ -162,8 +166,8 @@ function getParentTypeForTable(table: possibleGetParentTypes): string {
 }
 
 const indexParent = transactionalReadWriteAsync<RecordStorageSchema>()(
-	async (tx, change: RecordChange) => {
-		const { before, after, table } = change as ConstrainedRecordChange<RecordTable, modelsWithParent>
+	async (tx, change: RecordChange<modelsWithParent>) => {
+		const { before, after, table } = change 
         if (!["block", "card", "page", "space"].includes(table)) return
 
         let beforeKey: GetParentIndexTuple["key"] | undefined
@@ -211,7 +215,7 @@ const getChildren = transactionalReadAsync<RecordStorageSchema>()(
 
 		const children = result
 			.map(({ key }) => namedTupleToObject(key))
-			.map(({ child_table, child_uuid }) => [child_table, child_uuid] as [RecordTable, string])
+			.map(({ child_table, child_uuid }) => [child_table, child_uuid] as [ComponentsRecordTable, string])
 
 			const allChildren = await Promise.all(
 				children.map(([child_table, child_uuid]) =>
@@ -239,7 +243,7 @@ const getParent = transactionalReadAsync<RecordStorageSchema>()(
 
 		// Extract the singular parent
 		const { parent_table, parent_uuid } = namedTupleToObject(result[0].key) as {
-			parent_table: RecordTable;
+			parent_table: ComponentsRecordTable;
 			parent_uuid: string;
 		};
 
@@ -272,9 +276,7 @@ export class RecordStorage {
 	}
 
 	// Records by primary index.
-	async getRecord<T extends RecordTable>(
-		pointer: RecordPointer<T>
-	): Promise<RecordValue<T> | undefined> {
+	async getRecord<T extends ComponentsRecordTable>(pointer: RecordPointer<T>): Promise<RecordValue<T> | undefined> {
 		await this.ready
 		const result = await this.db.get([pointer.table, pointer.uuid])
 		if (result) debug("hit", [pointer.table, pointer.uuid])
@@ -282,7 +284,28 @@ export class RecordStorage {
 		return result as RecordValue<T> | undefined
 	}
 
-	async writeRecordMap(recordMap: RecordMap, force = false) {
+	async getAllConditions<T extends ComponentsRecordTable = ComponentsRecordTable>(table: T, conditions: conditionsList): Promise<RecordValue<T>[]> {
+		await this.ready;
+	
+		if (!["block", "card", "page", "space", "site"].includes(table)) {
+			throw new Error(`Invalid table: ${table}`)
+		}
+		const conditions_success = conditionsCheck(conditions)
+		if (!conditions_success) throw new Error("The conditions must include a 'user_id' field.")
+		
+		// No need for .then as await unwraps the promise
+		const results = await this.db
+			.subspace([table as "block" | "card" | "page" | "space" | "site"])
+			.scan()
+		const records = results.map(({ value }) => value as RecordValue<T>);
+		const filteredRecords = records.filter((record) =>
+			conditions.every(([field, value]) => record[field] === value)
+		)
+	
+		return filteredRecords
+	}
+
+	async writeRecordMap(recordMap: ComponentsRecordMap, force = false) {
 		await this.ready
 		await writeRecordMap(this.db, recordMap, force)
 	}

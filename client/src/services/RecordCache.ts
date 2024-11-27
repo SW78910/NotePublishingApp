@@ -12,41 +12,29 @@ import {
 	TupleTransactionApi,
 	namedTupleToObject,
 } from "tuple-database"
-import { iterateRecordMap } from "../helpers/recordMapHelpers"
-import { RecordMap, RecordPointer, RecordTable, RecordValue } from "../schemas/recordMapSchemas"
+import { iterateComponentsRecordMap } from "../helpers/recordMapHelpers"
+import { ComponentsRecordMap, RecordPointer, ComponentsRecordTable, AllRecordTable, RecordValue, TableToRecord } from "../schemas/recordMapSchemas"
+import { GetAllConditions } from "../transactions/transactionDefinitions"
 
-// type modelsFromUserId = "block" | "card" | "page"| "space" | "site"
-type modelsWithChildren = "block" | "card" | "page"| "space" | "site"
+type conditionsItemKey<T extends ComponentsRecordTable = ComponentsRecordTable> = keyof RecordValue[T]
+type conditionsList = [field: conditionsItemKey, value: any][]
+
 type modelsWithParent = "block" | "card" | "page"| "space"
 type possibleGetParentTypes = "card" | "page" | "space"
 
-type RecordChange<T extends RecordTable = RecordTable> = {
-	[K in T]: {
-		table: K
-		uuid: string
-		before: RecordValue<K> | undefined
-		after: RecordValue<K> | undefined
-	}
+type RecordChange<T extends ComponentsRecordTable = ComponentsRecordTable> = {
+  [K in T]: {
+    table: K
+    uuid: string
+    before: RecordValue<K> | undefined
+    after: RecordValue<K> | undefined
+  };
 }[T]
 
-type ConstrainedRecordChange<T extends RecordTable = RecordTable, AllowedTables extends T = T> = {
-  [K in AllowedTables]: {
-    table: K;
-    uuid: string;
-    before: RecordValue<K> | undefined;
-    after: RecordValue<K> | undefined;
-  };
-}[AllowedTables];
-
-
 type RecordTuples = {
-	[K in RecordTable]: { key: [K, string]; value: RecordValue<K> }
-}[RecordTable]
+	[K in ComponentsRecordTable]: { key: [K, string]; value: RecordValue<K> }
+}[ComponentsRecordTable]
 
-// type GetComponentsForUserIndexTuple = {
-//     key: ["index", "getComponents", { table: string }, { user_id: number }, { uuid: string }]
-// 	value: undefined
-// }
 
 // Note - table and uuid are the table and uuid of the child. The uuid is singular because although
 // a parent has many children each index entry represents a single parent-child relationship. 
@@ -67,7 +55,6 @@ type GetParentIndexTuple = {
 
 type RecordCacheSchema = 
     | RecordTuples
-    // | GetComponentsForUserIndexTuple
     | GetChildrenIndexTuple
     | GetParentIndexTuple
 
@@ -77,42 +64,70 @@ export class RecordCache {
 	)
 
     // Attribute caches for indexes
+    // string is parent, value is child uuids
 	private getChildrenCache = new Map<string, { childIds: string[] }>();
+    // string is child, value is parent uuid
 	private getParentCache = new Map<string, { parentId: string | null }>();
 
 	// Records by primary index.
-	getRecord<T extends RecordTable>(pointer: RecordPointer<T>): RecordValue<T> | undefined {
+	getRecord<T extends ComponentsRecordTable>(pointer: RecordPointer<T>): RecordValue<T> | undefined {
 		return this.db.get([pointer.table, pointer.uuid]) as RecordValue<T> | undefined
 	}
 
-	subscribeRecord<T extends RecordTable>(pointer: RecordPointer<T>, fn: () => void): () => void {
+	subscribeRecord<T extends ComponentsRecordTable>(pointer: RecordPointer<T>, fn: () => void): () => void {
 		return this.db.subscribe(
 			{ gte: [pointer.table, pointer.uuid], lte: [pointer.table, pointer.uuid] },
 			fn
 		)
 	}
 
-	writeRecordMap(recordMap: RecordMap, force = false) {
-		const tx = this.db.transact()
-
-		for (const { table, uuid, record } of iterateRecordMap(recordMap)) {
-			const existing = tx.get([table, uuid])
-            if (force || !existing || existing.version < record.version) {
-                // Write primary index.
-                tx.set([table, uuid], record)
-
-                // Write secondary indexes.
-                const change = { uuid, table, before: existing, after: record } as RecordChange
-                // this.indexGetComponents(tx, change)
-                this.indexChildren(tx, change)
-                this.indexParent(tx, change)
+	writeRecordMap(recordMap: ComponentsRecordMap, force = false) {
+        const tx = this.db.transact();
+      
+        for (const { table, uuid, record } of iterateComponentsRecordMap(recordMap)) {
+          if (record.deleted) {
+            // If the record is deleted, remove it from the cache if it exists
+            const existing = tx.get([table, uuid])
+            if (existing) {
+              tx.remove([table, uuid])
+              // Update indexes accordingly
+              const change = { uuid, table, before: existing, after: undefined } as RecordChange
+              this.indexChildren(tx, change)
+              this.indexParent(tx, change)
             }
-		}
+          } else {
+            const existing = tx.get([table, uuid]);
+            if (force || !existing || existing.version < record.version) {
+              // Write primary index.
+              tx.set([table, uuid], record)
+      
+              // Write secondary indexes.
+              const change = { uuid, table, before: existing, after: record } as RecordChange
+              this.indexChildren(tx, change)
+              this.indexParent(tx, change)
+            }
+          }
+        }
+      
+        tx.commit()
+    }
+      
+    getAllConditions<T extends ComponentsRecordTable = ComponentsRecordTable>(table: T, conditions: conditionsList) {
+        if (!["block", "card", "page", "space", "site"].includes(table)) return
 
-		tx.commit()
-	}
+        const records = this.db
+            .subspace([table as "block" | "card" | "page" | "space" | "site"])
+            .scan()
+            .map(({ value }) => value as RecordValue<T>)
+            .filter(record => {
+                // Check all conditions for the record
+                return conditions.every(([field, value]) => record[field] === value);
+            })
 
-	purgeRecords(pointers: RecordPointer[]) {
+        return records
+    }
+
+	purgeRecords(pointers: RecordPointer<ComponentsRecordTable>[]) {
 		const tx = this.db.transact()
 
 		for (const pointer of pointers) {
@@ -129,30 +144,6 @@ export class RecordCache {
 
 		tx.commit()
 	}
-
-	// // TODO: consolidate all indexes with RecordStorage
-	// private indexGetComponents(tx: TupleTransactionApi<RecordCacheSchema>, change: RecordChange) {
-	// 	const { before, after, table } = change as ConstrainedRecordChange<RecordTable, modelsFromUserId>
-    //     if (!["space", "site"].includes(table)) return
-
-	// 	let beforeKey: GetComponentsForUserIndexTuple["key"] | undefined
-	// 	let afterKey: GetComponentsForUserIndexTuple["key"] | undefined
-
-	// 	if (before && !before.deleted) {
-	// 		const { user_id: user_id, uuid: uuid } = before
-	// 		beforeKey = ["index", "getComponents", { table }, { user_id }, { uuid }]
-	// 	}
-	// 	if (after && !after.deleted) {
-	// 		const { user_id: user_id, uuid: uuid } = after
-	// 		afterKey = ["index", "getComponents", { table }, { user_id }, { uuid }]
-	// 	}
-
-	// 	// No update to the index!
-	// 	if (isEqual(beforeKey, afterKey)) return
-
-	// 	if (beforeKey) tx.remove(beforeKey)
-	// 	if (afterKey) tx.set(afterKey, undefined)
-	// }
 
     // getChildren index
 	getChildren(parentUuid: string) {
@@ -182,7 +173,7 @@ export class RecordCache {
     // entry corresponding to the child_uuid of the record that changed. However, the index entry
     // only changes if the parent_uuid changes, as that's the information it stores.
     private indexChildren(tx: TupleTransactionApi<RecordCacheSchema>, change: RecordChange) {
-        const { before, after, table } = change as ConstrainedRecordChange<RecordTable, modelsWithChildren>
+        const { before, after, table } = change
         if (!["block", "card", "page", "space", "site"].includes(table)) return
         
         let indexKey: GetChildrenIndexTuple["key"] | undefined
@@ -193,7 +184,8 @@ export class RecordCache {
 
         if (before && !before.deleted) {
             beforeChildren = before.children
-            parentUuid = before.uuid        }
+            parentUuid = before.uuid        
+        }
 
         if (after && !after.deleted) {
             afterChildren = after.children
@@ -281,7 +273,7 @@ export class RecordCache {
     }
 
     private indexParent(tx: TupleTransactionApi<RecordCacheSchema>, change: RecordChange) {
-        const { before, after, table } = change as ConstrainedRecordChange<RecordTable, modelsWithParent>
+        const { before, after, table } = change as RecordChange<modelsWithParent>
         if (!["block", "card", "page", "space"].includes(table)) return
 
         let beforeKey: GetParentIndexTuple["key"] | undefined

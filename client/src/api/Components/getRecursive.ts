@@ -4,7 +4,7 @@ import { ApiResponse, httpRequest, validateResponse, HttpRequestParams, ApiFunct
 import * as t from "../../helpers/dataTypes"
 import { getJwt } from "../localStorageAuth/localStorageAuth"
 import { GetRecursiveOperation } from "../../transactions/transactionDefinitions"
-import { TableToRecord, SpecificRecordMap } from "../../schemas/recordMapSchemas"
+import { TableToRecord } from "../../schemas/recordMapSchemas"
 
 
 // Define endpoint input schema
