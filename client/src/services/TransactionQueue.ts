@@ -1,7 +1,7 @@
 import { flatten, isEqual, uniqWith } from "lodash"
 import { DeferredPromise } from "../helpers/deferredPromise"
 import { ReactiveMap } from "../helpers/reactiveMap"
-import { RecordPointer, RecordTable } from "../schemas/recordMapSchemas"
+import { RecordPointer, ComponentsRecordTable } from "../schemas/recordMapSchemas"
 import { sleep } from "../helpers/sleep"
 import { Transaction } from "../transactions/transactionDefinitions"
 import { ApiFactory } from "../api/apiFactory"
@@ -18,7 +18,7 @@ import {
 
 type Thunk = { deferred: DeferredPromise<void>; transaction: Transaction }
 
-function pointerToKey<T extends RecordTable>(pointer: RecordPointer<T>) {
+function pointerToKey<T extends ComponentsRecordTable>(pointer: RecordPointer<T>) {
 	return [pointer.table, pointer.uuid].join(":")
 }
 
@@ -36,7 +36,7 @@ export class TransactionQueue {
 
 	private pendingWrites = new ReactiveMap<string, number>()
 
-	private incPendingWrites(pointers: RecordPointer[]) {
+	private incPendingWrites(pointers: RecordPointer<ComponentsRecordTable>[]) {
 		const writes = pointers.map(pointerToKey).map((key) => {
 			const n = this.pendingWrites.get(key) || 0
 			return { key, value: n + 1 }
@@ -44,7 +44,7 @@ export class TransactionQueue {
 		this.pendingWrites.write(writes)
 	}
 
-	private decPendingWrites(pointers: RecordPointer[]) {
+	private decPendingWrites(pointers: RecordPointer<ComponentsRecordTable>[]) {
 		const writes = pointers.map(pointerToKey).map((key) => {
 			const n = this.pendingWrites.get(key) || 0
 			if (n === 0) console.error("This should never be zero!")
@@ -55,11 +55,11 @@ export class TransactionQueue {
 		this.pendingWrites.write(writes)
 	}
 
-	isPendingWrite<T extends RecordTable>(pointer: RecordPointer<T>) {
+	isPendingWrite<T extends ComponentsRecordTable>(pointer: RecordPointer<T>) {
 		const n = this.pendingWrites.get(pointerToKey(pointer)) || 0
 		return n > 0
 	}
-	subscribeIsPendingWrite<T extends RecordTable>(
+	subscribeIsPendingWrite<T extends ComponentsRecordTable>(
 		pointer: RecordPointer<T>,
 		fn: (pending: boolean) => void
 	): () => void {

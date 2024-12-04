@@ -2,7 +2,7 @@ import { UserUrl } from "./url";
 import { sleep } from "../../helpers/sleep"
 import { ApiResponse, httpRequest, validateResponse, HttpRequestParams, ApiFunctionNoInput} from "../helpers"
 import * as t from "../../helpers/dataTypes"
-import { getJwt } from "../localStorageAuth/localStorageAuth"
+import { getJwt } from "../localStorage/localStorage"
 
 
 // Define endpoint output schema

@@ -2,7 +2,7 @@ import { ComponentUrl } from "./url";
 import { sleep } from "../../helpers/sleep"
 import { ApiResponse, httpRequest, validateResponse, HttpRequestParams, ApiFunction } from "../helpers"
 import * as t from "../../helpers/dataTypes"
-import { getJwt } from "../localStorageAuth/localStorageAuth"
+import { getJwt } from "../localStorage/localStorage"
 import { GetRecursiveOperation } from "../../transactions/transactionDefinitions"
 import { TableToRecord } from "../../schemas/recordMapSchemas"
 

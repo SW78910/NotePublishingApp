@@ -15,3 +15,16 @@ export function* iterateComponentsRecordMap(recordMap: ComponentsRecordMap): Gen
 		}
 	}
 }
+
+/** NOTE: this function mutates the recordMap! */
+export function setRecordMap<
+	R extends { [table: string]: { [uuid: string]: any } },
+	T extends keyof R,
+>(recordMap: R, pointer: { table: T; uuid: string }, value: NonNullable<R[T]>[string]) {
+	const { table, uuid } = pointer
+
+	// @ts-ignore
+	if (!recordMap[table]) recordMap[table] = {}
+	// @ts-ignore
+	recordMap[table][uuid] = value
+}

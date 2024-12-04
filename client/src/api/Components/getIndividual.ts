@@ -2,9 +2,9 @@ import { ComponentUrl } from "./url";
 import { sleep } from "../../helpers/sleep"
 import { ApiResponse, httpRequest, validateResponse, HttpRequestParams, ApiFunction } from "../helpers"
 import * as t from "../../helpers/dataTypes"
-import { getJwt } from "../localStorageAuth/localStorageAuth"
+import { getJwt } from "../localStorage/localStorage"
 import { GetIndividualOperation } from "../../transactions/transactionDefinitions"
-import { TableToRecord } from "../../schemas/recordMapSchemas"
+import { TableToRecord, RecordWithTable, ComponentsRecordTable } from "../../schemas/recordMapSchemas"
 
 
 // Define endpoint input schema
@@ -12,13 +12,7 @@ type InputSchema = GetIndividualOperation
 
 
 // Now define the endpoint output schema
-type ComponentRecordTypes = "block" | "card" | "page" | "space" | "site"
-type OutputSchema<T extends ComponentRecordTypes = ComponentRecordTypes> = {
-    uuid: string,
-    table: T,
-    record: TableToRecord[T] 
-} 
-
+type OutputSchema = RecordWithTable<ComponentsRecordTable>
 
 // Type for the getIndividual function
 export type GetIndividualFunction = ApiFunction<InputSchema, OutputSchema>

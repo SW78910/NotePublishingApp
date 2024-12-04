@@ -9,14 +9,11 @@ import type { ApiFactory } from "../api/apiFactory"
 
 export type ClientEnvironment = {
 	config: ClientConfig
-
 	recordCache: RecordCache
 	recordStorage: RecordStorage
 	loaderCache: LoaderCache
-
 	api: ApiFactory
 	transactionQueue: TransactionQueue
-
 	router: Router
 }
 

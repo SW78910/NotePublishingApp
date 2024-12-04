@@ -77,7 +77,6 @@ export type CreateOperation = t.Infer<typeof createOperationSchema>;
 export const getIndividualOperationSchema = t.object({
   table: t.string,
   uuid: t.string,
-  conditions: t.optional(t.array(t.tuple(t.string, t.any))),
   type: t.literal(OperationVariants.GetIndividual),
 });
 
