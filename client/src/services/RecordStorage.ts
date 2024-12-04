@@ -19,10 +19,6 @@ const debug = (...args: any[]) => {
 type conditionsItemKey<T extends ComponentsRecordTable = ComponentsRecordTable> = keyof RecordValue[T]
 type conditionsList = [field: conditionsItemKey, value: any][]
 
-function conditionsCheck(conditions: conditionsList): boolean {
-    return conditions.some(([field]) => field === "user_id")
-}
-
 type modelsWithParent = "block" | "card" | "page"| "space"
 type possibleGetParentTypes = "card" | "page" | "space"
 
@@ -103,7 +99,8 @@ const indexChildren = transactionalReadWriteAsync<RecordStorageSchema>()(
 
         if (before && !before.deleted) {
             beforeChildren = before.children
-            parentUuid = before.uuid        }
+            parentUuid = before.uuid        
+		}
 
         if (after && !after.deleted) {
             afterChildren = after.children
@@ -157,17 +154,17 @@ const indexChildren = transactionalReadWriteAsync<RecordStorageSchema>()(
 function getParentTypeForTable(table: possibleGetParentTypes): string {
 	switch (table) {
 	  case "card":
-		return "page";
+		return "page"
 	  case "page":
-		return "space";
+		return "space"
 	  case "space":
-		return "site";
+		return "site"
 	}
 }
 
 const indexParent = transactionalReadWriteAsync<RecordStorageSchema>()(
-	async (tx, change: RecordChange<modelsWithParent>) => {
-		const { before, after, table } = change 
+	async (tx, change: RecordChange) => {
+		const { before, after, table } = change as RecordChange<modelsWithParent>
         if (!["block", "card", "page", "space"].includes(table)) return
 
         let beforeKey: GetParentIndexTuple["key"] | undefined
@@ -231,7 +228,7 @@ const getParent = transactionalReadAsync<RecordStorageSchema>()(
 		const { childUuid } = args;
 
 		// Scan for the parent index
-		const result = await tx.subspace(["index", "getParent", { child_uuid: childUuid }]).scan();
+		const result = await tx.subspace(["index", "getParent", { child_uuid: childUuid }]).scan()
 
 		// Ensure there is exactly one result
 		if (result.length === 0) {
@@ -245,13 +242,13 @@ const getParent = transactionalReadAsync<RecordStorageSchema>()(
 		const { parent_table, parent_uuid } = namedTupleToObject(result[0].key) as {
 			parent_table: ComponentsRecordTable;
 			parent_uuid: string;
-		};
+		}
 
 		// Fetch the parent record
-		const finalParent = await tx.get([parent_table, parent_uuid]) as RecordValue<typeof parent_table>;
+		const finalParent = await tx.get([parent_table, parent_uuid]) as RecordValue<typeof parent_table>
 
 		// Return the parent record
-		return finalParent;
+		return finalParent
 	}
 )
 
@@ -290,8 +287,6 @@ export class RecordStorage {
 		if (!["block", "card", "page", "space", "site"].includes(table)) {
 			throw new Error(`Invalid table: ${table}`)
 		}
-		const conditions_success = conditionsCheck(conditions)
-		if (!conditions_success) throw new Error("The conditions must include a 'user_id' field.")
 		
 		// No need for .then as await unwraps the promise
 		const results = await this.db

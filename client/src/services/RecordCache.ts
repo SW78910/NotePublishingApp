@@ -64,10 +64,10 @@ export class RecordCache {
 	)
 
     // Attribute caches for indexes
-    // string is parent, value is child uuids
-	private getChildrenCache = new Map<string, { childIds: string[] }>();
-    // string is child, value is parent uuid
-	private getParentCache = new Map<string, { parentId: string | null }>();
+    // string is parent, value is child record pointers
+	private getChildrenCache = new Map<string, { childRecordPointers: RecordPointer[] }>();
+    // string is child, value is parent record pointer
+	private getParentCache = new Map<string, { parentRecordPointer: RecordPointer | null }>();
 
 	// Records by primary index.
 	getRecord<T extends ComponentsRecordTable>(pointer: RecordPointer<T>): RecordValue<T> | undefined {
@@ -150,16 +150,16 @@ export class RecordCache {
 		const cached = this.getChildrenCache.get(parentUuid);
 		if (cached) return cached;
 
-		const childIds = this.db
+		const childPointers = this.db
 			.subspace(["index", "getChildren", { parent_uuid: parentUuid }])
 			.scan()
 			.map(({ key }) => namedTupleToObject(key))
 			.sort((a, b) => a.position - b.position) // Ensure proper order - not a tuple-db thing
-			.map(({ child_uuid }) => child_uuid);
+			.map(({ child_table, child_uuid }) => ({ table: child_table, uuid: child_uuid } as RecordPointer))
 
-		const result = { childIds };
-		this.getChildrenCache.set(parentUuid, result);
-		return result;
+		const result = { childRecordPointers: childPointers }
+		this.getChildrenCache.set(parentUuid, result)
+		return result
 	}
 
 	subscribeChildren(parentUuid: string, fn: () => void): () => void {
@@ -241,17 +241,17 @@ export class RecordCache {
     // getParent index
 	getParent(childUuid: string) {
 		const cached = this.getParentCache.get(childUuid);
-		if (cached) return cached;
+		if (cached) return cached
 
 		const result = this.db
 			.subspace(["index", "getParent", { child_uuid: childUuid }])
 			.scan()
 			.map(({ key }) => namedTupleToObject(key))
-			.map(({ parent_uuid }) => parent_uuid)[0] || null;
+            .map(({ parent_table, parent_uuid }) => ({ table: parent_table, uuid: parent_uuid } as RecordPointer))[0] || null
 
-		const cacheResult = { parentId: result };
-		this.getParentCache.set(childUuid, cacheResult);
-		return cacheResult;
+		const cacheResult = { parentRecordPointer: result }
+		this.getParentCache.set(childUuid, cacheResult)
+		return cacheResult
 	}
 
 	subscribeParent(childUuid: string, fn: () => void): () => void {
@@ -264,11 +264,11 @@ export class RecordCache {
     private getParentTypeForTable(table: possibleGetParentTypes): string {
         switch (table) {
           case "card":
-            return "page";
+            return "page"
           case "page":
-            return "space";
+            return "space"
           case "space":
-            return "site";
+            return "site"
         }
     }
 

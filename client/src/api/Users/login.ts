@@ -14,7 +14,8 @@ type InputSchema = t.Infer<typeof inputSchema>
 
 // Define endpoint output schema
 const outputSchema = t.object({
-    jwt: t.string
+    jwt: t.string,
+    siteUuid: t.uuid
 });
 type OutputSchema = t.Infer<typeof outputSchema>
 
