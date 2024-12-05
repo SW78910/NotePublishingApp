@@ -1,4 +1,4 @@
-import * as t from "../helpers/dataTypes"
+import * as t from "../helpers/dataHelpers/dataTypes"
 
 export const UserSchema = t.object({
 	id: t.number,

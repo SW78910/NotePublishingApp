@@ -1,7 +1,7 @@
 import { ComponentUrl } from "./url";
-import { sleep } from "../../helpers/sleep"
+import { sleep } from "../../helpers/logicHelpers/sleep"
 import { ApiResponse, httpRequest, validateResponse, HttpRequestParams, ApiFunction } from "../helpers"
-import * as t from "../../helpers/dataTypes"
+import * as t from "../../helpers/dataHelpers/dataTypes"
 import { getJwt } from "../localStorage/localStorage"
 import { Transaction } from "../../transactions/transactionDefinitions"
 import { TableToRecord } from "../../schemas/recordMapSchemas"

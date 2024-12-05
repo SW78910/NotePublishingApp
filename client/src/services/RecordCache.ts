@@ -12,7 +12,7 @@ import {
 	TupleTransactionApi,
 	namedTupleToObject,
 } from "tuple-database"
-import { iterateComponentsRecordMap } from "../helpers/recordMapHelpers"
+import { iterateComponentsRecordMap } from "../helpers/logicHelpers/recordMapHelpers"
 import { ComponentsRecordMap, RecordPointer, ComponentsRecordTable, AllRecordTable, RecordValue, TableToRecord } from "../schemas/recordMapSchemas"
 import { GetAllConditions } from "../transactions/transactionDefinitions"
 
@@ -156,7 +156,7 @@ export class RecordCache {
 			.scan()
 			.map(({ key }) => namedTupleToObject(key))
 			.sort((a, b) => a.position - b.position) // Ensure proper order - not a tuple-db thing
-			.map(({ child_table, child_uuid }) => ({ table: child_table, uuid: child_uuid } as RecordPointer))
+			.map(({ child_table, child_uuid }) => ({ table: child_table, uuid: child_uuid } as RecordPointer<ComponentsRecordTable>))
 
 		const result = { childRecordPointers: childPointers }
 		this.getChildrenCache.set(parentUuid, result)
@@ -167,7 +167,7 @@ export class RecordCache {
 		return this.db.subscribe(
 			{ prefix: ["index", "getChildren", { parent_uuid: parentUuid }] },
 			fn
-		);
+		)
 	}
 
     // Note - if one record changes, only one indexChildren entry may have changed - and it's the 
@@ -248,7 +248,7 @@ export class RecordCache {
 			.subspace(["index", "getParent", { child_uuid: childUuid }])
 			.scan()
 			.map(({ key }) => namedTupleToObject(key))
-            .map(({ parent_table, parent_uuid }) => ({ table: parent_table, uuid: parent_uuid } as RecordPointer))[0] || null
+            .map(({ parent_table, parent_uuid }) => ({ table: parent_table, uuid: parent_uuid } as RecordPointer<ComponentsRecordTable>))[0] || null
 
 		const cacheResult = { parentRecordPointer: result }
 		this.getParentCache.set(childUuid, cacheResult)
@@ -259,7 +259,7 @@ export class RecordCache {
 		return this.db.subscribe(
 			{ prefix: ["index", "getParent", { child_uuid: childUuid }] },
 			fn
-		);
+		)
 	}
 
     private getParentTypeForTable(table: possibleGetParentTypes): string {

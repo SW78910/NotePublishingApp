@@ -1,4 +1,4 @@
-import * as t from "../../helpers/dataTypes"
+import * as t from "../../helpers/dataHelpers/dataTypes"
 
 
 // User data type

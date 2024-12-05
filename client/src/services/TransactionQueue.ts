@@ -1,19 +1,19 @@
 import { flatten, isEqual, uniqWith } from "lodash"
-import { DeferredPromise } from "../helpers/deferredPromise"
-import { ReactiveMap } from "../helpers/reactiveMap"
+import { DeferredPromise } from "../helpers/logicHelpers/deferredPromise"
+import { ReactiveMap } from "../helpers/logicHelpers/reactiveMap"
 import { RecordPointer, ComponentsRecordTable } from "../schemas/recordMapSchemas"
-import { sleep } from "../helpers/sleep"
+import { sleep } from "../helpers/logicHelpers/sleep"
 import { Transaction } from "../transactions/transactionDefinitions"
 import { ApiFactory } from "../api/apiFactory"
 import { formatResponseError } from "../api/helpers"
-import { randomId } from "../helpers/randomId"
+import { randomId } from "../helpers/dataHelpers/randomId"
 import { transactionToPointer } from "../transactions/transactionPointerMapper"
 import {
 	AuthorisationError,
 	TransactionConflictError,
 	InternalServerError,
 	NotFoundError
-} from "../helpers/errors"
+} from "../helpers/dataHelpers/errors"
 
 
 type Thunk = { deferred: DeferredPromise<void>; transaction: Transaction }

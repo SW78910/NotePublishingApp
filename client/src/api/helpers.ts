@@ -1,5 +1,5 @@
 import axios, { AxiosRequestConfig, AxiosResponse } from "axios"
-import * as t from "../helpers/dataTypes"
+import * as t from "../helpers/dataHelpers/dataTypes"
 
 
 // Status code definitions

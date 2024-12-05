@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Route, formatRoute, parseRoute } from "../helpers/routeHelpers"
+import { Route, formatRoute, parseRoute } from "../helpers/logicHelpers/routeHelpers"
 import { useClientEnvironment } from "./clientEnvironment"
 
 // HistoryState is currently unused. This is where you would save stuff like scroll

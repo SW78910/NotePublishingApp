@@ -17,7 +17,7 @@ export function loadDeletedInSpace(environment: ClientEnvironment, spaceUuid: st
 	if (existingLoader) return existingLoader
 
 	const loader = new Loader<GetDeletedInSpaceArrayItem[]>()
-	loaderCache.set(`record/${spaceUuid}`, loader)
+	loaderCache.set(`delInSpace/${spaceUuid}`, loader)
 
     const requestArgs: GetDeletedInSpaceOperation = {
         space_uuid: spaceUuid,
