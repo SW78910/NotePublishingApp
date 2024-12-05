@@ -4,7 +4,7 @@ import { ApiResponse, httpRequest, validateResponse, HttpRequestParams, ApiFunct
 import * as t from "../../helpers/dataTypes"
 import { getJwt } from "../localStorage/localStorage"
 import { GetAllConditions } from "../../transactions/transactionDefinitions"
-import { TableToRecord } from "../../schemas/recordMapSchemas"
+import { RecordWithTable, ComponentsRecordTable } from "../../schemas/recordMapSchemas"
 
 
 // Define endpoint input schema
@@ -12,13 +12,7 @@ type InputSchema = GetAllConditions
 
 
 // Now define the endpoint output schema
-type ComponentRecordTypes = "block" | "card" | "page" | "space" | "site"
-type GetAllConditionsArrayItem<T extends ComponentRecordTypes = ComponentRecordTypes> = {
-    uuid: string,
-    table: T,
-    record: TableToRecord[T] 
-} 
-type OutputSchema = GetAllConditionsArrayItem[]
+type OutputSchema = RecordWithTable<ComponentsRecordTable>[]
 
 
 // Type for the getAllConditions function

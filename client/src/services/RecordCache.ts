@@ -123,6 +123,7 @@ export class RecordCache {
                 // Check all conditions for the record
                 return conditions.every(([field, value]) => record[field] === value);
             })
+            .map(record => ({ table, uuid: record.uuid } as RecordPointer<ComponentsRecordTable>))
 
         return records
     }

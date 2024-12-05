@@ -4,7 +4,7 @@ import { ApiResponse, httpRequest, validateResponse, HttpRequestParams, ApiFunct
 import * as t from "../../helpers/dataTypes"
 import { getJwt } from "../localStorage/localStorage"
 import { GetRecursiveOperation } from "../../transactions/transactionDefinitions"
-import { TableToRecord } from "../../schemas/recordMapSchemas"
+import { RecordWithTable, ComponentsRecordTable } from "../../schemas/recordMapSchemas"
 
 
 // Define endpoint input schema
@@ -12,13 +12,7 @@ type InputSchema = GetRecursiveOperation
 
 
 // Now define the endpoint output schema
-type ComponentRecordTypes = "block" | "card" | "page" | "space" | "site"
-type GetRecursiveArrayItem<T extends ComponentRecordTypes = ComponentRecordTypes> = {
-    uuid: string,
-    table: T,
-    record: TableToRecord[T]
-} 
-type OutputSchema = GetRecursiveArrayItem[]
+type OutputSchema = RecordWithTable<ComponentsRecordTable>[]
 
 
 // Type for the getRecursive function
