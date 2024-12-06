@@ -1,4 +1,4 @@
-import { breakPointOptions } from "../tree/helpers"
+import { BreakPointOptions } from "../tree/helpers"
 
 
 export class Loader<T> {
@@ -13,7 +13,7 @@ export class Loader<T> {
 	public error: any
 
 	// Limit is a little gross here, but lets roll with it for now.
-	constructor(public breakPoint: breakPointOptions = undefined) {
+	constructor(public breakPoint: BreakPointOptions = undefined) {
 		this.promise = new Promise((resolve, reject) => {
 			this.resolve = (value) => {
 				if (this.resolved || this.rejected) return

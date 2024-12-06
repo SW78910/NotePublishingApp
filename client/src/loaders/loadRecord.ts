@@ -1,4 +1,4 @@
-import { setRecordMap } from "../schemas/recordMapHelpers"
+import { setRecordMap, convertToRecordMap } from "../schemas/recordMapHelpers"
 import { ComponentsRecordMap, RecordPointer, ComponentsRecordTable } from "../schemas/recordMapSchemas"
 import { ClientEnvironment } from "../services/clientEnvironment"
 import { Loader } from "../services/loaderCache"
@@ -39,7 +39,7 @@ export function loadRecord(environment: ClientEnvironment, pointer: RecordPointe
 
 	api.functions.getIndividual(requestArgs).then((response) => {
 		if (response.status === 200) {
-			const { record: recordMap } = response.body
+			const recordMap = convertToRecordMap([response.body])
 			recordCache.writeRecordMap(recordMap)
 			recordStorage.writeRecordMap(recordMap)
 			return loader.resolve()

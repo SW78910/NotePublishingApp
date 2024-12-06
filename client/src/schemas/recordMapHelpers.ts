@@ -1,3 +1,4 @@
+import { Component } from "react";
 import type { AllRecordMap, ComponentsRecordMap, RecordWithTable, ComponentsRecordTable, RecordPointer } from "../schemas/recordMapSchemas"
 
 export function* iterateAllRecordMap(recordMap: AllRecordMap): Generator<RecordWithTable> {
@@ -27,5 +28,18 @@ export function setRecordMap<
 	if (!recordMap[table]) recordMap[table] = {}
 	// @ts-ignore
 	recordMap[table][uuid] = value
+}
+
+// Here we convert a record with table to a record map - but do it for components
+export function convertToRecordMap<T extends ComponentsRecordTable = ComponentsRecordTable>(recordsWithTable: RecordWithTable<T>[]): ComponentsRecordMap {
+	const recordMap: ComponentsRecordMap = {}
+
+	for (const recordWithTable of recordsWithTable) {
+		if (!recordMap[recordWithTable.table]) recordMap[recordWithTable.table] = {}
+		const tableMap = recordMap[recordWithTable.table]!
+		tableMap[recordWithTable.uuid] = recordWithTable.record
+	}
+
+	return recordMap
 }
 

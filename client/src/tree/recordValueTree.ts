@@ -1,31 +1,33 @@
-import { RecordPointer, RecordValue, ComponentsRecordTable } from "../schemas/recordMapSchemas"
+import { start } from "repl"
+import { RecordPointer, ComponentsRecordTable, RecordWithTable } from "../schemas/recordMapSchemas"
 import { ClientEnvironment } from "../services/clientEnvironment"
 import { RecordCache } from "../services/recordCache"
 import { RecordStorage } from "../services/recordStorage"
 import { getChildType } from "./helpers"
+import { BreakPointOptions } from "./helpers"
 
-// Represents a single node in the tree
-class RecordValueTreeNode {
-    recordValue: RecordValue<ComponentsRecordTable>
-    parent: RecordValueTreeNode | null
-    children: RecordValueTreeNode[]
 
-    constructor(recordValue: RecordValue<ComponentsRecordTable>, parent: RecordValueTreeNode | null = null) {
-        this.recordValue = recordValue
+class RecordWithTableTreeNode {
+    recordWithTable: RecordWithTable<ComponentsRecordTable>
+    parent: RecordWithTableTreeNode | null
+    children: RecordWithTableTreeNode[]
+
+    constructor(recordWithTable: RecordWithTable<ComponentsRecordTable>, parent: RecordWithTableTreeNode | null = null) {
+        this.recordWithTable = recordWithTable
         this.parent = parent
         this.children = []
     }
 
-    addChild(child: RecordValueTreeNode): void {
+    addChild(child: RecordWithTableTreeNode): void {
         child.parent = this
         this.children.push(child)
     }
 }
 
-type BreakpointOptions = "space" | "page" | "card"
 
-// Validate the hierarchy between startPoint and breakPoint
-function testBreakPoint(startPoint: ComponentsRecordTable, breakPoint: BreakpointOptions): void {
+type BreakPointModels = "space" | "page" | "card"
+
+function testBreakPoint(startPoint: ComponentsRecordTable, breakPoint: BreakPointModels): void {
     const hierarchy = ["site", "space", "page", "card", "block"]
     const startIndex = hierarchy.indexOf(startPoint)
     const breakIndex = hierarchy.indexOf(breakPoint)
@@ -37,48 +39,54 @@ function testBreakPoint(startPoint: ComponentsRecordTable, breakPoint: Breakpoin
     return
 }
 
-// Represents the full tree with its root and traversal methods
-export class RecordValueTree {
-    root: RecordValueTreeNode
-    breakPoint?: BreakpointOptions
 
-    constructor(rootPointer: RecordPointer<ComponentsRecordTable>, breakPoint?: BreakpointOptions) {
-        this.root = new RecordValueTreeNode(rootPointer, null)
+export class RecordWithTableTree {
+    root: RecordWithTableTreeNode
+    breakPoint?: BreakPointOptions
+
+    constructor(recordWithTable: RecordWithTable<ComponentsRecordTable>, breakPoint?: BreakPointOptions) {
+        this.root = new RecordWithTableTreeNode(recordWithTable, null)
         if (breakPoint) {
-            testBreakPoint(rootPointer.table, breakPoint)
+            testBreakPoint(recordWithTable.table, breakPoint)
         }
         this.breakPoint = breakPoint
     }
 
-    // Recursive method to populate the tree down to a given depth
-    async populateTreeDown(recordStorage: RecordStorage, node: RecordValueTreeNode = this.root, depth: ComponentsRecordTable): Promise<RecordValueTreeNode> {
-        if (this.breakPoint && depth === this.breakPoint) return node
+    static async init(recordStorage: RecordStorage, startPointer: RecordPointer<ComponentsRecordTable>, breakPoint?: BreakPointOptions): Promise<RecordWithTableTree> {
+        const record = await recordStorage.getRecord(startPointer)
+        const recordWithTable = { table: startPointer.table, uuid: startPointer.uuid, record: record } as RecordWithTable<ComponentsRecordTable>
+        const tree = new RecordWithTableTree(recordWithTable, breakPoint)
 
-        const childRecords = await recordStorage.getChildren(node.recordValue.uuid)
-        const newDepth = getChildType(depth)
+        return tree
+    }
+
+    async populateTreeDown(recordStorage: RecordStorage, node: RecordWithTableTreeNode = this.root): Promise<RecordWithTableTreeNode> {
+        if (this.breakPoint) {
+            if (node.recordWithTable.table === this.breakPoint) return node
+        }
+        const childRecords = await recordStorage.getChildren(node.recordWithTable.uuid)
 
         for (const childRecord of childRecords) {
-            const childNode = new RecordValueTreeNode(childRecord, node)
+            const childNode = new RecordWithTableTreeNode(childRecord, node)
             node.addChild(childNode)
-            this.populateTreeDown(recordStorage, childNode, newDepth)
+            await this.populateTreeDown(recordStorage, childNode)
         }
 
         return node
     }
 
-    // Example of generating a flat list of pointers in the tree
-    generatePointersFromTreeDown(): RecordPointer<ComponentsRecordTable>[] {
-        const pointers: RecordPointer<ComponentsRecordTable>[] = []
+    generateRecordsFromTreeDown(): RecordPointer<ComponentsRecordTable>[] {
+        const records: RecordWithTable<ComponentsRecordTable>[] = []
 
-        const traverse = (node: RecordValueTreeNode) => {
-            pointers.push(node.recordValue)
+        const traverse = (node: RecordWithTableTreeNode) => {
+            records.push(node.recordWithTable)
             for (const child of node.children) {
                 traverse(child)
             }
         };
 
         traverse(this.root)
-        return pointers
+        return records
     }
 }
 

@@ -11,13 +11,9 @@ export type GetDeletedInSpaceArrayItem<T extends ComponentsRecordTable = Compone
 } 
 
 export function loadDeletedInSpace(environment: ClientEnvironment, spaceUuid: string): Loader<GetDeletedInSpaceArrayItem[]> {
-	const { loaderCache, api } = environment
-
-	const existingLoader = loaderCache.get(`trashInSpace/${spaceUuid}`)
-	if (existingLoader) return existingLoader
+	const { api } = environment
 
 	const loader = new Loader<GetDeletedInSpaceArrayItem[]>()
-	loaderCache.set(`delInSpace/${spaceUuid}`, loader)
 
     const requestArgs: GetDeletedInSpaceOperation = {
         space_uuid: spaceUuid,
@@ -33,9 +29,4 @@ export function loadDeletedInSpace(environment: ClientEnvironment, spaceUuid: st
 	})
 
 	return loader
-}
-
-export function unloadRecord(environment: ClientEnvironment, spaceUuid: string) {
-	const { loaderCache } = environment
-	loaderCache.delete(`trashInSpace/${spaceUuid}`)
 }

@@ -9,7 +9,7 @@ import {
 import { IndexedDbTupleStorage } from "tuple-database/storage/IndexedDbTupleStorage"
 // import { FuzzyMatch, computeMatchScore, fuzzyMatch } from "../../shared/fuzzyMatch"
 import { iterateComponentsRecordMap } from "../schemas/recordMapHelpers"
-import { ComponentsRecordMap, RecordPointer, ComponentsRecordTable, AllRecordTable, RecordValue, TableToRecord } from "../schemas/recordMapSchemas"
+import { ComponentsRecordMap, RecordPointer, ComponentsRecordTable, AllRecordTable, RecordValue, TableToRecord, RecordWithTable } from "../schemas/recordMapSchemas"
 
 
 const debug = (...args: any[]) => {
@@ -212,14 +212,18 @@ const getChildren = transactionalReadAsync<RecordStorageSchema>()(
 
 		const children = result
 			.map(({ key }) => namedTupleToObject(key))
-			.map(({ child_table, child_uuid }) => [child_table, child_uuid] as [ComponentsRecordTable, string])
+			.map(({ child_table, child_uuid }) => ({
+				table: child_table as ComponentsRecordTable,
+				uuid: child_uuid as string,
+			}))
 
 			const allChildren = await Promise.all(
-				children.map(([child_table, child_uuid]) =>
-					tx.get([child_table, child_uuid]) as Promise<RecordValue<typeof child_table>>
-				)
-			)
-		return allChildren
+				children.map(async ({ table, uuid }) => { 
+					const record = await tx.get([table, uuid])
+					return { table: table, uuid: uuid, record: record }
+				})
+			);
+		return allChildren as RecordWithTable<ComponentsRecordTable>[]
 	}
 )
 
@@ -248,7 +252,7 @@ const getParent = transactionalReadAsync<RecordStorageSchema>()(
 		const finalParent = await tx.get([parent_table, parent_uuid]) as RecordValue<typeof parent_table>
 
 		// Return the parent record
-		return finalParent
+		return { table: parent_table, uuid: parent_uuid, record: finalParent } as RecordWithTable<ComponentsRecordTable>
 	}
 )
 
@@ -305,14 +309,14 @@ export class RecordStorage {
 		await writeRecordMap(this.db, recordMap, force)
 	}
 
-	async getChildren(args: { parentUuid: string }) {
+	async getChildren(parentUuid: string ) {
 		await this.ready
-		return getChildren(this.db, args)
+		return getChildren(this.db, { parentUuid: parentUuid })
 	}
 
-	async getParent(args: { childUuid: string }) {
+	async getParent(childUuid: string) {
 		await this.ready
-		return getParent(this.db, args)
+		return getParent(this.db, { childUuid: childUuid })
 	}
 
 	async reset() {

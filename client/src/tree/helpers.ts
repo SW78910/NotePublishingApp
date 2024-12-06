@@ -18,9 +18,9 @@ export function getChildType(table: ComponentsRecordTable): ComponentsRecordTabl
 }
 
 
-export type breakPointOptions = "space" | "page" | "card" | undefined
+export type BreakPointOptions = "space" | "page" | "card" | undefined
 
-export function quantifyBreakpoint(breakPoint: breakPointOptions): number {
+export function quantifyBreakpoint(breakPoint: BreakPointOptions): number {
   switch (breakPoint) {
     case "space":
       return 0
