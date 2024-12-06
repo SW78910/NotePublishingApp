@@ -1,4 +1,4 @@
-import type { AllRecordMap, ComponentsRecordMap, RecordWithTable, ComponentsRecordTable } from "../schemas/recordMapSchemas";
+import type { AllRecordMap, ComponentsRecordMap, RecordWithTable, ComponentsRecordTable, RecordPointer } from "../schemas/recordMapSchemas"
 
 export function* iterateAllRecordMap(recordMap: AllRecordMap): Generator<RecordWithTable> {
 	for (const [table, idMap] of Object.entries(recordMap)) {
@@ -28,3 +28,4 @@ export function setRecordMap<
 	// @ts-ignore
 	recordMap[table][uuid] = value
 }
+

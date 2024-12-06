@@ -12,7 +12,7 @@ import {
 	TupleTransactionApi,
 	namedTupleToObject,
 } from "tuple-database"
-import { iterateComponentsRecordMap } from "../helpers/logicHelpers/recordMapHelpers"
+import { iterateComponentsRecordMap } from "../schemas/recordMapHelpers"
 import { ComponentsRecordMap, RecordPointer, ComponentsRecordTable, AllRecordTable, RecordValue, TableToRecord } from "../schemas/recordMapSchemas"
 import { GetAllConditions } from "../transactions/transactionDefinitions"
 
@@ -65,9 +65,9 @@ export class RecordCache {
 
     // Attribute caches for indexes
     // string is parent, value is child record pointers
-	private getChildrenCache = new Map<string, { childRecordPointers: RecordPointer[] }>();
+	private getChildrenCache = new Map<string, { childRecordPointers: RecordPointer<ComponentsRecordTable>[] }>();
     // string is child, value is parent record pointer
-	private getParentCache = new Map<string, { parentRecordPointer: RecordPointer | null }>();
+	private getParentCache = new Map<string, { parentRecordPointer: RecordPointer<ComponentsRecordTable> | null }>();
 
 	// Records by primary index.
 	getRecord<T extends ComponentsRecordTable>(pointer: RecordPointer<T>): RecordValue<T> | undefined {
@@ -155,6 +155,7 @@ export class RecordCache {
 			.subspace(["index", "getChildren", { parent_uuid: parentUuid }])
 			.scan()
 			.map(({ key }) => namedTupleToObject(key))
+            .filter(({ child_table }) => child_table !== "user")
 			.sort((a, b) => a.position - b.position) // Ensure proper order - not a tuple-db thing
 			.map(({ child_table, child_uuid }) => ({ table: child_table, uuid: child_uuid } as RecordPointer<ComponentsRecordTable>))
 

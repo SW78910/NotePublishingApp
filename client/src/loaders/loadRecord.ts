@@ -1,4 +1,4 @@
-import { setRecordMap } from "../helpers/recordMapHelpers"
+import { setRecordMap } from "../schemas/recordMapHelpers"
 import { ComponentsRecordMap, RecordPointer, ComponentsRecordTable } from "../schemas/recordMapSchemas"
 import { ClientEnvironment } from "../services/clientEnvironment"
 import { Loader } from "../services/loaderCache"

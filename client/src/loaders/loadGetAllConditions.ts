@@ -2,7 +2,7 @@ import { ComponentsRecordTable, TableToRecord, RecordWithTable, ComponentsRecord
 import { ClientEnvironment } from "../services/clientEnvironment"
 import { Loader } from "../services/loaderCache"
 import { GetDeletedInSpaceOperation, OperationVariants } from "../transactions/transactionDefinitions"
-import { setRecordMap } from "../helpers/recordMapHelpers"
+import { setRecordMap } from "../schemas/recordMapHelpers"
 import { GetAllConditions } from "../transactions/transactionDefinitions"
 
 

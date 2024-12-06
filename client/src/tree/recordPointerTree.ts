@@ -5,7 +5,7 @@ import { getChildType } from "./helpers"
 
 
 // The looping mechanism in the recursive populateTreeDown function relies on the structure of the recursion and the behavior of the for loop 
-// to traverse and build the tree. For each child node, the function creates a new TreeNode, adds it to the parent node's children array, and 
+// to traverse and build the tree. For each child node, the function creates a new RecordPointerTreeNode, adds it to the parent node's children array, and 
 // makes a recursive call to populate that child's subtree. The recursive call processes all descendants of the child node down to the specified 
 // depth and then returns the processed node. However, the return value of the recursive call is not explicitly used by the loop—it is simply 
 // propagated back up the stack as the recursion unwinds.
@@ -17,18 +17,18 @@ import { getChildType } from "./helpers"
 // original caller.
 
 // Represents a single node in the tree
-class TreeNode {
-    recordPointer: RecordPointer<ComponentsRecordTable>;
-    parent: TreeNode | null;
-    children: TreeNode[]
+class RecordPointerTreeNode {
+    recordPointer: RecordPointer<ComponentsRecordTable>
+    parent: RecordPointerTreeNode | null
+    children: RecordPointerTreeNode[]
 
-    constructor(recordPointer: RecordPointer<ComponentsRecordTable>, parent: TreeNode | null = null) {
+    constructor(recordPointer: RecordPointer<ComponentsRecordTable>, parent: RecordPointerTreeNode | null = null) {
         this.recordPointer = recordPointer
         this.parent = parent
         this.children = []
     }
 
-    addChild(child: TreeNode): void {
+    addChild(child: RecordPointerTreeNode): void {
         child.parent = this
         this.children.push(child)
     }
@@ -50,12 +50,12 @@ function testBreakPoint(startPoint: ComponentsRecordTable, breakPoint: Breakpoin
 }
 
 // Represents the full tree with its root and traversal methods
-class Tree {
-    root: TreeNode
+export class RecordPointerTree {
+    root: RecordPointerTreeNode
     breakPoint?: BreakpointOptions
 
     constructor(rootPointer: RecordPointer<ComponentsRecordTable>, breakPoint?: BreakpointOptions) {
-        this.root = new TreeNode(rootPointer, null)
+        this.root = new RecordPointerTreeNode(rootPointer, null)
         if (breakPoint) {
             testBreakPoint(rootPointer.table, breakPoint)
         }
@@ -63,14 +63,14 @@ class Tree {
     }
 
     // Recursive method to populate the tree down to a given depth
-    populateTreeDown(recordCache: RecordCache, node: TreeNode = this.root, depth: ComponentsRecordTable): TreeNode {
+    populateTreeDown(recordCache: RecordCache, node: RecordPointerTreeNode = this.root, depth: ComponentsRecordTable): RecordPointerTreeNode {
         if (this.breakPoint && depth === this.breakPoint) return node
 
         const childrenPointers = recordCache.getChildren(node.recordPointer.uuid).childRecordPointers
         const newDepth = getChildType(depth)
 
         for (const childPointer of childrenPointers) {
-            const childNode = new TreeNode(childPointer, node)
+            const childNode = new RecordPointerTreeNode(childPointer, node)
             node.addChild(childNode);
             this.populateTreeDown(recordCache, childNode, newDepth)
         }
@@ -82,7 +82,7 @@ class Tree {
     generatePointersFromTreeDown(): RecordPointer<ComponentsRecordTable>[] {
         const pointers: RecordPointer<ComponentsRecordTable>[] = []
 
-        const traverse = (node: TreeNode) => {
+        const traverse = (node: RecordPointerTreeNode) => {
             pointers.push(node.recordPointer)
             for (const child of node.children) {
                 traverse(child)

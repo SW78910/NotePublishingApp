@@ -8,7 +8,7 @@ import {
 } from "tuple-database"
 import { IndexedDbTupleStorage } from "tuple-database/storage/IndexedDbTupleStorage"
 // import { FuzzyMatch, computeMatchScore, fuzzyMatch } from "../../shared/fuzzyMatch"
-import { iterateComponentsRecordMap } from "../helpers/recordMapHelpers"
+import { iterateComponentsRecordMap } from "../schemas/recordMapHelpers"
 import { ComponentsRecordMap, RecordPointer, ComponentsRecordTable, AllRecordTable, RecordValue, TableToRecord } from "../schemas/recordMapSchemas"
 
 
