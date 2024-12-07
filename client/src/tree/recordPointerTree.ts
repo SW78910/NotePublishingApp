@@ -32,6 +32,10 @@ class RecordPointerTreeNode {
         child.parent = this
         this.children.push(child)
     }
+
+    addParent(parent: RecordPointerTreeNode): void {
+        this.parent = parent
+    }
 }
 
 type BreakpointOptions = "space" | "page" | "card"
@@ -49,7 +53,8 @@ function testBreakPoint(startPoint: ComponentsRecordTable, breakPoint: Breakpoin
     return
 }
 
-// Represents the full tree with its root and traversal methods
+// Represents the full tree with its root and traversal methods - beauty of it is it always exposes
+// the highest/parent/root node for you when you access an instance of the tree
 export class RecordPointerTree {
     root: RecordPointerTreeNode
     breakPoint?: BreakpointOptions
@@ -89,6 +94,34 @@ export class RecordPointerTree {
 
         traverse(this.root)
         return pointers
+    }
+
+    // Recursive method to populate the tree up to a given depth
+    populateTreeUp(recordCache: RecordCache, node: RecordPointerTreeNode = this.root): RecordPointerTreeNode {
+        const parentPointer = recordCache.getParent(node.recordPointer.uuid).parentRecordPointer
+        if (!parentPointer) return node
+        const parentNode = new RecordPointerTreeNode(parentPointer)
+
+        node.addParent(parentNode);
+        this.populateTreeDown(recordCache, parentNode)
+
+        return node
+    }
+
+    // Example of generating a flat list representing the ancestry tree
+    // We reverse the array order as when we create the tree up, the tree
+    // starts at the lowest level node - the most child node you started with
+    generatePointersFromTreeUp(): RecordPointer<ComponentsRecordTable>[] {
+        const pointers: RecordPointer<ComponentsRecordTable>[] = []
+
+        const traverse = (node: RecordPointerTreeNode) => {
+            pointers.push(node.recordPointer)
+            if (!node.parent) return
+            traverse(node.parent)
+        };
+
+        traverse(this.root)
+        return pointers.reverse()
     }
 }
 
