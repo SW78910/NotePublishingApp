@@ -27,7 +27,9 @@ export function transactionToPointer(transaction: Transaction):  RecordPointer<C
         } else if (operation.type == "delete_recursive" || operation.type == "undelete_recursive") {
             return mapUndelDelRecursive(operation)
         } else {
-            const { table, uuid } = operation
+            // We use an as expression to tell the compiler to trust that operation has table and uuid in it
+            // This is less strict than type guards (an explicit type check) - but should be fine
+            const { table, uuid } = operation as { table: string, uuid: string } 
             return { table: table, uuid: uuid } as  RecordPointer<ComponentsRecordTable>
         }
     })

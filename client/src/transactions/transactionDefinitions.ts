@@ -131,7 +131,7 @@ export type DeleteRecursiveOperation = t.Infer<typeof deleteRecursiveOperationSc
 // Specific operation for "HardDelete"
 export const hardDeleteOperationSchema = t.object({
   tabLe: t.string,
-  uuid: t.string,
+  uuid: t.string, 
   type: t.literal(OperationVariants.HardDelete),
 });
 

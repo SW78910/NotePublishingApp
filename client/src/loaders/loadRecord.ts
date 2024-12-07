@@ -20,8 +20,10 @@ export function loadRecord(environment: ClientEnvironment, pointer: RecordPointe
 		return loader
 	}
 
-	// If this contains a newer record (from offline edits) or an older record,
-	// the highest version will remain in the cache.
+	// If the app is offline, a user edits records locally, creating a newer version of the 
+	// record in the cache or storage. When the server comes back online, the server may send
+	// back a now older version of the record. This doesn't matter as it won't overwrite the cache
+	// cause of the version checks when writing a record map.
 	const cached = recordStorage.getRecord(pointer).then((record) => {
 		if (!record) return
 		const recordMap: ComponentsRecordMap = {}

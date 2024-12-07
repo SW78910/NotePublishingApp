@@ -16,7 +16,7 @@ const debug = (...args: any[]) => {
 	// console.log("recordStorage:", ...args)
 }
 
-type conditionsItemKey<T extends ComponentsRecordTable = ComponentsRecordTable> = keyof RecordValue[T]
+type conditionsItemKey<T extends ComponentsRecordTable = ComponentsRecordTable> = Exclude<keyof RecordValue[T], "deleted" | "deleted_at" | "deleted_by_parent">
 type conditionsList = [field: conditionsItemKey, value: any][]
 
 type modelsWithParent = "block" | "card" | "page"| "space"

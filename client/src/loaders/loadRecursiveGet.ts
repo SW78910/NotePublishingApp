@@ -6,7 +6,7 @@ import { Loader, LoaderCache } from "../services/loaderCache"
 import { RecordCache } from "../services/recordCache"
 import { RecordStorage } from "../services/recordStorage"
 import { BreakPointOptions, quantifyBreakpoint } from "../tree/helpers"
-import { RecordWithTableTree } from "../tree/recordValueTree"
+import { RecordWithTableTree } from "../tree/recordWithTableTree"
 import { GetRecursiveOperation } from "../transactions/transactionDefinitions"
 import { OperationVariants } from "../transactions/transactionDefinitions"
 

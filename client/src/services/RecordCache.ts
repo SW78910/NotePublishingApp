@@ -14,9 +14,8 @@ import {
 } from "tuple-database"
 import { iterateComponentsRecordMap } from "../schemas/recordMapHelpers"
 import { ComponentsRecordMap, RecordPointer, ComponentsRecordTable, AllRecordTable, RecordValue, TableToRecord } from "../schemas/recordMapSchemas"
-import { GetAllConditions } from "../transactions/transactionDefinitions"
 
-type conditionsItemKey<T extends ComponentsRecordTable = ComponentsRecordTable> = keyof RecordValue[T]
+type conditionsItemKey<T extends ComponentsRecordTable = ComponentsRecordTable> = Exclude<keyof RecordValue[T], "deleted" | "deleted_at" | "deleted_by_parent">
 type conditionsList = [field: conditionsItemKey, value: any][]
 
 type modelsWithParent = "block" | "card" | "page"| "space"
