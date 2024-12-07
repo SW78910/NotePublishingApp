@@ -63,16 +63,14 @@ export class RecordPointerTree {
     }
 
     // Recursive method to populate the tree down to a given depth
-    populateTreeDown(recordCache: RecordCache, node: RecordPointerTreeNode = this.root, depth: ComponentsRecordTable): RecordPointerTreeNode {
-        if (this.breakPoint && depth === this.breakPoint) return node
-
+    populateTreeDown(recordCache: RecordCache, node: RecordPointerTreeNode = this.root): RecordPointerTreeNode {
+        if (this.breakPoint && node.recordPointer.table === this.breakPoint) return node
         const childrenPointers = recordCache.getChildren(node.recordPointer.uuid).childRecordPointers
-        const newDepth = getChildType(depth)
 
         for (const childPointer of childrenPointers) {
             const childNode = new RecordPointerTreeNode(childPointer, node)
             node.addChild(childNode);
-            this.populateTreeDown(recordCache, childNode, newDepth)
+            this.populateTreeDown(recordCache, childNode)
         }
 
         return node

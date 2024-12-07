@@ -46,7 +46,7 @@ export function useGetAllConditions<T extends ComponentsRecordTable>(input: GetA
             return pointers.map((pointer) => recordCache.getRecord(pointer))
         }, [stablePointers])
 
-        return records as any
+        return records as RecordValue<T>[]
     }
 }
 
