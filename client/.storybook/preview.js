@@ -1,13 +1,8 @@
-import setupLocatorUI from "@locator/runtime";
 import React from "react";
 import { MemoryRouter } from "react-router-dom";
 // import "src/index.css";
 // import "src/tailwind.css";
 
-
-if (process.env.NODE_ENV === "development") {
-    setupLocatorUI();
-}
 
 /** @type { import('@storybook/react').Preview } */
 const preview = {

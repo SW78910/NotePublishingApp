@@ -10,6 +10,7 @@ module.exports = {
     },
     moduleNameMapper: {
         // Add if you have styles or assets imported in your components
-        "\\.(css|less|scss|sass)$": "identity-obj-proxy"
+        "\\.(css|less|scss|sass)$": "identity-obj-proxy",
+        "^src/(.*)$": "<rootDir>/src/$1"
     }
 };
