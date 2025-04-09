@@ -2,16 +2,7 @@ import { VOneUrl } from "../baseUrl";
 
 
 /*
-The Url endpoints for the User API.
-
-Attributes:
-    base: The base url.
-    create: The url for creating a user.
-    login: The url for logging in a user.
-    updateRole: The url for updating a user auth session role that is currently logged in.
-    confirm: The url for confirming a user.
-    passwordReset: The url for resetting a user's password.
-    passwordResetRequest: The url for requesting a password reset for a user.
+The Url endpoints for the Component API.
  */
 export class ComponentUrl extends VOneUrl {
 

@@ -1,102 +1,120 @@
-import * as t from "../helpers/dataHelpers/dataTypes"
+import { z } from "zod";
 
-export const UserSchema = t.object({
-	id: t.number,
-    version: t.number,
-	name: t.string,
-	uuid: t.uuid,
-    email: t.email,
-    confirmed: t.boolean,
-    deleted: t.boolean
-})
-
-export type UserRecord = t.Infer<typeof UserSchema>
-
-export const BlockSchema = new t.Validator({
-    validate: (block: any) => {
-        // Validate the structure first
-        const baseValidation = t.object({
-            uuid: t.uuid,
-            version: t.number,
-            user_id: t.number,
-            parent_block_uuid: t.optional(t.uuid),
-            parent_card_uuid: t.optional(t.uuid),
-            children: t.array(t.string),
-            deleted: t.boolean,
-            deleted_at: t.optional(t.datetime),
-            deleted_by_parent: t.boolean,
-        }).validate(block);
-
-        if (baseValidation) return baseValidation; // If base validation fails, return the error
-
-        // Perform custom validation
-        const { parent_block_uuid, parent_card_uuid } = block;
-        if (!parent_block_uuid && !parent_card_uuid) {
-            return { message: "Both parent_block_uuid and parent_card_uuid cannot be null.", path: [] };
-        }
-        if (parent_block_uuid && parent_card_uuid) {
-            return { message: "Both parent_block_uuid and parent_card_uuid cannot be present at the same time.", path: [] };
-        }
-
-        return undefined; // No validation errors
-    },
-    inspect: () => "BlockSchema",
+// -----------------------
+// User Schema
+// -----------------------
+export const UserSchema = z.object({
+  id: z.number(),
+  version: z.number(),
+  name: z.string(),
+  uuid: z.string().uuid(),
+  email: z.string().email(),
+  confirmed: z.boolean(),
+  deleted: z.boolean(),
 });
 
-export type BlockRecord = t.Infer<typeof BlockSchema>;
+export type UserRecord = z.infer<typeof UserSchema>;
 
-export const CardSchema = t.object({
-    uuid: t.uuid,
-    version: t.number,
-    user_id: t.number,
-    parent_uuid: t.uuid,
-    children: t.array(t.string),
-    width: t.number,
-    height: t.number,
-    x_position: t.number,
-    y_position: t.number,
-    deleted: t.boolean,
-    deleted_at: t.optional(t.datetime),
-    deleted_by_parent: t.boolean,
+// -----------------------
+// Block Schema
+// -----------------------
+const BlockBaseSchema = z.object({
+  uuid: z.string().uuid(),
+  version: z.number(),
+  user_id: z.number(),
+  parent_block_uuid: z.string().uuid().optional(),
+  parent_card_uuid: z.string().uuid().optional(),
+  children: z.array(z.string()),
+  deleted: z.boolean(),
+  deleted_at: z.date().optional(),
+  deleted_by_parent: z.boolean(),
 });
 
-export type CardRecord = t.Infer<typeof CardSchema>;
-
-export const PageSchema = t.object({
-    uuid: t.uuid,
-    version: t.number,
-    user_id: t.number,
-    parent_uuid: t.uuid,
-    children: t.array(t.string),
-    deleted: t.boolean,
-    deleted_at: t.optional(t.datetime),
-    deleted_by_parent: t.boolean,
+export const BlockSchema = BlockBaseSchema.superRefine((data, ctx) => {
+  // Validate that exactly one of parent_block_uuid or parent_card_uuid is present.
+  if (!data.parent_block_uuid && !data.parent_card_uuid) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Both parent_block_uuid and parent_card_uuid cannot be null.",
+      path: [], // Specify a custom error at the object level
+    });
+  }
+  if (data.parent_block_uuid && data.parent_card_uuid) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Both parent_block_uuid and parent_card_uuid cannot be present at the same time.",
+      path: [],
+    });
+  }
 });
 
-export type PageRecord = t.Infer<typeof PageSchema>;
+export type BlockRecord = z.infer<typeof BlockSchema>;
 
-export const SpaceSchema = t.object({
-    uuid: t.uuid,
-    version: t.number,
-    user_id: t.number,
-    parent_uuid: t.uuid,
-    children: t.array(t.string),
-    active: t.boolean,
-    deleted: t.boolean,
-    deleted_at: t.optional(t.datetime),
-    deleted_by_parent: t.boolean,
+// -----------------------
+// Card Schema
+// -----------------------
+export const CardSchema = z.object({
+  uuid: z.string().uuid(),
+  version: z.number(),
+  user_id: z.number(),
+  parent_uuid: z.string().uuid(),
+  children: z.array(z.string()),
+  width: z.number(),
+  height: z.number(),
+  x_position: z.number(),
+  y_position: z.number(),
+  deleted: z.boolean(),
+  deleted_at: z.date().optional(),
+  deleted_by_parent: z.boolean(),
 });
 
-export type SpaceRecord = t.Infer<typeof SpaceSchema>;
+export type CardRecord = z.infer<typeof CardSchema>;
 
-export const SiteSchema = t.object({
-    uuid: t.uuid,
-    version: t.number,
-    user_id: t.number,
-    children: t.array(t.string),
-    private_url: t.string,
-    public_url: t.string,
-    deleted: t.optional(t.boolean), 
+// -----------------------
+// Page Schema
+// -----------------------
+export const PageSchema = z.object({
+  uuid: z.string().uuid(),
+  version: z.number(),
+  user_id: z.number(),
+  parent_uuid: z.string().uuid(),
+  children: z.array(z.string()),
+  deleted: z.boolean(),
+  deleted_at: z.date().optional(),
+  deleted_by_parent: z.boolean(),
 });
 
-export type SiteRecord = t.Infer<typeof SiteSchema>;
+export type PageRecord = z.infer<typeof PageSchema>;
+
+// -----------------------
+// Space Schema
+// -----------------------
+export const SpaceSchema = z.object({
+  uuid: z.string().uuid(),
+  version: z.number(),
+  user_id: z.number(),
+  parent_uuid: z.string().uuid(),
+  children: z.array(z.string()),
+  active: z.boolean(),
+  deleted: z.boolean(),
+  deleted_at: z.date().optional(),
+  deleted_by_parent: z.boolean(),
+});
+
+export type SpaceRecord = z.infer<typeof SpaceSchema>;
+
+// -----------------------
+// Site Schema
+// -----------------------
+export const SiteSchema = z.object({
+  uuid: z.string().uuid(),
+  version: z.number(),
+  user_id: z.number(),
+  children: z.array(z.string()),
+  private_url: z.string(),
+  public_url: z.string(),
+  // The original schema defined `deleted` as optional.
+  deleted: z.boolean().optional(),
+});
+
+export type SiteRecord = z.infer<typeof SiteSchema>;

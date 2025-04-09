@@ -1,144 +1,158 @@
-import * as t from "../helpers/dataHelpers/dataTypes"
+import { z } from "zod";
 
 
 // Enums for operation types
 export enum OperationVariants {
-    Create = "create",
-    Set = "set",
-    ListInsert = "list_insert",
-    ListRemove = "list_remove",
-    GetIndividual = "get_individual",
-    GetRecursive = "get_recursive",
-    GetAllConditions = "get_all_conditions",
-    GetDeletedInSpace = "get_deleted_in_space",
-    UndeleteRecursive = "undelete_recursive",
-    DeleteRecursive = "delete_recursive",
-    HardDelete = "hard_delete"
+  Create = "create",
+  Set = "set",
+  ListInsert = "list_insert",
+  ListRemove = "list_remove",
+  GetIndividual = "get_individual",
+  GetRecursive = "get_recursive",
+  GetAllConditions = "get_all_conditions",
+  GetDeletedInSpace = "get_deleted_in_space",
+  UndeleteRecursive = "undelete_recursive",
+  DeleteRecursive = "delete_recursive",
+  HardDelete = "hard_delete"
 }
 
+// -----------------------------------------------------------------------------
 // Specific operation for "Set"
-export const setOperationSchema = t.object({
-  table: t.string,
-  uuid: t.string,
-  key: t.array(t.string),
-  value: t.any,
-  type: t.literal(OperationVariants.Set),
+// -----------------------------------------------------------------------------
+export const setOperationSchema = z.object({
+  table: z.string(),
+  uuid: z.string(),
+  key: z.array(z.string()),
+  value: z.any(),
+  type: z.literal(OperationVariants.Set),
 });
+export type SetOperation = z.infer<typeof setOperationSchema>;
 
-export type SetOperation = t.Infer<typeof setOperationSchema>;
-
+// -----------------------------------------------------------------------------
 // Specific operation for "ListInsert"
-export const listInsertOperationSchema = t.object({
-  table: t.string,
-  uuid: t.string,
-  key: t.array(t.string),
-  value: t.any,
-  type: t.literal(OperationVariants.ListInsert),
-  where: t.union(
-    t.literal("prepend"),
-    t.literal("append"),
-    t.object({ before: t.string }),
-    t.object({ after: t.string })
-  ),
+// -----------------------------------------------------------------------------
+export const listInsertOperationSchema = z.object({
+  table: z.string(),
+  uuid: z.string(),
+  key: z.array(z.string()),
+  value: z.any(),
+  type: z.literal(OperationVariants.ListInsert),
+  where: z.union([
+    z.literal("prepend"),
+    z.literal("append"),
+    z.object({ before: z.string() }),
+    z.object({ after: z.string() }),
+  ]),
 });
+export type ListInsertOperation = z.infer<typeof listInsertOperationSchema>;
 
-export type ListInsertOperation = t.Infer<typeof listInsertOperationSchema>;
-
+// -----------------------------------------------------------------------------
 // Specific operation for "ListRemove"
-export const listRemoveOperationSchema = t.object({
-  table: t.string,
-  uuid: t.string,
-  key: t.array(t.string),
-  value: t.any,
-  type: t.literal(OperationVariants.ListRemove),
+// -----------------------------------------------------------------------------
+export const listRemoveOperationSchema = z.object({
+  table: z.string(),
+  uuid: z.string(),
+  key: z.array(z.string()),
+  value: z.any(),
+  type: z.literal(OperationVariants.ListRemove),
 });
+export type ListRemoveOperation = z.infer<typeof listRemoveOperationSchema>;
 
-export type ListRemoveOperation = t.Infer<typeof listRemoveOperationSchema>;
-
+// -----------------------------------------------------------------------------
 // Specific operation for creating a child
-export const childCreateOperationSchema = t.object({
-  table: t.string,
-  uuid: t.uuid, 
-  child: t.any,
+// -----------------------------------------------------------------------------
+export const childCreateOperationSchema = z.object({
+  table: z.string(),
+  uuid: z.string().uuid(), // using Zod's UUID validator
+  child: z.any(),
 });
+export type ChildCreateOperation = z.infer<typeof childCreateOperationSchema>;
 
-export type ChildCreateOperation = t.Infer<typeof childCreateOperationSchema>;
-
+// -----------------------------------------------------------------------------
 // Specific operation for "Create"
-export const createOperationSchema = t.object({
+// -----------------------------------------------------------------------------
+export const createOperationSchema = z.object({
   child: childCreateOperationSchema,
   parent: listInsertOperationSchema,
-  type: t.literal(OperationVariants.Create),
+  type: z.literal(OperationVariants.Create),
 });
+export type CreateOperation = z.infer<typeof createOperationSchema>;
 
-export type CreateOperation = t.Infer<typeof createOperationSchema>;
-
+// -----------------------------------------------------------------------------
 // Specific operation for "GetIndividual"
-export const getIndividualOperationSchema = t.object({
-  table: t.string,
-  uuid: t.string,
-  type: t.literal(OperationVariants.GetIndividual),
+// -----------------------------------------------------------------------------
+export const getIndividualOperationSchema = z.object({
+  table: z.string(),
+  uuid: z.string(),
+  type: z.literal(OperationVariants.GetIndividual),
 });
+export type GetIndividualOperation = z.infer<typeof getIndividualOperationSchema>;
 
-export type GetIndividualOperation = t.Infer<typeof getIndividualOperationSchema>;
-
+// -----------------------------------------------------------------------------
 // Specific operation for "GetRecursive"
-export const getRecursiveOperationSchema = t.object({
-  start_point: t.string,
-  uuid: t.string,
-  break_point: t.optional(t.string),
-  type: t.literal(OperationVariants.GetRecursive),
+// -----------------------------------------------------------------------------
+export const getRecursiveOperationSchema = z.object({
+  start_point: z.string(),
+  uuid: z.string(),
+  break_point: z.string().optional(),
+  type: z.literal(OperationVariants.GetRecursive),
 });
+export type GetRecursiveOperation = z.infer<typeof getRecursiveOperationSchema>;
 
-export type GetRecursiveOperation = t.Infer<typeof getRecursiveOperationSchema>;
-
+// -----------------------------------------------------------------------------
 // Specific operation for "GetAllConditions"
-export const GetAllConditionsOperationSchema = t.object({
-  table: t.string,
-  conditions: t.array(t.tuple(t.string, t.any)),
-  type: t.literal(OperationVariants.GetAllConditions),
+// -----------------------------------------------------------------------------
+export const GetAllConditionsOperationSchema = z.object({
+  table: z.string(),
+  conditions: z.array(z.tuple([z.string(), z.any()])),
+  type: z.literal(OperationVariants.GetAllConditions),
 });
+export type GetAllConditions = z.infer<typeof GetAllConditionsOperationSchema>;
 
-export type GetAllConditions = t.Infer<typeof GetAllConditionsOperationSchema>;
-
+// -----------------------------------------------------------------------------
 // Specific operation for "GetDeletedInSpace"
-export const getDeletedInSpaceOperationSchema = t.object({
-  space_uuid: t.string,
-  type: t.literal(OperationVariants.GetDeletedInSpace),
+// -----------------------------------------------------------------------------
+export const getDeletedInSpaceOperationSchema = z.object({
+  space_uuid: z.string(),
+  type: z.literal(OperationVariants.GetDeletedInSpace),
 });
+export type GetDeletedInSpaceOperation = z.infer<typeof getDeletedInSpaceOperationSchema>;
 
-export type GetDeletedInSpaceOperation = t.Infer<typeof getDeletedInSpaceOperationSchema>;
-
+// -----------------------------------------------------------------------------
 // Specific operation for "UndeleteRecursive"
-export const undeleteRecursiveOperationSchema = t.object({
-  start_table: t.string,
-  uuid: t.string,
-  type: t.literal(OperationVariants.UndeleteRecursive),
+// -----------------------------------------------------------------------------
+export const undeleteRecursiveOperationSchema = z.object({
+  start_table: z.string(),
+  uuid: z.string(),
+  type: z.literal(OperationVariants.UndeleteRecursive),
 });
+export type UndeleteRecursiveOperation = z.infer<typeof undeleteRecursiveOperationSchema>;
 
-export type UndeleteRecursiveOperation = t.Infer<typeof undeleteRecursiveOperationSchema>;
-
+// -----------------------------------------------------------------------------
 // Specific operation for "DeleteRecursive"
-export const deleteRecursiveOperationSchema = t.object({
-  start_table: t.string,
-  uuid: t.string,
-  deletion_time: t.datetime,
-  type: t.literal(OperationVariants.DeleteRecursive),
+// -----------------------------------------------------------------------------
+export const deleteRecursiveOperationSchema = z.object({
+  start_table: z.string(),
+  uuid: z.string(),
+  deletion_time: z.date(),
+  type: z.literal(OperationVariants.DeleteRecursive),
 });
+export type DeleteRecursiveOperation = z.infer<typeof deleteRecursiveOperationSchema>;
 
-export type DeleteRecursiveOperation = t.Infer<typeof deleteRecursiveOperationSchema>;
-
+// -----------------------------------------------------------------------------
 // Specific operation for "HardDelete"
-export const hardDeleteOperationSchema = t.object({
-  tabLe: t.string,
-  uuid: t.string, 
-  type: t.literal(OperationVariants.HardDelete),
+// -----------------------------------------------------------------------------
+export const hardDeleteOperationSchema = z.object({
+  tabLe: z.string(), // Field intentionally named "tabLe"
+  uuid: z.string(),
+  type: z.literal(OperationVariants.HardDelete),
 });
+export type HardDeleteOperation = z.infer<typeof hardDeleteOperationSchema>;
 
-export type HardDeleteOperation = t.Infer<typeof hardDeleteOperationSchema>;
-
-// Full union types for all operations
-export const operations = t.union(
+// -----------------------------------------------------------------------------
+// Full union types for all operations using discriminated union
+// -----------------------------------------------------------------------------
+export const operations = z.discriminatedUnion("type", [
   createOperationSchema,
   setOperationSchema,
   listInsertOperationSchema,
@@ -149,28 +163,29 @@ export const operations = t.union(
   getDeletedInSpaceOperationSchema,
   undeleteRecursiveOperationSchema,
   deleteRecursiveOperationSchema,
-  hardDeleteOperationSchema
-);
+  hardDeleteOperationSchema,
+]);
+export type Operations = z.infer<typeof operations>;
 
-export type Operations = t.Infer<typeof operations>;
-
+// -----------------------------------------------------------------------------
 // Component post-operation type (subset of all operations)
-export const componentPostOperations = t.union(
+// -----------------------------------------------------------------------------
+export const componentPostOperations = z.union([
   createOperationSchema,
   setOperationSchema,
   listInsertOperationSchema,
   listRemoveOperationSchema,
   undeleteRecursiveOperationSchema,
   deleteRecursiveOperationSchema,
-  hardDeleteOperationSchema
-);
+  hardDeleteOperationSchema,
+]);
+export type ComponentPostOperations = z.infer<typeof componentPostOperations>;
 
-export type ComponentPostOperations = t.Infer<typeof componentPostOperations>;
-
+// -----------------------------------------------------------------------------
 // Transaction type
-export const transaction = t.object({
-  txId: t.string,
-  operations: t.array(componentPostOperations),
+// -----------------------------------------------------------------------------
+export const transaction = z.object({
+  txId: z.string(),
+  operations: z.array(componentPostOperations),
 });
-
-export type Transaction = t.Infer<typeof transaction>;
+export type Transaction = z.infer<typeof transaction>;

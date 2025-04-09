@@ -1,6 +1,7 @@
 import * as Models from "./modelSchemas"
 import * as t from "../helpers/dataHelpers/dataTypes"
 
+
 export type TableToRecord = {
     user: Models.UserRecord,
     block: Models.BlockRecord,
