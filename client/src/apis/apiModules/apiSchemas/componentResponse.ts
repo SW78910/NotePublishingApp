@@ -1,0 +1,32 @@
+import { ComponentEndpointTypes, ComponentTypeMap } from "./componentSchemas";
+
+
+type ErrorResponseOptions = {
+    code: 1;
+    type: null;
+    errorMessage: string;
+    response: null;
+};
+
+
+type SuccessResponseOptions<T extends ComponentEndpointTypes> = {
+    code: 0;    
+    type: T;
+    errorMessage: null;
+    response: ComponentTypeMap[T][1];
+};
+
+
+export class ComponentResponse<T extends ComponentEndpointTypes> {
+  public readonly code: 0 | 1;
+  public readonly type: T | null;
+  public readonly errorMessage: string | null;
+  public readonly response: ComponentTypeMap[T][1] | null;
+
+  constructor(options: SuccessResponseOptions<T> | ErrorResponseOptions) {
+    this.code = options.code;
+    this.type = options.type;
+    this.errorMessage = options.errorMessage;
+    this.response = options.response;
+  }
+}

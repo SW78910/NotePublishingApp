@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { UserEndpointTypes, UserEndpointTypeMap, userEndpointSchemas, UserEndpointInputTypes } from "../apiSchemas/userSchemas";
 import { RequestHandler } from "../helpers/requestHandler";
 import * as apiTypes from "../helpers/apiTypes";
-import { UserResponse } from "../apiSchemas/userResponse";
-import { UserUrl } from "../url/userUrl";
+import { ComponentUrl } from "src/apis/apiModules/url/componentUrl";
+import { ComponentTypeMap, ComponentEndpointTypes, ComponentEndpointInputTypes, ComponentEndpointOutputTypes } from "src/apis/apiModules/apiSchemas/componentSchemas";
+import { ComponentResponse } from "src/apis/apiModules/apiSchemas/componentResponse";
 
 
 type RequestHandlerInit<I> = {
@@ -14,16 +14,16 @@ type RequestHandlerInit<I> = {
     customHeaders?: Record<string, string>;
 };
 
-export class UserApiFactory {
-    private static instance: UserApiFactory;
+export class ComponentsApiFactory {
+    private static instance: ComponentsApiFactory;
 
     private constructor() {}
 
-    public static getInstance(): UserApiFactory {
-        if (!UserApiFactory.instance) {
-            UserApiFactory.instance = new UserApiFactory();
+    public static getInstance(): ComponentsApiFactory {
+        if (!ComponentsApiFactory.instance) {
+            ComponentsApiFactory.instance = new ComponentsApiFactory();
         }
-        return UserApiFactory.instance;
+        return ComponentsApiFactory.instance;
     }
 
     private requestHandlerInit<I>({
@@ -44,24 +44,22 @@ export class UserApiFactory {
         });
     }
 
-    private parseHttpResponse<T extends UserEndpointTypes>(
+    private parseHttpResponse<T extends ComponentEndpointTypes>(
         response: apiTypes.HttpResponse,
-        outputSchema: z.ZodType<UserEndpointTypeMap[T][1], z.ZodTypeDef, unknown>,
         responseType: T
-    ): UserResponse<T> {
+    ): ComponentResponse<T> {
         if (response.status === 200 || response.status === 201) {
             try {
-                const parsedResponse: UserEndpointTypeMap[T][1] = outputSchema.parse(response.body);
-                return new UserResponse<T>({
+                return new ComponentResponse<T>({
                     code: 0,
                     type: responseType,
                     errorMessage: null,
-                    response: parsedResponse,
+                    response: response.body,
                 });
 
             } catch (error) {
                 console.error(`Error parsing the return schema of the request. Error - ${error}. Response Status - ${response.status}. Response Body - ${response.body}`);
-                return new UserResponse<T>({
+                return new ComponentResponse<T>({
                     code: 1,
                     type: null,
                     errorMessage: "Error parsing the return schema of the request.",
@@ -71,7 +69,7 @@ export class UserApiFactory {
 
         } else if (response.status === 0) {
             console.error(`Error status - ${response.status}. Error body - ${response.body}`);
-            return new UserResponse<T>({
+            return new ComponentResponse<T>({
                 code: 1,
                 type: null,
                 errorMessage:
@@ -81,7 +79,7 @@ export class UserApiFactory {
 
         } else {
             console.error(`Error status - ${response.status}. Error body - ${response.body}`);
-            return new UserResponse<T>({
+            return new ComponentResponse<T>({
                 code: 1,
                 type: null,
                 errorMessage: "The action failed. Please try again.",
@@ -90,20 +88,19 @@ export class UserApiFactory {
         };
     }
 
-    private async executeRequest<I, T extends UserEndpointTypes>(
+    private async executeRequest<I, T extends ComponentEndpointTypes>(
         requestHandlerInit: RequestHandlerInit<I>,
         endpoint: T
-    ): Promise<UserResponse<T>> {
-        const outputSchema = userEndpointSchemas[endpoint].output;
+    ): Promise<ComponentResponse<T>> {
         const requestHandler = this.requestHandlerInit<I>(requestHandlerInit);
 
         try {
             const httpResponse = await requestHandler.performHttpRequest();
-            return this.parseHttpResponse(httpResponse, outputSchema, endpoint);
+            return this.parseHttpResponse(httpResponse, endpoint);
 
         } catch (error) {
             console.error(`Error - ${error}`);
-            return new UserResponse<T>({
+            return new ComponentResponse<T>({
                 code: 1,
                 type: null,
                 errorMessage: "An unexpected error occurred. Please try again.",
@@ -112,143 +109,73 @@ export class UserApiFactory {
         }
     }
 
-    public async confirmUser(input: UserEndpointInputTypes<"confirmUser">): Promise<UserResponse<"confirmUser">> {
-        const requestHandlerInit: RequestHandlerInit<UserEndpointInputTypes<"confirmUser">> = {
-            url: new UserUrl().confirmUser,
-            method: "post",
-            args: input,
-            jwt: null,
-        };
-
-        return this.executeRequest<UserEndpointInputTypes<"confirmUser">, "confirmUser">(
-            requestHandlerInit,
-            "confirmUser"
-        );
-    }
-
-    public async createUser(input: UserEndpointInputTypes<"createUser">): Promise<UserResponse<"createUser">> {
-        const requestHandlerInit: RequestHandlerInit<UserEndpointInputTypes<"createUser">> = {
-            url: new UserUrl().createUser,
-            method: "post",
-            args: input,
-            jwt: null,
-        };
-
-        return this.executeRequest<UserEndpointInputTypes<"createUser">, "createUser">(
-            requestHandlerInit,
-            "createUser"
-        );
-    }
-    
-    public async getIndividualUser(input: UserEndpointInputTypes<"getIndividualUser">, jwt: string): Promise<UserResponse<"getIndividualUser">> {
-        const requestHandlerInit: RequestHandlerInit<UserEndpointInputTypes<"getIndividualUser">> = {
-            url: new UserUrl().getIndividualUser,
+    public async getAllConditions(input: ComponentEndpointInputTypes<"getAllConditions">, jwt: string): Promise<ComponentResponse<"getAllConditions">> {
+        const requestHandlerInit: RequestHandlerInit<ComponentEndpointInputTypes<"getAllConditions">> = {
+            url: new ComponentUrl().getAllConditions,
             method: "get",
             args: input,
             jwt: jwt,
         };
 
-        return this.executeRequest<UserEndpointInputTypes<"getIndividualUser">, "getIndividualUser">(
+        return this.executeRequest<ComponentEndpointInputTypes<"getAllConditions">, "getAllConditions">(
             requestHandlerInit,
-            "getIndividualUser"
+            "getAllConditions"
         );
     }
 
-    public async loginUser(input: UserEndpointInputTypes<"loginUser">): Promise<UserResponse<"loginUser">> {
-        const requestHandlerInit: RequestHandlerInit<UserEndpointInputTypes<"loginUser">> = {
-            url: new UserUrl().loginUser,
-            method: "post",
+    public async getIndividual(input: ComponentEndpointInputTypes<"getIndividual">, jwt: string): Promise<ComponentResponse<"getIndividual">> {
+        const requestHandlerInit: RequestHandlerInit<ComponentEndpointInputTypes<"getIndividual">> = {
+            url: new ComponentUrl().getIndividual,
+            method: "get",
             args: input,
-            jwt: null,
+            jwt: jwt,
         };
 
-        return this.executeRequest<UserEndpointInputTypes<"loginUser">, "loginUser">(
+        return this.executeRequest<ComponentEndpointInputTypes<"getIndividual">, "getIndividual">(
             requestHandlerInit,
-            "loginUser"
+            "getIndividual"
         );
     }
 
-    public async passwordReset(input: UserEndpointInputTypes<"passwordReset">): Promise<UserResponse<"passwordReset">> {
-        const requestHandlerInit: RequestHandlerInit<UserEndpointInputTypes<"passwordReset">> = {
-            url: new UserUrl().passwordReset,
-            method: "post",
+    public async getRecursive(input: ComponentEndpointInputTypes<"getRecursive">, jwt: string): Promise<ComponentResponse<"getRecursive">> {
+        const requestHandlerInit: RequestHandlerInit<ComponentEndpointInputTypes<"getRecursive">> = {
+            url: new ComponentUrl().getRecursive,
+            method: "get",
             args: input,
-            jwt: null,
+            jwt: jwt,
         };
 
-        return this.executeRequest<UserEndpointInputTypes<"passwordReset">, "passwordReset">(
+        return this.executeRequest<ComponentEndpointInputTypes<"getRecursive">, "getRecursive">(
             requestHandlerInit,
-            "passwordReset"
+            "getRecursive"
         );
     }
-
-    public async passwordResetRequest(input: UserEndpointInputTypes<"passwordResetRequest">): Promise<UserResponse<"passwordResetRequest">> {
-        const requestHandlerInit: RequestHandlerInit<UserEndpointInputTypes<"passwordResetRequest">> = {
-            url: new UserUrl().passwordResetRequest,
-            method: "post",
-            args: input,
-            jwt: null,
-        };
-
-        return this.executeRequest<UserEndpointInputTypes<"passwordResetRequest">, "passwordResetRequest">(
-            requestHandlerInit,
-            "passwordResetRequest"
-        );
-    }
-
-    public async refreshToken(input: UserEndpointInputTypes<"refreshToken">, jwt: string): Promise<UserResponse<"refreshToken">> {
-        const requestHandlerInit: RequestHandlerInit<UserEndpointInputTypes<"refreshToken">> = {
-            url: new UserUrl().refreshToken,
+    
+    public async transactionPost(input: ComponentEndpointInputTypes<"transactionPost">, jwt: string): Promise<ComponentResponse<"transactionPost">> {
+        const requestHandlerInit: RequestHandlerInit<ComponentEndpointInputTypes<"transactionPost">> = {
+            url: new ComponentUrl().transactionPost,
             method: "post",
             args: input,
             jwt: jwt,
         };
 
-        return this.executeRequest<UserEndpointInputTypes<"refreshToken">, "refreshToken">(
+        return this.executeRequest<ComponentEndpointInputTypes<"transactionPost">, "transactionPost">(
             requestHandlerInit,
-            "refreshToken"
+            "transactionPost"
         );
     }
 
-    public async softDeleteUser(input: UserEndpointInputTypes<"softDeleteUser">, jwt: string): Promise<UserResponse<"softDeleteUser">> {
-        const requestHandlerInit: RequestHandlerInit<UserEndpointInputTypes<"softDeleteUser">> = {
-            url: new UserUrl().softDeleteUser,
+    public async getDeletedInSpace(input: ComponentEndpointInputTypes<"getDeletedInSpace">, jwt: string): Promise<ComponentResponse<"getDeletedInSpace">> {
+        const requestHandlerInit: RequestHandlerInit<ComponentEndpointInputTypes<"getDeletedInSpace">> = {
+            url: new ComponentUrl().getDeletedInSpace,
             method: "post",
             args: input,
             jwt: jwt,
         };
 
-        return this.executeRequest<UserEndpointInputTypes<"softDeleteUser">, "softDeleteUser">(
+        return this.executeRequest<ComponentEndpointInputTypes<"getDeletedInSpace">, "getDeletedInSpace">(
             requestHandlerInit,
-            "softDeleteUser"
-        );
-    }
-
-    public async hardDeleteUser(input: UserEndpointInputTypes<"hardDeleteUser">, jwt: string): Promise<UserResponse<"hardDeleteUser">> {
-        const requestHandlerInit: RequestHandlerInit<UserEndpointInputTypes<"hardDeleteUser">> = {
-            url: new UserUrl().hardDeleteUser,
-            method: "post",
-            args: input,
-            jwt: jwt,
-        };
-
-        return this.executeRequest<UserEndpointInputTypes<"hardDeleteUser">, "hardDeleteUser">(
-            requestHandlerInit,
-            "hardDeleteUser"
-        );
-    }
-
-    public async updateName(input: UserEndpointInputTypes<"updateName">, jwt: string): Promise<UserResponse<"updateName">> {
-        const requestHandlerInit: RequestHandlerInit<UserEndpointInputTypes<"updateName">> = {
-            url: new UserUrl().updateName,
-            method: "post",
-            args: input,
-            jwt: jwt,
-        };
-
-        return this.executeRequest<UserEndpointInputTypes<"updateName">, "updateName">(
-            requestHandlerInit,
-            "updateName"
+            "getDeletedInSpace"
         );
     }
 }

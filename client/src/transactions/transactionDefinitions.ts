@@ -107,7 +107,7 @@ export const GetAllConditionsOperationSchema = z.object({
   conditions: z.array(z.tuple([z.string(), z.any()])),
   type: z.literal(OperationVariants.GetAllConditions),
 });
-export type GetAllConditions = z.infer<typeof GetAllConditionsOperationSchema>;
+export type GetAllConditionsOperation = z.infer<typeof GetAllConditionsOperationSchema>;
 
 // -----------------------------------------------------------------------------
 // Specific operation for "GetDeletedInSpace"

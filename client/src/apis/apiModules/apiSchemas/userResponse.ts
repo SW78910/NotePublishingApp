@@ -1,4 +1,4 @@
-import { UserEndpointTypes, UserEndpointTypeMap, UserEndpointOutputTypes } from "./userSchemas";
+import { UserEndpointTypes, UserEndpointTypeMap } from "./userSchemas";
 
 
 type ErrorResponseOptions = {

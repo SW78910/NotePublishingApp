@@ -4,7 +4,7 @@ import { VOneUrl } from "./baseUrl";
 /*
 The Url endpoints for the Component API.
  */
-class ComponentUrl extends VOneUrl {
+export class ComponentUrl extends VOneUrl {
 
     public base: string
     public getAllConditions: string
