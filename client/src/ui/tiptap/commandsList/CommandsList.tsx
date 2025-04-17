@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import './CommandsList.css';
+
 
 interface Item {
   title: string;

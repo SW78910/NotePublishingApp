@@ -1,0 +1,434 @@
+/*  font families  */
+@import url("https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700;1,800&family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap");
+
+/* ──────────────────────────────────────────
+   ROOT CONTAINER
+   ──────────────────────────────────────────*/
+.adv-editor {
+  font-family: "Courier Prime", monospace;
+  letter-spacing: -0.5px;
+  line-height: 20px;
+  font-size: 14px;
+
+  --adv-primary: #344e41;
+  --adv-secondary: #3a5a40;
+  --adv-tertiary: #a3b18a;
+  --adv-light: #dad7cd;
+  --adv-font: "Courier Prime", monospace;
+
+  /* HEX + HSL palette (duplicated so either format is available) */
+  --timberwolf: #dad7cd;
+  --sage: #a3b18a;
+  --fern-green: #588157;
+  --hunter-green: #3a5a40;
+  --brunswick-green: #344e41;
+  --timberwolf-hsl: hsla(46, 15%, 83%, 1);
+  --sage-hsl: hsla(82, 20%, 62%, 1);
+  --fern-green-hsl: hsla(119, 19%, 42%, 1);
+  --hunter-green-hsl: hsla(131, 22%, 29%, 1);
+  --brunswick-green-hsl: hsla(150, 20%, 25%, 1);
+
+  height: 100vh;
+  width: 100vw;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 0 50px;
+  background: gray;
+}
+
+/* ── inner editable surface ───────────────────────────────*/
+.adv-editor .editor {
+  position: relative;
+  display: flex;
+  width: 80%;
+  min-height: 100%;
+  padding: 0 40px;
+  background: #fff;
+}
+
+/* ──────────────────────────────────────────
+   BUBBLE MENU
+   ──────────────────────────────────────────*/
+.adv-editor .bubble-menu {
+  display: flex;
+  padding: 5px;
+  width: auto;
+  border: 1px solid #000;
+  border-radius: 5px;
+  background: #fff;
+  box-shadow:
+    rgba(15, 15, 15, 0.05) 0 0 0 1px,
+    rgba(15, 15, 15, 0.10) 0 3px 6px,
+    rgba(15, 15, 15, 0.20) 0 9px 24px;
+}
+
+.adv-editor .bubble-menu button {
+  border: none;
+  background: transparent;
+}
+
+.adv-editor .bubble-menu button.active i {
+  color: var(--adv-primary);
+}
+
+.adv-editor .bubble-menu i {
+  padding: 0 8px;
+  cursor: pointer;
+  color: var(--adv-tertiary);
+}
+
+.adv-editor .bubble-menu i.active {
+  color: var(--adv-primary);
+}
+
+/* ──────────────────────────────────────────
+   CHANGE MENU (cog + dropdown)
+   ──────────────────────────────────────────*/
+.adv-editor .change-menu {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  margin-left: -35px;
+}
+
+.adv-editor .change-menu i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* dropdown list */
+.adv-editor .change-menu .block-menu {
+  padding: 0;
+  width: auto;
+  border: 1px solid #000;
+  border-radius: 5px;
+  background: #fff;
+  box-shadow:
+    rgba(15, 15, 15, 0.05) 0 0 0 1px,
+    rgba(15, 15, 15, 0.10) 0 3px 6px,
+    rgba(15, 15, 15, 0.20) 0 9px 24px;
+}
+
+.adv-editor .change-menu .block-menu .menu-item {
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.adv-editor .change-menu .block-menu .menu-item .menu-wrapper {
+  padding: 5px 10px;
+  text-align: left;
+  border-radius: 5px;
+}
+
+.adv-editor .change-menu .block-menu .menu-item .menu-wrapper:hover {
+  background: var(--adv-light);
+}
+
+.adv-editor .change-menu .menu-title {
+  font-size: 15px;
+}
+
+.adv-editor .change-menu .menu-subtitle {
+  font-size: 12px;
+  color: var(--adv-secondary);
+}
+
+/* ──────────────────────────────────────────
+   SEARCH BOX
+   ──────────────────────────────────────────*/
+.adv-editor .search-box {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  z-index: 20;
+  width: 250px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  background: #000;
+  border-radius: 10px;
+  visibility: hidden;
+}
+
+.adv-editor .search-box.active {
+  visibility: visible;
+}
+
+.adv-editor .search-box input {
+  margin-bottom: 10px;
+  padding: 5px;
+  background: var(--adv-primary);
+  border: none;
+  border-radius: 3px;
+  outline: none;
+  color: #fff;
+}
+
+.adv-editor .search-box input:last-of-type {
+  margin-bottom: 0;
+}
+
+/* replace bar */
+.adv-editor .search-box .replace-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 5px;
+}
+
+.adv-editor .search-box .replace-bar input {
+  flex: 1;
+}
+
+.adv-editor .search-box .replace-bar button {
+  margin-top: 7px;
+  border: none;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+/* highlight */
+.adv-editor .search-result {
+  background: var(--adv-tertiary);
+  padding: 2px;
+}
+
+/* ──────────────────────────────────────────
+   INSERT‑LINK BOX
+   ──────────────────────────────────────────*/
+.adv-editor .insert-link-box {
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  padding: 5px;
+  background: #fff;
+  border-radius: 5px;
+  font-family: var(--adv-font);
+}
+
+.adv-editor .insert-link-box input {
+  width: 100%;
+  font-size: 14px;
+  color: var(--adv-primary);
+  border: none;
+  outline: none;
+  box-shadow: none !important;
+}
+
+/* ──────────────────────────────────────────
+   INSERT MENU (slash menu)
+   ──────────────────────────────────────────*/
+.adv-editor .insert-menu {
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  padding: 5px 0;
+  border: 1px solid #000;
+  border-radius: 5px;
+  background: #fff;
+  box-shadow:
+    rgba(15, 15, 15, 0.05) 0 0 0 1px,
+    rgba(15, 15, 15, 0.10) 0 3px 6px,
+    rgba(15, 15, 15, 0.20) 0 9px 24px;
+}
+
+.adv-editor .insert-menu button {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--adv-font);
+}
+
+.adv-editor .insert-menu button.active {
+  color: var(--adv-primary);
+}
+
+.adv-editor .insert-menu .menu-wrapper {
+  padding: 5px 10px;
+  text-align: left;
+  border-radius: 5px;
+}
+
+.adv-editor .insert-menu .menu-wrapper:hover {
+  background: var(--adv-light);
+}
+
+.adv-editor .insert-menu .menu-title {
+  font-size: 15px;
+}
+
+.adv-editor .insert-menu .menu-subtitle {
+  font-size: 12px;
+  color: var(--adv-secondary);
+}
+
+/* ──────────────────────────────────────────
+   EDITABLE CONTENT AREA
+   ──────────────────────────────────────────*/
+.adv-editor .adv-content {
+  flex: 1;
+  height: 100%;
+  outline: none;
+}
+
+/* placeholder text */
+.adv-editor .adv-content p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--adv-tertiary);
+  pointer-events: none;
+}
+
+/* custom image placeholder element */
+.adv-editor .adv-content image-placeholder {
+  display: flex;
+  width: 100%;
+  padding: 10px 20px;
+  font-size: 15px;
+  font-family: Jost, sans-serif;
+  background: var(--adv-light);
+  cursor: pointer;
+}
+
+.adv-editor .adv-content image-placeholder i {
+  margin-right: 10px;
+  font-size: 20px;
+  color: var(--adv-primary);
+}
+
+.adv-editor .adv-content image-placeholder input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--adv-primary);
+}
+
+/* rendered image node */
+.adv-editor .adv-content .image-node {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.adv-editor .adv-content .image-node .image-container {
+  position: relative;
+  max-width: 100%;
+}
+
+.adv-editor .image-node img {
+  width: 100%;
+}
+
+.adv-editor .image-node .caption {
+  display: flex;
+  justify-content: center;
+  height: 20px;
+  font-size: 12px;
+}
+
+.adv-editor .image-node .caption span {
+  min-width: 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border: 0;
+  outline: 0;
+  color: var(--adv-tertiary);
+}
+
+.adv-editor .image-node .caption span:empty:before {
+  content: "Caption here...";
+}
+
+.adv-editor .image-node .resizer {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  width: 6px;
+  height: 50px;
+  transform: translate(-50%, -50%);
+  border: 1px solid #fff;
+  border-radius: 10px;
+  background: #000;
+  cursor: ew-resize;
+}
+
+/* video placeholder */
+.adv-editor .adv-content video-placeholder {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 10px 20px;
+  font-size: 15px;
+  font-family: Jost, sans-serif;
+  background: var(--adv-light);
+  cursor: pointer;
+  color: var(--adv-primary);
+  justify-content: center;
+}
+
+.adv-editor .adv-content video-placeholder .heading-row {
+  display: flex;
+  font-size: 16px;
+}
+
+.adv-editor .adv-content video-placeholder .heading-row i {
+  margin-right: 10px;
+  font-size: 20px;
+}
+
+.adv-editor .adv-content video-placeholder input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--bs-gray-800);
+  outline: none;
+  color: var(--adv-primary);
+}
+
+/* youtube block wrapper */
+.adv-editor .adv-content div[data-youtube-video] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* quote block */
+.adv-editor .adv-content blockquote {
+  margin-bottom: 25px;
+  padding-left: 33px;
+  font-size: 26px;
+  line-height: 35px;
+  letter-spacing: -0.17px;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--adv-primary);
+  border-left: 1px solid var(--adv-primary);
+}
+
+/* callout */
+.adv-editor .adv-content .callout {
+  padding: 20px;
+  font-size: 20px;
+  background: var(--adv-tertiary);
+  color: var(--adv-primary);
+  font-family: var(--adv-font);
+}
+
+/* fenced code block */
+.adv-editor .adv-content code {
+  display: block;
+  width: 100%;
+  padding: 20px;
+  font-family: "Space Mono", monospace;
+  background: var(--adv-light);
+  color: var(--adv-primary);
+}

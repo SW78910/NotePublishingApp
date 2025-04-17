@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import Editor from './Editor';
+import Editor from './test';
 
 const meta: Meta<typeof Editor> = {
   title: 'Components/Editor',

@@ -1,11 +1,17 @@
 import { ReactRenderer } from '@tiptap/react';
 import tippy, { Instance as TippyInstance } from 'tippy.js';
-import CommandsList from '../CommandsList';
+import CommandsList from '../commandsList/CommandsList';
 import React from 'react';
 
 export default {
   items: ({ query }: { query: string }) => {
     return [
+      {
+        title: 'Text',
+        command: ({ editor, range }: any) => {
+          editor.chain().focus().deleteRange(range).setNode('text').run();
+        },
+      },
       {
         title: 'Heading 1',
         command: ({ editor, range }: any) => {
@@ -19,15 +25,21 @@ export default {
         },
       },
       {
-        title: 'Bold',
+        title: 'Heading 3',
         command: ({ editor, range }: any) => {
-          editor.chain().focus().deleteRange(range).setMark('bold').run();
+          editor.chain().focus().deleteRange(range).setNode('heading', { level: 3 }).run();
         },
       },
       {
-        title: 'Italic',
+        title: 'Bulleted List',
         command: ({ editor, range }: any) => {
-          editor.chain().focus().deleteRange(range).setMark('italic').run();
+          editor.chain().focus().deleteRange(range).toggleBulletList().run();
+        },
+      },
+      {
+        title: 'Numbered List',
+        command: ({ editor, range }: any) => {
+          editor.chain().focus().deleteRange(range).toggleOrderedList().run();
         },
       },
     ]
@@ -70,7 +82,7 @@ export default {
           popup?.[0]?.hide();
           return true;
         }
-        return component?.ref?.onKeyDown(props);
+        return component?.ref?.onKeyDown(props.event);
       },
 
       onExit() {

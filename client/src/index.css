@@ -4,6 +4,10 @@
     --color-light-grey-rgb: 245, 245, 245;
     --overlay-light-grey: rgba(var(--color-light-grey-rgb), 0.6);
     --color-darker-grey-hover: #e0e0e0;
+    --color-purple-light: #ece0ff;
+    --color-black: #000000;
+    --color-gray-2: #dddddd;
+    --color-gray-3: #cccccc;
 }
 
 @keyframes jiggle {
