@@ -1,9 +1,8 @@
-import {schema} from "prosemirror-schema-basic";
-import {Schema, DOMParser} from "prosemirror-model";
+import {Schema} from "prosemirror-model";
 
 
 // Note - toJSON() and fromJSON() are built in
-const baseSchema = new Schema({
+export const baseSchema = new Schema({
 	nodes: {
 		doc: {
 			content: "block+",
@@ -49,6 +48,7 @@ const baseSchema = new Schema({
 		},
 
 		text: {
+			group: "inline",
 			inline: true,
 			marks: "_",
 			// A <span> wrapper isn’t strictly needed, but gives you

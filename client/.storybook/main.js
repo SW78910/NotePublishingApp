@@ -5,16 +5,6 @@ module.exports = {
   stories: ["../src/**/*.stories.@(js|jsx|ts|tsx|mdx)"],
   addons: [
     "@storybook/addon-essentials",
-    {
-      name: "@storybook/addon-postcss",
-      options: {
-        postcssLoaderOptions: {
-          postcssOptions: {
-            config: path.resolve(__dirname, "../postcss.config.js"),
-          },
-        },
-      },
-    },
   ],
   framework: {
     name: "@storybook/react-webpack5",

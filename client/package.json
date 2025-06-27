@@ -3,10 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "tailwind:build": "npx @tailwindcss/cli -i ./src/tailwind.css -o ./public/tailwind.css",
-    "tailwind:watch": "npx @tailwindcss/cli -i ./src/tailwind.css -o ./public/tailwind.css --watch",
-    "build": "npm run tailwind:build & node esbuild.js",
-    "watch": "npm run tailwind:build & node esbuild.js --watch & serve public",
+    "build": "npm run node esbuild.js",
+    "watch": "npm run node esbuild.js --watch & serve public",
     "serve": "serve public",
     "test": "jest --runInBand",
     "storybook": "storybook dev -p 6006"
@@ -53,8 +51,6 @@
     "react-icons": "^5.5.0",
     "react-router-dom": "^7.5.0",
     "storybook": "^8.6.12",
-    "tailwind-merge": "^3.2.0",
-    "tailwindcss": "^4.1.3",
     "tsconfig-paths-webpack-plugin": "^4.2.0",
     "tuple-database": "^2.2.4",
     "tw-animate-css": "^1.2.5",
